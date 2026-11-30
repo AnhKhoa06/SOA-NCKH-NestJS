@@ -31,9 +31,23 @@ interface AcademicNganh {
   trangThai?: string;
 }
 
+interface RegistrationPage {
+  data?: unknown[];
+  total?: number;
+}
+
+const TRANG_THAI_DA_DUYET = [
+  'DANG_MO',
+  'DA_DONG',
+  'DANG_THUC_HIEN',
+  'CHO_NGHIEM_THU',
+  'DA_NGHIEM_THU',
+];
+
 @Injectable()
 export class DeTaiService {
   private readonly academicUrl: string;
+  private readonly registrationUrl: string;
   private readonly topicMaxPerGv: number;
 
   constructor(
@@ -44,6 +58,7 @@ export class DeTaiService {
     config: ConfigService,
   ) {
     this.academicUrl = config.get<string>('ACADEMIC_URL', 'http://localhost:3001');
+    this.registrationUrl = config.get<string>('REGISTRATION_URL', 'http://localhost:3003');
     this.topicMaxPerGv = Number(config.get('TOPIC_MAX_PER_GV', 5));
   }
 
@@ -51,16 +66,18 @@ export class DeTaiService {
     return (ma ?? '').trim().toUpperCase();
   }
 
-  /** Gọi GET tới Academic Service với timeout 3 giây, chuyển tiếp Authorization */
-  private async goiAcademicGet<T>(
+  /** Gọi GET tới dịch vụ khác với timeout 3 giây và chuyển tiếp Authorization */
+  private async goiDichVuGet<T>(
+    baseUrl: string,
     path: string,
+    tenDichVu: string,
     notFoundCode: string,
     notFoundMsg: string,
     auth?: string,
   ): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(`${this.academicUrl}${path}`, {
+      res = await fetch(`${baseUrl}${path}`, {
         headers: auth ? { Authorization: auth } : {},
         signal: AbortSignal.timeout(3000),
       });
@@ -68,7 +85,7 @@ export class DeTaiService {
       throw new ServiceUnavailableException({
         statusCode: 503,
         code: 'DICH_VU_KHONG_PHAN_HOI',
-        message: 'Dịch vụ học vụ không phản hồi',
+        message: `${tenDichVu} không phản hồi`,
       });
     }
 
@@ -83,7 +100,7 @@ export class DeTaiService {
       throw new ServiceUnavailableException({
         statusCode: 503,
         code: 'DICH_VU_KHONG_PHAN_HOI',
-        message: 'Dịch vụ học vụ trả về lỗi',
+        message: `${tenDichVu} trả về lỗi`,
       });
     }
 
@@ -104,8 +121,10 @@ export class DeTaiService {
       });
     }
 
-    const gv = await this.goiAcademicGet<AcademicGiangVien>(
+    const gv = await this.goiDichVuGet<AcademicGiangVien>(
+      this.academicUrl,
       `/giang-vien/${encodeURIComponent(code)}`,
+      'Dịch vụ học vụ',
       'KHONG_TIM_THAY_GV',
       `Không tìm thấy giảng viên có mã ${code}`,
       auth,
@@ -115,7 +134,7 @@ export class DeTaiService {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'GIANG_VIEN_NGUNG_HOAT_DONG',
-        message: 'Giảng viên đã ngừng hoạt động, không thể đề xuất đề tài mới',
+        message: 'Giảng viên đã ngừng hoạt động, không thể thao tác đề tài',
       });
     }
 
@@ -139,8 +158,10 @@ export class DeTaiService {
       });
     }
 
-    const nganh = await this.goiAcademicGet<AcademicNganh>(
+    const nganh = await this.goiDichVuGet<AcademicNganh>(
+      this.academicUrl,
       `/nganh/${encodeURIComponent(code)}`,
+      'Dịch vụ học vụ',
       'KHONG_TIM_THAY_NGANH',
       `Không tìm thấy ngành có mã ${code}`,
       auth,
@@ -183,21 +204,71 @@ export class DeTaiService {
   }
 
   /** Kiểm tra giới hạn số đề tài còn hiệu lực của giảng viên trong đợt (P-14) */
-  private async kiemTraGioiHanDeTai(maGV: string, maDot: number): Promise<void> {
-    const soDeTai = await this.deTaiRepository.count({
-      where: {
-        maGV,
-        maDot,
-        daXoa: false,
-        trangThai: Not(In(['BI_TU_CHOI', 'DA_HUY'])),
-      },
-    });
+  private async kiemTraGioiHanDeTai(
+    maGV: string,
+    maDot: number,
+    boQuaMaDeTai?: number,
+  ): Promise<void> {
+    const where: Record<string, any> = {
+      maGV,
+      maDot,
+      daXoa: false,
+      trangThai: Not(In(['BI_TU_CHOI', 'DA_HUY'])),
+    };
+    if (boQuaMaDeTai !== undefined) {
+      where.maDeTai = Not(boQuaMaDeTai);
+    }
 
+    const soDeTai = await this.deTaiRepository.count({ where });
     if (soDeTai >= this.topicMaxPerGv) {
       throw new ConflictException({
         statusCode: 409,
         code: 'VUOT_SO_DE_TAI',
         message: `Giảng viên đã đạt tối đa ${this.topicMaxPerGv} đề tài trong đợt`,
+      });
+    }
+  }
+
+  /** BR-07: chỉ sửa/xóa khi đề tài không còn đăng ký CHO_DUYET hoặc DA_DUYET */
+  private async kiemTraKhongConDangKyHieuLuc(
+    maDeTai: number,
+    soDaDuyet: number,
+    auth?: string,
+  ): Promise<void> {
+    if (soDaDuyet > 0) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'CO_DANG_KY_HIEU_LUC',
+        message: 'Không thể sửa hoặc xóa đề tài đã có đăng ký còn hiệu lực',
+      });
+    }
+
+    const [choDuyet, daDuyet] = await Promise.all([
+      this.goiDichVuGet<RegistrationPage>(
+        this.registrationUrl,
+        `/dang-ky?maDeTai=${maDeTai}&trangThai=CHO_DUYET&size=1`,
+        'Dịch vụ đăng ký',
+        'KHONG_TIM_THAY_DANG_KY',
+        'Không tìm thấy thông tin đăng ký',
+        auth,
+      ),
+      this.goiDichVuGet<RegistrationPage>(
+        this.registrationUrl,
+        `/dang-ky?maDeTai=${maDeTai}&trangThai=DA_DUYET&size=1`,
+        'Dịch vụ đăng ký',
+        'KHONG_TIM_THAY_DANG_KY',
+        'Không tìm thấy thông tin đăng ký',
+        auth,
+      ),
+    ]);
+
+    const soCho = choDuyet.total ?? choDuyet.data?.length ?? 0;
+    const soDuyet = daDuyet.total ?? daDuyet.data?.length ?? 0;
+    if (soCho > 0 || soDuyet > 0) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'CO_DANG_KY_HIEU_LUC',
+        message: 'Không thể sửa hoặc xóa đề tài đang có sinh viên đăng ký',
       });
     }
   }
@@ -208,6 +279,15 @@ export class DeTaiService {
       // TODO (A6 / sau khi Khoa hoàn thành libs/events): phát EV-02 (DeTaiDuocDeXuat) và EV-12 (DeTaiCanKiemTraTrung)
     } catch {
       // Đề tài vẫn giữ mức trùng CHUA_KIEM_TRA khi kênh sự kiện hoặc AI Service lỗi
+    }
+  }
+
+  /** Phát EV-05 (DeTaiCapNhat) sau khi sửa hoặc xóa mềm đề tài */
+  private phatSuKienCapNhat(_deTai: DeTai): void {
+    try {
+      // TODO (A6 / sau khi Khoa hoàn thành libs/events): phát EV-05 (DeTaiCapNhat)
+    } catch {
+      // Không làm hỏng thao tác chính khi kênh sự kiện tạm lỗi
     }
   }
 
@@ -286,7 +366,12 @@ export class DeTaiService {
     return deTai;
   }
 
-  // Cập nhật đề tài: GV chỉ sửa được đề tài của mình và không được đổi MaGV sang người khác
+  /**
+   * FR-07 (A3): Sửa đề tài.
+   * - GV chỉ sửa đề tài của mình (403); QTV sửa mọi đề tài.
+   * - Chặn nếu còn đăng ký CHO_DUYET hoặc DA_DUYET (409, BR-07).
+   * - Sửa tên, ngành, GPA yêu cầu hoặc chỉ tiêu của đề tài đã duyệt -> về CHO_DUYET.
+   */
   async update(
     id: number,
     data: UpdateDeTaiDto,
@@ -295,50 +380,77 @@ export class DeTaiService {
   ): Promise<DeTai> {
     const deTai = await this.findOne(id);
     this.kiemTraQuyenSoHuu(deTai, user);
+    await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, deTai.soDaDuyet, auth);
 
     let nextMaGV = deTai.maGV;
     let nextTenGV = deTai.giangVienHuongDan;
-
     if (user.role === 'QTV' && data.maGV !== undefined) {
       const gv = await this.xacMinhGiangVien(data.maGV, auth);
       nextMaGV = gv.maGV;
       nextTenGV = gv.hoTen;
-    } else if (user.role === 'GV') {
-      nextMaGV = this.chuanHoaMa(user.maDinhDanh);
     }
 
-    const {
-      maGV: _ignoredMaGV,
-      giangVienHuongDan: _ignoredTenGV,
-      soLuongToiDa,
-      chiTieu,
-      ...rest
-    } = data;
-    Object.assign(deTai, rest, {
-      maGV: nextMaGV,
-      giangVienHuongDan: nextTenGV,
-      chiTieu: chiTieu ?? soLuongToiDa ?? deTai.chiTieu,
-    });
-    return await this.deTaiRepository.save(deTai);
+    let nextMaNganh = deTai.maNganh;
+    if (data.maNganh !== undefined) {
+      const nganh = await this.xacMinhNganh(data.maNganh, auth);
+      nextMaNganh = nganh.maNganh;
+    }
+
+    let nextMaDot = deTai.maDot;
+    if (data.maDot !== undefined && data.maDot !== deTai.maDot) {
+      const dot = await this.kiemTraDotDeTai(data.maDot);
+      nextMaDot = dot.maDot;
+    }
+
+    if (nextMaGV && nextMaDot !== null && (nextMaGV !== deTai.maGV || nextMaDot !== deTai.maDot)) {
+      await this.kiemTraGioiHanDeTai(nextMaGV, nextMaDot, deTai.maDeTai);
+    }
+
+    const nextTen = data.tenDeTai !== undefined ? data.tenDeTai.trim() : deTai.tenDeTai;
+    const nextGpa = data.gpaYeuCau !== undefined ? Number(data.gpaYeuCau) : Number(deTai.gpaYeuCau);
+    const nextChiTieu = data.chiTieu ?? data.soLuongToiDa ?? deTai.chiTieu;
+
+    const suaThongTinChinh =
+      nextTen !== deTai.tenDeTai ||
+      nextMaNganh !== deTai.maNganh ||
+      nextGpa !== Number(deTai.gpaYeuCau) ||
+      nextChiTieu !== deTai.chiTieu;
+
+    if (TRANG_THAI_DA_DUYET.includes(deTai.trangThai) && suaThongTinChinh) {
+      deTai.trangThai = 'CHO_DUYET';
+      deTai.lyDoTuChoi = null;
+    }
+
+    deTai.tenDeTai = nextTen;
+    if (data.moTa !== undefined) deTai.moTa = data.moTa.trim() || null;
+    if (data.tuKhoa !== undefined) deTai.tuKhoa = data.tuKhoa.trim() || null;
+    deTai.maGV = nextMaGV;
+    deTai.giangVienHuongDan = nextTenGV;
+    deTai.maNganh = nextMaNganh;
+    deTai.maDot = nextMaDot;
+    deTai.gpaYeuCau = nextGpa;
+    deTai.chiTieu = nextChiTieu;
+
+    const saved = await this.deTaiRepository.save(deTai);
+    this.phatSuKienCapNhat(saved);
+    return saved;
   }
 
-  // Xóa đề tài: GV chỉ xóa được đề tài của mình
-  async remove(id: number, user: CurrentUserPayload): Promise<{ message: string }> {
+  /** FR-07 (A3): Xóa mềm đề tài (BR-09) khi không còn đăng ký còn hiệu lực (BR-07) */
+  async remove(
+    id: number,
+    user: CurrentUserPayload,
+    auth?: string,
+  ): Promise<{ message: string }> {
     const deTai = await this.findOne(id);
     this.kiemTraQuyenSoHuu(deTai, user);
+    await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, deTai.soDaDuyet, auth);
 
-    try {
-      await this.deTaiRepository.remove(deTai);
-    } catch (e: any) {
-      const errno = e?.errno ?? e?.driverError?.errno;
-      const code = e?.code ?? e?.driverError?.code;
-      if (errno === 1451 || code === 'ER_ROW_IS_REFERENCED_2') {
-        throw new ConflictException(
-          'Không thể xóa: đề tài đã có sinh viên đăng ký',
-        );
-      }
-      throw e;
-    }
+    deTai.daXoa = true;
+    deTai.trangThai = 'DA_HUY';
+    await this.deTaiRepository.save(deTai);
+    this.phatSuKienCapNhat(deTai);
+
     return { message: `Đã xóa thành công đề tài có ID: ${id}` };
   }
 }

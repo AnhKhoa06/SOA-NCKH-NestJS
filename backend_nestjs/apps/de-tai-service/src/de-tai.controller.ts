@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Body,
   Headers,
@@ -49,10 +50,21 @@ export class DeTaiController {
     return this.deTaiService.findOne(id);
   }
 
-  // PUT /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV
+  // PATCH / PUT /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV
+  @Roles('GV', 'QTV')
+  @Patch(':id')
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdateDeTaiDto,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
+  ) {
+    return this.deTaiService.update(id, body, user, auth);
+  }
+
   @Roles('GV', 'QTV')
   @Put(':id')
-  update(
+  updatePut(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: UpdateDeTaiDto,
     @CurrentUser() user: CurrentUserPayload,
@@ -67,7 +79,8 @@ export class DeTaiController {
   remove(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
   ) {
-    return this.deTaiService.remove(id, user);
+    return this.deTaiService.remove(id, user, auth);
   }
 }

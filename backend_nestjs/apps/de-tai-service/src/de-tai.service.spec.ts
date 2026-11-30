@@ -9,12 +9,23 @@ import { ConfigService } from '@nestjs/config';
 import type { CurrentUserPayload } from '@app/common';
 import { DeTaiService } from './de-tai.service';
 
-describe('DeTaiService - A2 createDeTai', () => {
+describe('DeTaiService - A2 & A3', () => {
   const gvUser: CurrentUserPayload = {
     sub: '3',
     username: 'GV001',
     role: 'GV',
     maDinhDanh: 'GV001',
+  };
+  const gvKhacUser: CurrentUserPayload = {
+    sub: '4',
+    username: 'GV002',
+    role: 'GV',
+    maDinhDanh: 'GV002',
+  };
+  const qtvUser: CurrentUserPayload = {
+    sub: '1',
+    username: 'admin',
+    role: 'QTV',
   };
 
   const validDto = {
@@ -35,6 +46,24 @@ describe('DeTaiService - A2 createDeTai', () => {
     ngayDongDangKy: new Date(Date.now() + 86_400_000),
   };
 
+  const existingDeTai = () => ({
+    maDeTai: 10,
+    tenDeTai: 'Đề tài cũ',
+    moTa: 'Mô tả cũ',
+    tuKhoa: 'RAG',
+    maGV: 'GV001',
+    giangVienHuongDan: 'Giảng viên Thử',
+    maNganh: 'KTPM',
+    maDot: 1,
+    gpaYeuCau: 2.5,
+    chiTieu: 2,
+    trangThai: 'DANG_MO',
+    lyDoTuChoi: null,
+    soDaDuyet: 0,
+    mucTrung: 'THAP',
+    daXoa: false,
+  });
+
   let deTaiRepo: any;
   let dotRepo: any;
   let service: DeTaiService;
@@ -43,6 +72,7 @@ describe('DeTaiService - A2 createDeTai', () => {
   beforeEach(() => {
     deTaiRepo = {
       count: jest.fn().mockResolvedValue(0),
+      findOneBy: jest.fn().mockResolvedValue(existingDeTai()),
       create: jest.fn((x) => x),
       save: jest.fn(async (x) => ({ maDeTai: 1, ...x })),
     };
@@ -51,6 +81,7 @@ describe('DeTaiService - A2 createDeTai', () => {
     };
     const config = new ConfigService({
       ACADEMIC_URL: 'http://localhost:3001',
+      REGISTRATION_URL: 'http://localhost:3003',
       TOPIC_MAX_PER_GV: '5',
     });
     service = new DeTaiService(deTaiRepo, dotRepo, config);
@@ -71,6 +102,13 @@ describe('DeTaiService - A2 createDeTai', () => {
           json: async () => ({ maNganh: 'KTPM', trangThai: 'HOAT_DONG' }),
         } as any;
       }
+      if (s.includes('/dang-ky')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ data: [], total: 0 }),
+        } as any;
+      }
       return { ok: false, status: 404 } as any;
     });
   });
@@ -79,55 +117,110 @@ describe('DeTaiService - A2 createDeTai', () => {
     global.fetch = originalFetch;
   });
 
-  it('tạo đề tài thành công với maGV từ token, trạng thái CHO_DUYET và mucTrung CHUA_KIEM_TRA', async () => {
-    const res = await service.createDeTai({ ...validDto, maGV: 'GV999' }, gvUser, 'Bearer tok');
-    expect(res.maGV).toBe('GV001');
-    expect(res.maNganh).toBe('KTPM');
-    expect(res.trangThai).toBe('CHO_DUYET');
-    expect(res.mucTrung).toBe('CHUA_KIEM_TRA');
-    expect(res.chiTieu).toBe(2);
-    expect(res.soDaDuyet).toBe(0);
-  });
-
-  it('trả 404 khi ngành không tồn tại ở Academic', async () => {
-    global.fetch = jest.fn(async (url: any) => {
-      if (String(url).includes('/nganh/')) return { ok: false, status: 404 } as any;
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ maGV: 'GV001', hoTen: 'Giảng viên Thử', trangThai: 'HOAT_DONG' }),
-      } as any;
+  describe('A2 createDeTai', () => {
+    it('tạo đề tài thành công với maGV từ token, trạng thái CHO_DUYET và mucTrung CHUA_KIEM_TRA', async () => {
+      const res = await service.createDeTai({ ...validDto, maGV: 'GV999' }, gvUser, 'Bearer tok');
+      expect(res.maGV).toBe('GV001');
+      expect(res.maNganh).toBe('KTPM');
+      expect(res.trangThai).toBe('CHO_DUYET');
+      expect(res.mucTrung).toBe('CHUA_KIEM_TRA');
+      expect(res.chiTieu).toBe(2);
+      expect(res.soDaDuyet).toBe(0);
     });
 
-    await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(NotFoundException);
+    it('trả 404 khi ngành không tồn tại ở Academic', async () => {
+      global.fetch = jest.fn(async (url: any) => {
+        if (String(url).includes('/nganh/')) return { ok: false, status: 404 } as any;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ maGV: 'GV001', hoTen: 'Giảng viên Thử', trangThai: 'HOAT_DONG' }),
+        } as any;
+      });
+
+      await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(NotFoundException);
+    });
+
+    it('trả 503 DICH_VU_KHONG_PHAN_HOI khi Academic không phản hồi', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+      await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
+
+    it('trả 403 khi giảng viên đã NGUNG_HOAT_DONG', async () => {
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ maGV: 'GV001', hoTen: 'GV', trangThai: 'NGUNG_HOAT_DONG' }),
+      })) as any;
+
+      await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(ForbiddenException);
+    });
+
+    it('trả 422 NGOAI_HAN khi đợt chưa mở hoặc hết hạn', async () => {
+      dotRepo.findOneBy.mockResolvedValue({ ...openDot, trangThai: 'DA_DONG' });
+      await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(
+        UnprocessableEntityException,
+      );
+    });
+
+    it('trả 409 VUOT_SO_DE_TAI khi giảng viên đã đủ 5 đề tài trong đợt', async () => {
+      deTaiRepo.count.mockResolvedValue(5);
+      await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(ConflictException);
+    });
   });
 
-  it('trả 503 DICH_VU_KHONG_PHAN_HOI khi Academic không phản hồi', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
-    await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(
-      ServiceUnavailableException,
-    );
-  });
+  describe('A3 update & remove', () => {
+    it('trả 403 khi GV sửa đề tài của giảng viên khác', async () => {
+      await expect(
+        service.update(10, { moTa: 'Sửa trộm' }, gvKhacUser),
+      ).rejects.toThrow(ForbiddenException);
+    });
 
-  it('trả 403 khi giảng viên đã NGUNG_HOAT_DONG', async () => {
-    global.fetch = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ maGV: 'GV001', hoTen: 'GV', trangThai: 'NGUNG_HOAT_DONG' }),
-    })) as any;
+    it('trả 409 khi đề tài vẫn còn đăng ký CHO_DUYET ở Registration', async () => {
+      global.fetch = jest.fn(async (url: any) => {
+        if (String(url).includes('trangThai=CHO_DUYET')) {
+          return { ok: true, status: 200, json: async () => ({ data: [{}], total: 1 }) } as any;
+        }
+        return { ok: true, status: 200, json: async () => ({ data: [], total: 0 }) } as any;
+      });
 
-    await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(ForbiddenException);
-  });
+      await expect(service.update(10, { moTa: 'Sửa' }, gvUser)).rejects.toThrow(ConflictException);
+      await expect(service.remove(10, gvUser)).rejects.toThrow(ConflictException);
+    });
 
-  it('trả 422 NGOAI_HAN khi đợt chưa mở hoặc hết hạn', async () => {
-    dotRepo.findOneBy.mockResolvedValue({ ...openDot, trangThai: 'DA_DONG' });
-    await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(
-      UnprocessableEntityException,
-    );
-  });
+    it('trả 503 khi Registration không phản hồi lúc kiểm tra điều kiện sửa/xóa', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+      await expect(service.update(10, { moTa: 'Sửa' }, gvUser)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
 
-  it('trả 409 VUOT_SO_DE_TAI khi giảng viên đã đủ 5 đề tài trong đợt', async () => {
-    deTaiRepo.count.mockResolvedValue(5);
-    await expect(service.createDeTai(validDto, gvUser)).rejects.toThrow(ConflictException);
+    it('đưa đề tài DANG_MO về CHO_DUYET nếu sửa tên, ngành, GPA hoặc chỉ tiêu', async () => {
+      const res = await service.update(10, { tenDeTai: 'Tên đề tài mới' }, gvUser);
+      expect(res.trangThai).toBe('CHO_DUYET');
+      expect(res.tenDeTai).toBe('Tên đề tài mới');
+    });
+
+    it('giữ nguyên DANG_MO nếu chỉ sửa mô tả hoặc từ khóa', async () => {
+      const res = await service.update(10, { moTa: 'Mô tả mới', tuKhoa: 'RAG, AI' }, gvUser);
+      expect(res.trangThai).toBe('DANG_MO');
+      expect(res.moTa).toBe('Mô tả mới');
+    });
+
+    it('QTV sửa được đề tài của GV bất kỳ', async () => {
+      const res = await service.update(10, { chiTieu: 3 }, qtvUser);
+      expect(res.chiTieu).toBe(3);
+      expect(res.trangThai).toBe('CHO_DUYET');
+    });
+
+    it('xóa mềm đặt daXoa=true và trangThai=DA_HUY', async () => {
+      const res = await service.remove(10, gvUser);
+      expect(res.message).toContain('10');
+      expect(deTaiRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ maDeTai: 10, daXoa: true, trangThai: 'DA_HUY' }),
+      );
+    });
   });
 });
