@@ -110,7 +110,7 @@ export class DeTaiService {
     const newDeTai = this.deTaiRepository.create({
       tenDeTai: dto.tenDeTai.trim(),
       moTa: dto.moTa,
-      soLuongToiDa: dto.soLuongToiDa ?? 1,
+      chiTieu: dto.chiTieu ?? dto.soLuongToiDa ?? 1,
       maGV: gv.maGV,
       giangVienHuongDan: gv.hoTen,
     });
@@ -156,10 +156,17 @@ export class DeTaiService {
       nextMaGV = this.chuanHoaMa(user.maDinhDanh);
     }
 
-    const { maGV: _ignoredMaGV, giangVienHuongDan: _ignoredTenGV, ...rest } = data;
+    const {
+      maGV: _ignoredMaGV,
+      giangVienHuongDan: _ignoredTenGV,
+      soLuongToiDa,
+      chiTieu,
+      ...rest
+    } = data;
     Object.assign(deTai, rest, {
       maGV: nextMaGV,
       giangVienHuongDan: nextTenGV,
+      chiTieu: chiTieu ?? soLuongToiDa ?? deTai.chiTieu,
     });
     return await this.deTaiRepository.save(deTai);
   }

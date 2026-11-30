@@ -21,5 +21,10 @@ export class CreateDeTaiDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  chiTieu?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
   soLuongToiDa?: number;
 }
