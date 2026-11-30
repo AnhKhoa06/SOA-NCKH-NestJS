@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -221,6 +222,55 @@ describe('DeTaiService - A2 & A3', () => {
       expect(deTaiRepo.save).toHaveBeenCalledWith(
         expect.objectContaining({ maDeTai: 10, daXoa: true, trangThai: 'DA_HUY' }),
       );
+    });
+  });
+
+  describe('A4 duyet, tuChoi, dong, mo', () => {
+    it('duyệt chuyển CHO_DUYET -> DANG_MO và xóa lý do từ chối cũ', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'CHO_DUYET',
+        lyDoTuChoi: 'Lý do cũ',
+      });
+      const res = await service.duyet(10);
+      expect(res.trangThai).toBe('DANG_MO');
+      expect(res.lyDoTuChoi).toBeNull();
+    });
+
+    it('duyệt sai trạng thái trả 409 TRANG_THAI_KHONG_HOP_LE', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'DANG_MO' });
+      await expect(service.duyet(10)).rejects.toThrow(ConflictException);
+    });
+
+    it('từ chối thiếu lý do trả 400 THIEU_LY_DO', async () => {
+      await expect(service.tuChoi(10, '   ')).rejects.toThrow(BadRequestException);
+    });
+
+    it('từ chối hợp lệ chuyển CHO_DUYET -> BI_TU_CHOI kèm lyDoTuChoi', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'CHO_DUYET' });
+      const res = await service.tuChoi(10, 'Trùng đề tài năm trước');
+      expect(res.trangThai).toBe('BI_TU_CHOI');
+      expect(res.lyDoTuChoi).toBe('Trùng đề tài năm trước');
+    });
+
+    it('đóng chuyển DANG_MO -> DA_DONG và giữ nguyên soDaDuyet', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'DANG_MO',
+        soDaDuyet: 2,
+      });
+      const res = await service.dong(10);
+      expect(res.trangThai).toBe('DA_DONG');
+      expect(res.soDaDuyet).toBe(2);
+    });
+
+    it('mở chuyển DA_DONG -> DANG_MO và sai trạng thái trả 409', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'DA_DONG' });
+      const res = await service.mo(10);
+      expect(res.trangThai).toBe('DANG_MO');
+
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'CHO_DUYET' });
+      await expect(service.mo(10)).rejects.toThrow(ConflictException);
     });
   });
 });

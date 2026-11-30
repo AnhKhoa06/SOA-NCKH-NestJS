@@ -16,6 +16,7 @@ import { CurrentUser, Roles, RolesGuard } from '@app/common';
 import type { CurrentUserPayload } from '@app/common';
 import { DeTaiService } from './de-tai.service';
 import { CreateDeTaiDto } from './dto/create-de-tai.dto';
+import { TuChoiDeTaiDto } from './dto/tu-choi-de-tai.dto';
 import { UpdateDeTaiDto } from './dto/update-de-tai.dto';
 
 @UseGuards(RolesGuard)
@@ -71,6 +72,37 @@ export class DeTaiController {
     @Headers('authorization') auth?: string,
   ) {
     return this.deTaiService.update(id, body, user, auth);
+  }
+
+  // A4 (FR-08): QTV duyệt đề tài (CHO_DUYET -> DANG_MO)
+  @Roles('QTV')
+  @Patch(':id/duyet')
+  duyet(@Param('id', ParseIntPipe) id: number) {
+    return this.deTaiService.duyet(id);
+  }
+
+  // A4 (FR-08): QTV từ chối đề tài (CHO_DUYET -> BI_TU_CHOI, bắt buộc lý do)
+  @Roles('QTV')
+  @Patch(':id/tu-choi')
+  tuChoi(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: TuChoiDeTaiDto,
+  ) {
+    return this.deTaiService.tuChoi(id, body.lyDo ?? body.lyDoTuChoi);
+  }
+
+  // A4 (FR-08): QTV đóng đề tài (DANG_MO -> DA_DONG)
+  @Roles('QTV')
+  @Patch(':id/dong')
+  dong(@Param('id', ParseIntPipe) id: number) {
+    return this.deTaiService.dong(id);
+  }
+
+  // A4 (FR-08): QTV mở lại đề tài (DA_DONG -> DANG_MO)
+  @Roles('QTV')
+  @Patch(':id/mo')
+  mo(@Param('id', ParseIntPipe) id: number) {
+    return this.deTaiService.mo(id);
   }
 
   // DELETE /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV

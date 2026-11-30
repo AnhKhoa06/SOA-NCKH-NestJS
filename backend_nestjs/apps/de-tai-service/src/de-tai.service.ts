@@ -273,21 +273,12 @@ export class DeTaiService {
     }
   }
 
-  /** Phát EV-02 và EV-12 (không chặn lưu đề tài nếu AI Service hoặc RabbitMQ ngừng) */
-  private phatSuKienSauTao(_deTai: DeTai): void {
+  /** Hook phát sự kiện qua libs/events (chờ Khoa hoàn thiện; lỗi kênh sự kiện không chặn thao tác chính) */
+  private phatSuKien(_eventType: string, _payload: Record<string, unknown>): void {
     try {
-      // TODO (A6 / sau khi Khoa hoàn thành libs/events): phát EV-02 (DeTaiDuocDeXuat) và EV-12 (DeTaiCanKiemTraTrung)
+      // TODO (A6 / sau khi Khoa hoàn thành libs/events): gửi _eventType với _payload lên datn.events
     } catch {
-      // Đề tài vẫn giữ mức trùng CHUA_KIEM_TRA khi kênh sự kiện hoặc AI Service lỗi
-    }
-  }
-
-  /** Phát EV-05 (DeTaiCapNhat) sau khi sửa hoặc xóa mềm đề tài */
-  private phatSuKienCapNhat(_deTai: DeTai): void {
-    try {
-      // TODO (A6 / sau khi Khoa hoàn thành libs/events): phát EV-05 (DeTaiCapNhat)
-    } catch {
-      // Không làm hỏng thao tác chính khi kênh sự kiện tạm lỗi
+      // Đảm bảo dịch vụ phụ thuộc hoặc kênh sự kiện lỗi không làm hỏng thao tác chính
     }
   }
 
@@ -344,7 +335,8 @@ export class DeTaiService {
     });
 
     const saved = await this.deTaiRepository.save(newDeTai);
-    this.phatSuKienSauTao(saved);
+    this.phatSuKien('DeTaiDuocDeXuat', { maDeTai: saved.maDeTai, maGV: saved.maGV });
+    this.phatSuKien('DeTaiCanKiemTraTrung', { maDeTai: saved.maDeTai });
     return saved;
   }
 
@@ -432,7 +424,7 @@ export class DeTaiService {
     deTai.chiTieu = nextChiTieu;
 
     const saved = await this.deTaiRepository.save(deTai);
-    this.phatSuKienCapNhat(saved);
+    this.phatSuKien('DeTaiCapNhat', { maDeTai: saved.maDeTai, trangThai: saved.trangThai });
     return saved;
   }
 
@@ -449,8 +441,76 @@ export class DeTaiService {
     deTai.daXoa = true;
     deTai.trangThai = 'DA_HUY';
     await this.deTaiRepository.save(deTai);
-    this.phatSuKienCapNhat(deTai);
+    this.phatSuKien('DeTaiCapNhat', { maDeTai: deTai.maDeTai, trangThai: deTai.trangThai });
 
     return { message: `Đã xóa thành công đề tài có ID: ${id}` };
+  }
+
+  /** Helper chuyển trạng thái duyệt/từ chối/đóng/mở dùng chung (FR-08) */
+  private async chuyenTrangThaiDuyetMo(
+    id: number,
+    trangThaiChoPhep: string[],
+    trangThaiDich: string,
+    lyDoTuChoi?: string | null,
+  ): Promise<DeTai> {
+    const deTai = await this.findOne(id);
+    if (!trangThaiChoPhep.includes(deTai.trangThai)) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'TRANG_THAI_KHONG_HOP_LE',
+        message: `Không thể chuyển đề tài từ trạng thái ${deTai.trangThai} sang ${trangThaiDich}`,
+      });
+    }
+
+    deTai.trangThai = trangThaiDich;
+    if (lyDoTuChoi !== undefined) {
+      deTai.lyDoTuChoi = lyDoTuChoi;
+    }
+    return await this.deTaiRepository.save(deTai);
+  }
+
+  /** FR-08 (A4): QTV duyệt đề tài (CHO_DUYET -> DANG_MO), phát EV-03 */
+  async duyet(id: number): Promise<DeTai> {
+    const saved = await this.chuyenTrangThaiDuyetMo(id, ['CHO_DUYET'], 'DANG_MO', null);
+    this.phatSuKien('DeTaiDuocDuyet', {
+      maDeTai: saved.maDeTai,
+      maGV: saved.maGV,
+      chiTieu: saved.chiTieu,
+    });
+    return saved;
+  }
+
+  /** FR-08 (A4): QTV từ chối đề tài (CHO_DUYET -> BI_TU_CHOI), bắt buộc lý do (THIEU_LY_DO), phát EV-04 */
+  async tuChoi(id: number, lyDo?: string): Promise<DeTai> {
+    const lyDoSach = (lyDo ?? '').trim();
+    if (!lyDoSach) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'THIEU_LY_DO',
+        message: 'Phải nhập lý do từ chối đề tài',
+      });
+    }
+
+    const saved = await this.chuyenTrangThaiDuyetMo(id, ['CHO_DUYET'], 'BI_TU_CHOI', lyDoSach);
+    this.phatSuKien('DeTaiBiTuChoi', {
+      maDeTai: saved.maDeTai,
+      maGV: saved.maGV,
+      lyDo: lyDoSach,
+    });
+    return saved;
+  }
+
+  /** FR-08 (A4): QTV đóng đề tài (DANG_MO -> DA_DONG), giữ các đăng ký đã duyệt (BR-15) */
+  async dong(id: number): Promise<DeTai> {
+    const saved = await this.chuyenTrangThaiDuyetMo(id, ['DANG_MO'], 'DA_DONG');
+    this.phatSuKien('DeTaiCapNhat', { maDeTai: saved.maDeTai, trangThai: saved.trangThai });
+    return saved;
+  }
+
+  /** FR-08 (A4): QTV mở lại đề tài (DA_DONG -> DANG_MO) */
+  async mo(id: number): Promise<DeTai> {
+    const saved = await this.chuyenTrangThaiDuyetMo(id, ['DA_DONG'], 'DANG_MO');
+    this.phatSuKien('DeTaiCapNhat', { maDeTai: saved.maDeTai, trangThai: saved.trangThai });
+    return saved;
   }
 }
