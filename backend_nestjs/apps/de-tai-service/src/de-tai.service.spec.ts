@@ -73,6 +73,7 @@ describe('DeTaiService - A2 & A3', () => {
 
   let deTaiRepo: any;
   let dotRepo: any;
+  let hoSoRepo: any;
   let qbMock: any;
   let service: DeTaiService;
   const originalFetch = global.fetch;
@@ -94,15 +95,21 @@ describe('DeTaiService - A2 & A3', () => {
       save: jest.fn(async (x) => ({ maDeTai: 1, ...x })),
     };
     dotRepo = {
-      findOneBy: jest.fn().mockResolvedValue(openDot),
+      findOneBy: jest.fn().mockResolvedValue({
+        ...openDot,
+        hanTongKet: new Date(Date.now() + 10 * 86_400_000),
+      }),
       findBy: jest.fn().mockResolvedValue([openDot]),
+    };
+    hoSoRepo = {
+      findOne: jest.fn(),
     };
     const config = new ConfigService({
       ACADEMIC_URL: 'http://localhost:3001',
       REGISTRATION_URL: 'http://localhost:3003',
       TOPIC_MAX_PER_GV: '5',
     });
-    service = new DeTaiService(deTaiRepo, dotRepo, config);
+    service = new DeTaiService(deTaiRepo, dotRepo, hoSoRepo, config);
 
     global.fetch = jest.fn(async (url: any) => {
       const s = String(url);
@@ -338,6 +345,100 @@ describe('DeTaiService - A2 & A3', () => {
       const own = await service.findOneForUser(10, gvUser);
       expect(own.maDeTai).toBe(10);
       expect(own.soChoConLai).toBe(2);
+    });
+  });
+
+  describe('B2 chuyenTrangThai & chuyenTrangThaiQuaApi', () => {
+    it('DA_DONG -> DANG_THUC_HIEN thành công khi QTV xác nhận, có đăng ký DA_DUYET và THUYET_MINH', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'DA_DONG',
+        soDaDuyet: 1,
+      });
+      hoSoRepo.findOne.mockResolvedValue({ maHoSo: 1, loai: 'THUYET_MINH' });
+
+      const res = await service.chuyenTrangThaiQuaApi(
+        10,
+        { trangThai: 'DANG_THUC_HIEN' },
+        qtvUser,
+      );
+      expect(res.trangThai).toBe('DANG_THUC_HIEN');
+    });
+
+    it('DA_DONG -> DANG_THUC_HIEN trả 422 HO_SO_THIEU nếu thiếu THUYET_MINH', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'DA_DONG',
+        soDaDuyet: 1,
+      });
+      hoSoRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.chuyenTrangThaiQuaApi(10, { trangThai: 'DANG_THUC_HIEN' }, qtvUser),
+      ).rejects.toThrow(UnprocessableEntityException);
+    });
+
+    it('DA_DONG -> DANG_THUC_HIEN trả 422 nếu chưa có đăng ký DA_DUYET', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'DA_DONG',
+        soDaDuyet: 0,
+      });
+      hoSoRepo.findOne.mockResolvedValue({ maHoSo: 1, loai: 'THUYET_MINH' });
+
+      await expect(
+        service.chuyenTrangThaiQuaApi(10, { trangThai: 'DANG_THUC_HIEN' }, qtvUser),
+      ).rejects.toThrow(UnprocessableEntityException);
+    });
+
+    it('DANG_THUC_HIEN -> CHO_NGHIEM_THU kiểm tra GV sở hữu, BAO_CAO_TONG_KET và hạn tổng kết', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'DANG_THUC_HIEN',
+      });
+      hoSoRepo.findOne.mockResolvedValue({
+        maHoSo: 2,
+        loai: 'BAO_CAO_TONG_KET',
+        ngayNop: new Date(Date.now() - 1000),
+      });
+
+      const res = await service.chuyenTrangThaiQuaApi(
+        10,
+        { trangThai: 'CHO_NGHIEM_THU' },
+        gvUser,
+      );
+      expect(res.trangThai).toBe('CHO_NGHIEM_THU');
+
+      // Quá hạn tổng kết -> 422 NGOAI_HAN
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        trangThai: 'DANG_THUC_HIEN',
+      });
+      hoSoRepo.findOne.mockResolvedValue({
+        maHoSo: 2,
+        loai: 'BAO_CAO_TONG_KET',
+        ngayNop: new Date(Date.now() + 20 * 86_400_000),
+      });
+      await expect(
+        service.chuyenTrangThaiQuaApi(10, { trangThai: 'CHO_NGHIEM_THU' }, gvUser),
+      ).rejects.toThrow(UnprocessableEntityException);
+    });
+
+    it('chuyển không hợp lệ (DANG_MO -> DA_NGHIEM_THU) trả 409 TRANG_THAI_KHONG_HOP_LE', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'DANG_MO' });
+      await expect(
+        service.chuyenTrangThaiQuaApi(10, { trangThai: 'DA_NGHIEM_THU' }, qtvUser),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('hàm dùng chung chuyenTrangThai cho hội đồng chuyển CHO_NGHIEM_THU -> DA_NGHIEM_THU / DANG_THUC_HIEN', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'CHO_NGHIEM_THU' });
+      const dat = await service.chuyenTrangThai(10, 'DA_NGHIEM_THU', 'GV001');
+      expect(dat.trangThai).toBe('DA_NGHIEM_THU');
+
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'CHO_NGHIEM_THU' });
+      const sua = await service.chuyenTrangThai(10, 'DANG_THUC_HIEN', 'GV001');
+      expect(sua.trangThai).toBe('DANG_THUC_HIEN');
     });
   });
 });

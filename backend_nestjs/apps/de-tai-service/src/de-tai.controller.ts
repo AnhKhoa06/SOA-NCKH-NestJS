@@ -15,6 +15,7 @@ import {
 import { CurrentUser, Roles, RolesGuard } from '@app/common';
 import type { CurrentUserPayload } from '@app/common';
 import { DeTaiService } from './de-tai.service';
+import { ChuyenTrangThaiDto } from './dto/chuyen-trang-thai.dto';
 import { CreateDeTaiDto } from './dto/create-de-tai.dto';
 import { QueryDeTaiDto } from './dto/query-de-tai.dto';
 import { TuChoiDeTaiDto } from './dto/tu-choi-de-tai.dto';
@@ -106,6 +107,18 @@ export class DeTaiController {
   @Patch(':id/mo')
   mo(@Param('id', ParseIntPipe) id: number) {
     return this.deTaiService.mo(id);
+  }
+
+  // B2 (FR-26): Chuyển trạng thái nhiều bước (DA_DONG -> DANG_THUC_HIEN -> CHO_NGHIEM_THU...)
+  @Roles('GV', 'QTV')
+  @Patch(':id/trang-thai')
+  chuyenTrangThai(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: ChuyenTrangThaiDto,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
+  ) {
+    return this.deTaiService.chuyenTrangThaiQuaApi(id, body, user, auth);
   }
 
   // DELETE /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV

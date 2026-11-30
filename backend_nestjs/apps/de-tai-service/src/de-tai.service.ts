@@ -13,6 +13,8 @@ import { In, Not, Repository } from 'typeorm';
 import type { CurrentUserPayload } from '@app/common';
 import { DeTai } from './de-tai.entity';
 import { DotDeTai } from './dot-de-tai.entity';
+import { HoSoDeTai } from './ho-so-de-tai.entity';
+import { ChuyenTrangThaiDto } from './dto/chuyen-trang-thai.dto';
 import { CreateDeTaiDto } from './dto/create-de-tai.dto';
 import { QueryDeTaiDto } from './dto/query-de-tai.dto';
 import { UpdateDeTaiDto } from './dto/update-de-tai.dto';
@@ -56,6 +58,8 @@ export class DeTaiService {
     private readonly deTaiRepository: Repository<DeTai>,
     @InjectRepository(DotDeTai)
     private readonly dotRepository: Repository<DotDeTai>,
+    @InjectRepository(HoSoDeTai)
+    private readonly hoSoRepository: Repository<HoSoDeTai>,
     config: ConfigService,
   ) {
     this.academicUrl = config.get<string>('ACADEMIC_URL', 'http://localhost:3001');
@@ -603,5 +607,179 @@ export class DeTaiService {
     const saved = await this.chuyenTrangThaiDuyetMo(id, ['DA_DONG'], 'DANG_MO');
     this.phatSuKien('DeTaiCapNhat', { maDeTai: saved.maDeTai, trangThai: saved.trangThai });
     return saved;
+  }
+
+  private async luuVaPhatChuyenTrangThai(
+    deTai: DeTai,
+    trangThaiDich: string,
+    nguoiThucHien: string,
+    vaiTro?: string,
+  ): Promise<DeTai> {
+    deTai.trangThai = trangThaiDich;
+    const saved = await this.deTaiRepository.save(deTai);
+    this.phatSuKien('DeTaiCapNhat', {
+      maDeTai: saved.maDeTai,
+      trangThai: saved.trangThai,
+      chiTieu: saved.chiTieu,
+      gpaYeuCau: saved.gpaYeuCau,
+      maNganh: saved.maNganh,
+    });
+    this.phatSuKien('ThaoTacQuanTrong', {
+      nguoiThucHien,
+      vaiTro: vaiTro ?? null,
+      hanhDong: 'CHUYEN_TRANG_THAI_DE_TAI',
+      doiTuong: `/de-tai/${saved.maDeTai}`,
+      ketQua: 'THANH_CONG',
+    });
+    return saved;
+  }
+
+  private loiTrangThaiKhongHopLe(tu: string, den: string): ConflictException {
+    return new ConflictException({
+      statusCode: 409,
+      code: 'TRANG_THAI_KHONG_HOP_LE',
+      message: `Không thể chuyển đề tài từ trạng thái ${tu} sang ${den}`,
+    });
+  }
+
+  private yeuCauQTV(user: CurrentUserPayload): void {
+    if (user.role !== 'QTV') {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'KHONG_DU_QUYEN',
+        message: 'Chỉ quản trị viên mới được thực hiện chuyển trạng thái này',
+      });
+    }
+  }
+
+  private async kiemTraCoDangKyDaDuyet(
+    maDeTai: number,
+    soDaDuyet: number,
+    auth?: string,
+  ): Promise<void> {
+    if (soDaDuyet > 0) return;
+
+    const daDuyet = await this.goiDichVuGet<RegistrationPage>(
+      this.registrationUrl,
+      `/dang-ky?maDeTai=${maDeTai}&trangThai=DA_DUYET&size=1`,
+      'Dịch vụ đăng ký',
+      'KHONG_TIM_THAY_DANG_KY',
+      'Không tìm thấy thông tin đăng ký',
+      auth,
+    );
+    const total = daDuyet.total ?? daDuyet.data?.length ?? 0;
+    if (total < 1) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'CHUA_CO_DANG_KY_DUYET',
+        message: 'Đề tài chưa có sinh viên nào được duyệt đăng ký',
+      });
+    }
+  }
+
+  /**
+   * Hàm dùng chung cho module hội đồng (Khương, FR-29) gọi để kết luận đề tài:
+   * CHO_NGHIEM_THU -> DA_NGHIEM_THU hoặc DANG_THUC_HIEN.
+   */
+  async chuyenTrangThai(
+    maDeTai: number,
+    trangThaiDich: string,
+    nguoiThucHien: string,
+  ): Promise<DeTai> {
+    const dich = this.chuanHoaMa(trangThaiDich);
+    const deTai = await this.findOne(maDeTai);
+
+    if (
+      deTai.trangThai !== 'CHO_NGHIEM_THU' ||
+      !['DA_NGHIEM_THU', 'DANG_THUC_HIEN'].includes(dich)
+    ) {
+      throw this.loiTrangThaiKhongHopLe(deTai.trangThai, dich);
+    }
+
+    return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, 'GV');
+  }
+
+  /** FR-26 (B2): Chuyển trạng thái nhiều bước qua API PATCH /de-tai/:id/trang-thai */
+  async chuyenTrangThaiQuaApi(
+    id: number,
+    dto: ChuyenTrangThaiDto,
+    user: CurrentUserPayload,
+    auth?: string,
+  ): Promise<DeTai> {
+    const dich = this.chuanHoaMa(dto.trangThai);
+    const deTai = await this.findOne(id);
+    const nguoiThucHien = user.maDinhDanh || user.username;
+
+    if (deTai.trangThai === 'DA_DONG' && dich === 'DANG_THUC_HIEN') {
+      this.yeuCauQTV(user);
+      await this.kiemTraCoDangKyDaDuyet(deTai.maDeTai, deTai.soDaDuyet, auth);
+      const thuyetMinh = await this.hoSoRepository.findOne({
+        where: { maDeTai: deTai.maDeTai, loai: 'THUYET_MINH' },
+      });
+      if (!thuyetMinh) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'HO_SO_THIEU',
+          message: 'Thiếu hồ sơ THUYET_MINH để bắt đầu thực hiện đề tài',
+        });
+      }
+      return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
+    }
+
+    if (deTai.trangThai === 'DANG_THUC_HIEN' && dich === 'CHO_NGHIEM_THU') {
+      this.kiemTraQuyenSoHuu(deTai, user);
+      const baoCaoTongKet = await this.hoSoRepository.findOne({
+        where: { maDeTai: deTai.maDeTai, loai: 'BAO_CAO_TONG_KET' },
+        order: { phienBan: 'DESC' },
+      });
+      if (!baoCaoTongKet) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'HO_SO_THIEU',
+          message: 'Thiếu hồ sơ BAO_CAO_TONG_KET để đề nghị nghiệm thu',
+        });
+      }
+      if (deTai.maDot) {
+        const dot = await this.dotRepository.findOneBy({ maDot: deTai.maDot });
+        if (dot && new Date(baoCaoTongKet.ngayNop).getTime() > new Date(dot.hanTongKet).getTime()) {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            code: 'NGOAI_HAN',
+            message: 'Báo cáo tổng kết nộp quá hạn tổng kết của đợt',
+          });
+        }
+      }
+      return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
+    }
+
+    if (['CHO_DUYET', 'DANG_MO'].includes(deTai.trangThai) && dich === 'DA_HUY') {
+      this.yeuCauQTV(user);
+      await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, deTai.soDaDuyet, auth);
+      return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
+    }
+
+    if (deTai.trangThai === 'DANG_THUC_HIEN' && dich === 'DA_HUY') {
+      this.yeuCauQTV(user);
+      const lyDo = (dto.lyDo ?? '').trim();
+      if (!lyDo) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'THIEU_LY_DO',
+          message: 'Phải nhập lý do hủy đề tài đang thực hiện',
+        });
+      }
+      deTai.lyDoTuChoi = lyDo;
+      return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
+    }
+
+    if (
+      deTai.trangThai === 'CHO_NGHIEM_THU' &&
+      ['DA_NGHIEM_THU', 'DANG_THUC_HIEN'].includes(dich)
+    ) {
+      this.yeuCauQTV(user);
+      return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
+    }
+
+    throw this.loiTrangThaiKhongHopLe(deTai.trangThai, dich);
   }
 }
