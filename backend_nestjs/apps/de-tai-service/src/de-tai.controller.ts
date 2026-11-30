@@ -16,6 +16,7 @@ import { CurrentUser, Roles, RolesGuard } from '@app/common';
 import type { CurrentUserPayload } from '@app/common';
 import { DeTaiService } from './de-tai.service';
 import { CreateDeTaiDto } from './dto/create-de-tai.dto';
+import { QueryDeTaiDto } from './dto/query-de-tai.dto';
 import { TuChoiDeTaiDto } from './dto/tu-choi-de-tai.dto';
 import { UpdateDeTaiDto } from './dto/update-de-tai.dto';
 
@@ -35,20 +36,22 @@ export class DeTaiController {
     return this.deTaiService.createDeTai(body, user, auth);
   }
 
-  // GET /de-tai: GV chỉ xem đề tài của mình; SV và QTV xem danh sách (hỗ trợ lọc ?maGV=)
+  // GET /de-tai (A5, FR-09): lọc theo từ khóa, ngành, giảng viên, trạng thái, phân trang và vai trò
   @Get()
   getAllDeTai(
+    @Query() query: QueryDeTaiDto,
     @CurrentUser() user: CurrentUserPayload,
-    @Query('maGV') maGV?: string,
   ) {
-    const filterMaGV = user.role === 'GV' ? user.maDinhDanh : maGV;
-    return this.deTaiService.getAllDeTai(filterMaGV);
+    return this.deTaiService.getAllDeTai(query, user);
   }
 
-  // GET /de-tai/:id
+  // GET /de-tai/:id (A0, A5, FR-09): trả đủ thông tin đề tài + mốc đợt + số chỗ còn lại theo quyền xem
   @Get(':id')
-  getDeTaiById(@Param('id', ParseIntPipe) id: number) {
-    return this.deTaiService.findOne(id);
+  getDeTaiById(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.deTaiService.findOneForUser(id, user);
   }
 
   // PATCH / PUT /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV

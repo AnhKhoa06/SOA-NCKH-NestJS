@@ -28,6 +28,12 @@ describe('DeTaiService - A2 & A3', () => {
     username: 'admin',
     role: 'QTV',
   };
+  const svUser: CurrentUserPayload = {
+    sub: '5',
+    username: 'SV001',
+    role: 'SV',
+    maDinhDanh: 'SV001',
+  };
 
   const validDto = {
     tenDeTai: 'Nghiên cứu RAG',
@@ -67,18 +73,29 @@ describe('DeTaiService - A2 & A3', () => {
 
   let deTaiRepo: any;
   let dotRepo: any;
+  let qbMock: any;
   let service: DeTaiService;
   const originalFetch = global.fetch;
 
   beforeEach(() => {
+    qbMock = {
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[existingDeTai()], 1]),
+    };
     deTaiRepo = {
       count: jest.fn().mockResolvedValue(0),
       findOneBy: jest.fn().mockResolvedValue(existingDeTai()),
+      createQueryBuilder: jest.fn().mockReturnValue(qbMock),
       create: jest.fn((x) => x),
       save: jest.fn(async (x) => ({ maDeTai: 1, ...x })),
     };
     dotRepo = {
       findOneBy: jest.fn().mockResolvedValue(openDot),
+      findBy: jest.fn().mockResolvedValue([openDot]),
     };
     const config = new ConfigService({
       ACADEMIC_URL: 'http://localhost:3001',
@@ -271,6 +288,56 @@ describe('DeTaiService - A2 & A3', () => {
 
       deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), trangThai: 'CHO_DUYET' });
       await expect(service.mo(10)).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('A5 getAllDeTai & findOneForUser', () => {
+    it('SV tra cứu danh sách bị giới hạn trạng thái DANG_MO, có phân trang và số chỗ còn lại', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({ ...existingDeTai(), soDaDuyet: 1, chiTieu: 3 });
+      qbMock.getManyAndCount.mockResolvedValue([
+        [{ ...existingDeTai(), soDaDuyet: 1, chiTieu: 3 }],
+        1,
+      ]);
+
+      const res = await service.getAllDeTai({ q: 'RAG', maNganh: 'ktpm', page: 1, size: 10 }, svUser);
+      expect(qbMock.andWhere).toHaveBeenCalledWith('dt.trangThai = :svTrangThai', {
+        svTrangThai: 'DANG_MO',
+      });
+      expect(res.page).toBe(1);
+      expect(res.size).toBe(10);
+      expect(res.total).toBe(1);
+      expect(res.totalPages).toBe(1);
+      expect(res.data[0].soChoConLai).toBe(2);
+      expect(res.data[0].ngayMoDangKy).toBe(openDot.ngayMoDangKy.toISOString());
+      expect(res.data[0].ngayDongDangKy).toBe(openDot.ngayDongDangKy.toISOString());
+    });
+
+    it('GV tra cứu danh sách lọc theo (của mình OR DANG_MO), QTV thấy tất cả', async () => {
+      await service.getAllDeTai({ maGV: 'GV001' }, gvUser);
+      expect(qbMock.andWhere).toHaveBeenCalledWith('(dt.maGV = :myGV OR dt.trangThai = :gvMo)', {
+        myGV: 'GV001',
+        gvMo: 'DANG_MO',
+      });
+
+      qbMock.andWhere.mockClear();
+      await service.getAllDeTai({ trangThai: 'CHO_DUYET' }, qtvUser);
+      expect(qbMock.andWhere).toHaveBeenCalledWith('dt.trangThai = :filterTrangThai', {
+        filterTrangThai: 'CHO_DUYET',
+      });
+    });
+
+    it('SV không xem được chi tiết đề tài chưa mở (403), GV xem được đề tài CHO_DUYET của mình', async () => {
+      deTaiRepo.findOneBy.mockResolvedValue({
+        ...existingDeTai(),
+        maGV: 'GV001',
+        trangThai: 'CHO_DUYET',
+      });
+      await expect(service.findOneForUser(10, svUser)).rejects.toThrow(ForbiddenException);
+      await expect(service.findOneForUser(10, gvKhacUser)).rejects.toThrow(ForbiddenException);
+
+      const own = await service.findOneForUser(10, gvUser);
+      expect(own.maDeTai).toBe(10);
+      expect(own.soChoConLai).toBe(2);
     });
   });
 });

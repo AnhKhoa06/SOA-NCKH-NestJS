@@ -14,6 +14,7 @@ import type { CurrentUserPayload } from '@app/common';
 import { DeTai } from './de-tai.entity';
 import { DotDeTai } from './dot-de-tai.entity';
 import { CreateDeTaiDto } from './dto/create-de-tai.dto';
+import { QueryDeTaiDto } from './dto/query-de-tai.dto';
 import { UpdateDeTaiDto } from './dto/update-de-tai.dto';
 
 interface AcademicGiangVien {
@@ -340,16 +341,106 @@ export class DeTaiService {
     return saved;
   }
 
-  // Lấy danh sách đề tài, hỗ trợ lọc theo maGV
-  async getAllDeTai(maGV?: string): Promise<DeTai[]> {
-    const code = this.chuanHoaMa(maGV);
-    if (code) {
-      return await this.deTaiRepository.find({ where: { maGV: code, daXoa: false } });
-    }
-    return await this.deTaiRepository.find({ where: { daXoa: false } });
+  private dinhDangDeTai(deTai: DeTai, dot?: DotDeTai | null) {
+    return {
+      ...deTai,
+      soChoConLai: Math.max(0, Number(deTai.chiTieu) - Number(deTai.soDaDuyet ?? 0)),
+      ngayMoDangKy: dot?.ngayMoDangKy ? new Date(dot.ngayMoDangKy).toISOString() : null,
+      ngayDongDangKy: dot?.ngayDongDangKy ? new Date(dot.ngayDongDangKy).toISOString() : null,
+    };
   }
 
-  // Lấy 1 đề tài theo mã
+  /** FR-09 (A5): Tra cứu danh sách đề tài có lọc, phân trang và lọc theo vai trò */
+  async getAllDeTai(query: QueryDeTaiDto, user: CurrentUserPayload) {
+    const page = Math.max(1, Number(query.page ?? 1));
+    const size = Math.min(100, Math.max(1, Number(query.size ?? 20)));
+
+    const qb = this.deTaiRepository
+      .createQueryBuilder('dt')
+      .where('dt.daXoa = :daXoa', { daXoa: false });
+
+    if (user.role === 'SV') {
+      qb.andWhere('dt.trangThai = :svTrangThai', { svTrangThai: 'DANG_MO' });
+    } else if (user.role === 'GV') {
+      const myGV = this.chuanHoaMa(user.maDinhDanh);
+      if (myGV) {
+        qb.andWhere('(dt.maGV = :myGV OR dt.trangThai = :gvMo)', {
+          myGV,
+          gvMo: 'DANG_MO',
+        });
+      } else {
+        qb.andWhere('dt.trangThai = :gvMo', { gvMo: 'DANG_MO' });
+      }
+    }
+
+    const kw = (query.q ?? query.tuKhoa ?? '').trim();
+    if (kw) {
+      qb.andWhere('(dt.tenDeTai LIKE :kw OR dt.moTa LIKE :kw OR dt.tuKhoa LIKE :kw)', {
+        kw: `%${kw}%`,
+      });
+    }
+    if (query.maNganh) {
+      qb.andWhere('dt.maNganh = :maNganh', { maNganh: this.chuanHoaMa(query.maNganh) });
+    }
+    if (query.maGV) {
+      qb.andWhere('dt.maGV = :filterMaGV', { filterMaGV: this.chuanHoaMa(query.maGV) });
+    }
+    if (query.trangThai) {
+      qb.andWhere('dt.trangThai = :filterTrangThai', {
+        filterTrangThai: query.trangThai.trim().toUpperCase(),
+      });
+    }
+    if (query.maDot !== undefined) {
+      qb.andWhere('dt.maDot = :maDot', { maDot: query.maDot });
+    }
+
+    const [rows, total] = await qb
+      .orderBy('dt.maDeTai', 'DESC')
+      .skip((page - 1) * size)
+      .take(size)
+      .getManyAndCount();
+
+    const maDots = [
+      ...new Set(rows.map((r) => r.maDot).filter((x): x is number => x !== null && x !== undefined)),
+    ];
+    const dots = maDots.length ? await this.dotRepository.findBy({ maDot: In(maDots) }) : [];
+    const dotMap = new Map(dots.map((d) => [d.maDot, d]));
+
+    return {
+      data: rows.map((r) => this.dinhDangDeTai(r, r.maDot ? dotMap.get(r.maDot) : null)),
+      page,
+      size,
+      total,
+      totalPages: Math.ceil(total / size),
+    };
+  }
+
+  /** FR-09 (A5) & A0: Lấy 1 đề tài kèm mốc đợt, số chỗ còn lại và lọc theo vai trò */
+  async findOneForUser(id: number, user: CurrentUserPayload) {
+    const deTai = await this.findOne(id);
+    if (user.role === 'SV' && deTai.trangThai !== 'DANG_MO') {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'KHONG_DU_QUYEN',
+        message: 'Sinh viên chỉ được xem đề tài đang mở',
+      });
+    }
+    if (user.role === 'GV') {
+      const myGV = this.chuanHoaMa(user.maDinhDanh);
+      if (deTai.trangThai !== 'DANG_MO' && (!myGV || this.chuanHoaMa(deTai.maGV) !== myGV)) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'KHONG_DU_QUYEN',
+          message: 'Bạn chỉ được xem đề tài đang mở hoặc đề tài của mình',
+        });
+      }
+    }
+
+    const dot = deTai.maDot ? await this.dotRepository.findOneBy({ maDot: deTai.maDot }) : null;
+    return this.dinhDangDeTai(deTai, dot);
+  }
+
+  // Lấy 1 đề tài theo mã (dùng nội bộ)
   async findOne(id: number): Promise<DeTai> {
     const deTai = await this.deTaiRepository.findOneBy({ maDeTai: id, daXoa: false });
     if (!deTai) {
