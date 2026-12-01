@@ -1,0 +1,235 @@
+{
+  "info": {
+    "name": "Khang - Topic Service (DeTai, DotDeTai, HoSo)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:3000" },
+    { "key": "token_admin", "value": "" },
+    { "key": "token_gv", "value": "" },
+    { "key": "token_sv", "value": "" },
+    { "key": "maDot", "value": "1" },
+    { "key": "maDeTai", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Đăng nhập QTV (admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login QTV 200/201', () => pm.expect([200,201]).to.include(pm.response.code));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('token_admin', j.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"username\":\"admin\",\"password\":\"admin123\"}" },
+        "url": "{{base}}/auth/login"
+      }
+    },
+    {
+      "name": "2. Đăng nhập Giảng viên (GV001)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login GV 200/201', () => pm.expect([200,201]).to.include(pm.response.code));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('token_gv', j.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"username\":\"GV001\",\"password\":\"Test@12345\"}" },
+        "url": "{{base}}/auth/login"
+      }
+    },
+    {
+      "name": "3. Đăng nhập Sinh viên (SV001)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login SV 200/201', () => pm.expect([200,201]).to.include(pm.response.code));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('token_sv', j.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"username\":\"SV001\",\"password\":\"Test@12345\"}" },
+        "url": "{{base}}/auth/login"
+      }
+    },
+    {
+      "name": "4. B1 - Tạo đợt đề tài hợp lệ (QTV)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tạo đợt 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('maDot', String(j.maDot));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tenDot\":\"Đợt NCKH HK1\",\"namHoc\":\"2026-2027\",\"ngayMoDangKy\":\"2026-11-01T00:00:00Z\",\"ngayDongDangKy\":\"2026-12-31T23:59:59Z\",\"hanTienDo\":\"2027-02-15T23:59:59Z\",\"hanTongKet\":\"2027-04-15T23:59:59Z\",\"ngayNghiemThu\":\"2027-05-01T23:59:59Z\"}"
+        },
+        "url": "{{base}}/dot-de-tai"
+      }
+    },
+    {
+      "name": "5. A2 - GV đề xuất đề tài (201, CHO_DUYET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Đề xuất 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.test('Trạng thái CHO_DUYET', () => pm.expect(j.trangThai).to.eql('CHO_DUYET'));",
+              "pm.collectionVariables.set('maDeTai', String(j.maDeTai));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_gv}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tenDeTai\":\"Xây dựng hệ thống RAG học vụ\",\"moTa\":\"Mô tả chi tiết\",\"tuKhoa\":\"RAG, LLM\",\"maNganh\":\"KTPM\",\"maDot\":{{maDot}},\"gpaYeuCau\":2.5,\"chiTieu\":2}"
+        },
+        "url": "{{base}}/de-tai"
+      }
+    },
+    {
+      "name": "6. A5/B5 - SV không xem được đề tài chưa mở (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('SV bị chặn 403', () => pm.response.to.have.status(403));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_sv}}" }],
+        "url": "{{base}}/de-tai/{{maDeTai}}"
+      }
+    },
+    {
+      "name": "7. A4 - QTV duyệt đề tài (CHO_DUYET -> DANG_MO)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duyệt 200', () => pm.response.to.have.status(200));",
+              "pm.test('Trạng thái DANG_MO', () => pm.expect(pm.response.json().trangThai).to.eql('DANG_MO'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_admin}}" }],
+        "url": "{{base}}/de-tai/{{maDeTai}}/duyet"
+      }
+    },
+    {
+      "name": "8. A5 - SV xem được đề tài sau khi DANG_MO (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('SV xem 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('Có mốc đợt và số chỗ còn lại', () => { pm.expect(j).to.have.property('soChoConLai'); pm.expect(j).to.have.property('ngayMoDangKy'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_sv}}" }],
+        "url": "{{base}}/de-tai/{{maDeTai}}"
+      }
+    },
+    {
+      "name": "9. B2/B5 - Chuyển trạng thái sai quy trình (DANG_MO -> DA_NGHIEM_THU -> 409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Chuyển sai 409', () => pm.response.to.have.status(409));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"trangThai\":\"DA_NGHIEM_THU\"}" },
+        "url": "{{base}}/de-tai/{{maDeTai}}/trang-thai"
+      }
+    },
+    {
+      "name": "10. B3 - GV xem danh sách hồ sơ của đề tài (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Danh sách hồ sơ 200', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_gv}}" }],
+        "url": "{{base}}/de-tai/{{maDeTai}}/ho-so"
+      }
+    }
+  ]
+}

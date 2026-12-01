@@ -1,82 +1,149 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, ClipboardCheck } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  ClipboardCheck,
+  Check,
+  X,
+  Lock,
+  Unlock,
+  FolderOpen,
+  Play,
+  Send,
+} from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import "./DeTai.css";
 
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
 const toList = (res) => (Array.isArray(res) ? res : res?.data || []);
+
+const TRANG_THAI_MAP = {
+  CHO_DUYET: { label: "Chờ duyệt", cls: "warning" },
+  DANG_MO: { label: "Đang mở", cls: "success" },
+  DA_DONG: { label: "Đã đóng", cls: "info" },
+  DANG_THUC_HIEN: { label: "Đang thực hiện", cls: "info" },
+  CHO_NGHIEM_THU: { label: "Chờ nghiệm thu", cls: "warning" },
+  DA_NGHIEM_THU: { label: "Đã nghiệm thu", cls: "success" },
+  DA_HUY: { label: "Đã hủy", cls: "danger" },
+  BI_TU_CHOI: { label: "Bị từ chối", cls: "danger" },
+};
+
+const MUC_TRUNG_MAP = {
+  CHUA_KIEM_TRA: { label: "Chưa kiểm tra", cls: "info" },
+  THAP: { label: "Trùng thấp", cls: "success" },
+  TRUNG_BINH: { label: "Trùng TB", cls: "warning" },
+  CAO: { label: "Trùng cao", cls: "danger" },
+};
+
+const LOAI_HO_SO_LABEL = {
+  THUYET_MINH: "Thuyết minh",
+  BAO_CAO_TIEN_DO: "Báo cáo tiến độ",
+  BAO_CAO_TONG_KET: "Báo cáo tổng kết",
+};
+
+const EMPTY_FORM = {
+  tenDeTai: "",
+  moTa: "",
+  tuKhoa: "",
+  maGV: "",
+  maNganh: "",
+  maDot: "",
+  gpaYeuCau: "0",
+  chiTieu: "1",
+};
 
 export default function DeTai() {
   const user = auth.getUser() || {};
   const role = user.role || "SV";
   const canManage = role === "GV" || role === "QTV";
+  const isQTV = role === "QTV";
   const myMaGV = (user.maDinhDanh || "").trim().toUpperCase();
+  const toast = useToast();
 
   const [list, setList] = useState([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [q, setQ] = useState("");
+  const [filterNganh, setFilterNganh] = useState("");
+  const [filterTrangThai, setFilterTrangThai] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const [nganhList, setNganhList] = useState([]);
+  const [dotList, setDotList] = useState([]);
   const [giangVien, setGiangVien] = useState([]);
   const [gvSearch, setGvSearch] = useState("");
   const [myGvName, setMyGvName] = useState("");
-  const [loading, setLoading] = useState(true);
-  const toast = useToast();
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({
-    tenDeTai: "",
-    moTa: "",
-    maGV: "",
-    soLuongToiDa: 1,
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [registerTarget, setRegisterTarget] = useState(null);
-  const [registering, setRegistering] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
 
-  const fetchList = useCallback(
-    async (isCancelled = () => false) => {
-      try {
-        setLoading(true);
-        const topicPath =
-          role === "GV" && myMaGV
-            ? `/de-tai?maGV=${encodeURIComponent(myMaGV)}`
-            : "/de-tai";
-        const requests = [api.get(topicPath)];
-        if (role === "QTV") {
-          requests.push(api.get("/giang-vien?size=100").catch(() => []));
-        } else if (role === "GV" && myMaGV) {
-          requests.push(
-            api.get(`/giang-vien/${encodeURIComponent(myMaGV)}`).catch(() => null),
-          );
-        }
-        const [data, extra] = await Promise.all(requests);
-        if (isCancelled()) return;
-        setList(toList(data));
-        if (role === "QTV") {
-          setGiangVien(toList(extra));
-        } else if (role === "GV" && extra) {
-          setMyGvName(extra.hoTen || extra.HoTen || "");
-        }
-      } catch (e) {
-        if (!isCancelled()) toast.error(e.message);
-      } finally {
-        if (!isCancelled()) setLoading(false);
+  const [detailTarget, setDetailTarget] = useState(null);
+  const [hoSoList, setHoSoList] = useState([]);
+  const [hoSoLoading, setHoSoLoading] = useState(false);
+  const [hoSoLoai, setHoSoLoai] = useState("THUYET_MINH");
+  const [hoSoFile, setHoSoFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
+  const fetchList = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams({ page: String(page), size: "10" });
+      if (q.trim()) params.set("q", q.trim());
+      if (filterNganh) params.set("maNganh", filterNganh);
+      if (role !== "SV" && filterTrangThai) {
+        params.set("trangThai", filterTrangThai);
       }
-    },
-    [myMaGV, role, toast],
-  );
+      const res = await api.get(`/de-tai?${params}`);
+      setList(toList(res));
+      setTotalPages(res?.totalPages || 1);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, q, filterNganh, filterTrangThai, role, toast]);
 
   useEffect(() => {
-    let cancelled = false;
-    fetchList(() => cancelled);
-    return () => {
-      cancelled = true;
-    };
+    fetchList();
   }, [fetchList]);
+
+  useEffect(() => {
+    const reqs = [api.get("/nganh?size=100").catch(() => [])];
+    if (canManage) {
+      reqs.push(api.get("/dot-de-tai?size=100").catch(() => []));
+    }
+    if (isQTV) {
+      reqs.push(api.get("/giang-vien?size=100").catch(() => []));
+    } else if (role === "GV" && myMaGV) {
+      reqs.push(
+        api.get(`/giang-vien/${encodeURIComponent(myMaGV)}`).catch(() => null),
+      );
+    }
+
+    Promise.all(reqs).then(([nganhRes, dotOrExtra, gvRes]) => {
+      setNganhList(toList(nganhRes));
+      if (canManage) {
+        setDotList(toList(dotOrExtra));
+      }
+      if (isQTV) {
+        setGiangVien(toList(gvRes));
+      } else if (role === "GV" && gvRes) {
+        setMyGvName(gvRes.hoTen || gvRes.HoTen || "");
+      }
+    });
+  }, [canManage, isQTV, myMaGV, role]);
 
   const filteredGv = useMemo(() => {
     const kw = gvSearch.trim().toLowerCase();
@@ -86,33 +153,43 @@ export default function DeTai() {
     );
   }, [giangVien, gvSearch]);
 
-  const handleOpenAdd = () => {
+  const dotMap = useMemo(
+    () => new Map(dotList.map((d) => [d.maDot, d])),
+    [dotList],
+  );
+
+  const canModifyRow = (item) =>
+    isQTV ||
+    (role === "GV" &&
+      myMaGV &&
+      String(item.maGV || "").trim().toUpperCase() === myMaGV);
+
+  const openAdd = () => {
+    const openDot = dotList.find((d) => d.trangThai === "DANG_MO");
     setForm({
-      tenDeTai: "",
-      moTa: "",
+      ...EMPTY_FORM,
       maGV: role === "GV" ? myMaGV : "",
-      soLuongToiDa: 1,
+      maDot: openDot ? String(openDot.maDot) : "",
     });
     setGvSearch("");
     setEditingId(null);
     setModalOpen(true);
   };
 
-  const handleOpenEdit = (item) => {
+  const openEdit = (item) => {
     setForm({
-      tenDeTai: item.tenDeTai,
+      tenDeTai: item.tenDeTai || "",
       moTa: item.moTa || "",
+      tuKhoa: item.tuKhoa || "",
       maGV: item.maGV || "",
-      soLuongToiDa: item.soLuongToiDa,
+      maNganh: item.maNganh || "",
+      maDot: item.maDot ? String(item.maDot) : "",
+      gpaYeuCau: String(item.gpaYeuCau ?? 0),
+      chiTieu: String(item.chiTieu ?? 1),
     });
     setGvSearch("");
     setEditingId(item.maDeTai);
     setModalOpen(true);
-  };
-
-  const handleOpenDelete = (item) => {
-    setItemToDelete(item);
-    setDeleteOpen(true);
   };
 
   const handleSave = async () => {
@@ -120,13 +197,26 @@ export default function DeTai() {
       toast.error("Tên đề tài là bắt buộc");
       return;
     }
-    if (role === "QTV" && !form.maGV) {
+    if (!form.maNganh) {
+      toast.error("Vui lòng chọn ngành");
+      return;
+    }
+    if (!form.maDot) {
+      toast.error("Vui lòng chọn đợt đề tài");
+      return;
+    }
+    if (isQTV && !form.maGV) {
       toast.error("Vui lòng chọn giảng viên hướng dẫn");
       return;
     }
-    const soLuong = parseInt(form.soLuongToiDa, 10);
-    if (!Number.isInteger(soLuong) || soLuong < 1) {
-      toast.error("Số lượng tối đa phải là số nguyên từ 1 trở lên");
+    const chiTieu = parseInt(form.chiTieu, 10);
+    if (!Number.isInteger(chiTieu) || chiTieu < 1) {
+      toast.error("Chỉ tiêu phải là số nguyên từ 1 trở lên");
+      return;
+    }
+    const gpa = Number(form.gpaYeuCau);
+    if (Number.isNaN(gpa) || gpa < 0 || gpa > 4) {
+      toast.error("GPA yêu cầu phải từ 0 đến 4.0");
       return;
     }
 
@@ -135,16 +225,20 @@ export default function DeTai() {
       const payload = {
         tenDeTai: form.tenDeTai.trim(),
         moTa: form.moTa,
-        soLuongToiDa: soLuong,
-        ...(role === "QTV" ? { maGV: form.maGV } : {}),
+        tuKhoa: form.tuKhoa,
+        maNganh: form.maNganh,
+        maDot: Number(form.maDot),
+        gpaYeuCau: gpa,
+        chiTieu,
+        ...(isQTV ? { maGV: form.maGV } : {}),
       };
 
       if (editingId) {
-        await api.put(`/de-tai/${editingId}`, payload);
+        await api.patch(`/de-tai/${editingId}`, payload);
         toast.success("Cập nhật đề tài thành công");
       } else {
         await api.post("/de-tai", payload);
-        toast.success("Thêm đề tài thành công");
+        toast.success("Đề xuất đề tài thành công");
       }
       setModalOpen(false);
       fetchList();
@@ -155,129 +249,378 @@ export default function DeTai() {
     }
   };
 
-  const handleDelete = async () => {
+  const runAction = async (fn, okMsg, after) => {
     try {
-      setDeleting(true);
-      await api.delete(`/de-tai/${itemToDelete.maDeTai}`);
-      toast.success("Xóa đề tài thành công");
-      setDeleteOpen(false);
+      setActionBusy(true);
+      await fn();
+      toast.success(okMsg);
+      after?.();
       fetchList();
     } catch (e) {
       toast.error(e.message);
     } finally {
-      setDeleting(false);
+      setActionBusy(false);
     }
   };
 
-  const handleRegister = async () => {
-    if (!registerTarget) return;
+  const openDetailAndHoSo = async (item) => {
+    setDetailTarget(item);
+    setHoSoFile(null);
+    setHoSoList([]);
+    setHoSoLoading(true);
     try {
-      setRegistering(true);
-      await api.post("/dang-ky", { maDeTai: registerTarget.maDeTai });
-      toast.success("Đăng ký đề tài thành công");
-      setRegisterTarget(null);
+      const [detailRes, hoSoRes] = await Promise.all([
+        api.get(`/de-tai/${item.maDeTai}`).catch(() => item),
+        api.get(`/de-tai/${item.maDeTai}/ho-so`).catch(() => []),
+      ]);
+      setDetailTarget(detailRes || item);
+      setHoSoList(toList(hoSoRes));
+    } finally {
+      setHoSoLoading(false);
+    }
+  };
+
+  const handleUploadHoSo = async () => {
+    if (!detailTarget || !hoSoFile) {
+      toast.error("Vui lòng chọn tệp .pdf hoặc .docx");
+      return;
+    }
+    try {
+      setUploading(true);
+      const fd = new FormData();
+      fd.append("loai", hoSoLoai);
+      fd.append("file", hoSoFile);
+
+      const res = await fetch(`${API_BASE}/de-tai/${detailTarget.maDeTai}/ho-so`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${auth.getAccess()}` },
+        body: fd,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg = Array.isArray(data?.message)
+          ? data.message.join(", ")
+          : data?.message || `Lỗi ${res.status}`;
+        throw new Error(msg);
+      }
+      toast.success(`Đã nộp phiên bản ${data.phienBan} thành công`);
+      setHoSoFile(null);
+      const updated = await api
+        .get(`/de-tai/${detailTarget.maDeTai}/ho-so`)
+        .catch(() => []);
+      setHoSoList(toList(updated));
     } catch (e) {
       toast.error(e.message);
     } finally {
-      setRegistering(false);
+      setUploading(false);
     }
   };
 
-  const canModifyRow = (item) =>
-    role === "QTV" ||
-    (role === "GV" &&
+  const canUploadHoSo =
+    detailTarget &&
+    ((role === "GV" &&
       myMaGV &&
-      String(item.maGV || "").trim().toUpperCase() === myMaGV);
+      String(detailTarget.maGV || "").toUpperCase() === myMaGV) ||
+      role === "SV");
 
   return (
     <div>
       <div className="page-header">
         <h2>{role === "SV" ? "Đề tài đang mở" : "Quản lý đề tài"}</h2>
         {canManage && (
-          <button onClick={handleOpenAdd}>
+          <button onClick={openAdd}>
             <Plus size={18} />
-            Thêm đề tài
+            Đề xuất đề tài
           </button>
+        )}
+      </div>
+
+      <div className="dt-filters">
+        <input
+          type="text"
+          placeholder="Tìm tên, mô tả, từ khóa..."
+          value={q}
+          onChange={(e) => {
+            setPage(1);
+            setQ(e.target.value);
+          }}
+        />
+        <select
+          value={filterNganh}
+          onChange={(e) => {
+            setPage(1);
+            setFilterNganh(e.target.value);
+          }}
+        >
+          <option value="">Tất cả ngành</option>
+          {nganhList.map((n) => (
+            <option key={n.maNganh} value={n.maNganh}>
+              {n.maNganh} – {n.tenNganh}
+            </option>
+          ))}
+        </select>
+        {role !== "SV" && (
+          <select
+            value={filterTrangThai}
+            onChange={(e) => {
+              setPage(1);
+              setFilterTrangThai(e.target.value);
+            }}
+          >
+            <option value="">Tất cả trạng thái</option>
+            {Object.entries(TRANG_THAI_MAP).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
         )}
       </div>
 
       <div className="card">
         {loading ? (
-          <div className="loading-state">Đang tải danh sách...</div>
+          <div className="loading-state">Đang tải danh sách đề tài...</div>
         ) : list.length === 0 ? (
           <div className="empty-state">Chưa có đề tài nào.</div>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Mã ĐT</th>
-                <th>Tên Đề Tài</th>
-                <th>Mô Tả</th>
-                <th>Giảng Viên</th>
-                <th>SL Tối Đa</th>
-                <th>Thao Tác</th>
+                <th>Mã</th>
+                <th>Tên đề tài</th>
+                <th>Ngành / Đợt</th>
+                <th>Giảng viên</th>
+                <th>GPA / Chỉ tiêu</th>
+                <th>Trùng AI</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {list.map((item) => (
-                <tr key={item.maDeTai}>
-                  <td>{item.maDeTai}</td>
-                  <td>{item.tenDeTai}</td>
-                  <td>{item.moTa}</td>
-                  <td>
-                    {item.giangVienHuongDan || "—"}
-                    {item.maGV && (
-                      <>
-                        <br />
-                        <small>{item.maGV}</small>
-                      </>
-                    )}
-                  </td>
-                  <td>{item.soLuongToiDa}</td>
-                  <td>
-                    <div className="table-actions">
-                      {canManage ? (
-                        canModifyRow(item) ? (
+              {list.map((item) => {
+                const tt = TRANG_THAI_MAP[item.trangThai] || {
+                  label: item.trangThai,
+                  cls: "info",
+                };
+                const mt = MUC_TRUNG_MAP[item.mucTrung] || {
+                  label: item.mucTrung || "Chưa kiểm tra",
+                  cls: "info",
+                };
+                const conLai =
+                  item.soChoConLai ??
+                  Math.max(0, (item.chiTieu || 1) - (item.soDaDuyet || 0));
+                const dotInfo = dotMap.get(item.maDot);
+                return (
+                  <tr key={item.maDeTai}>
+                    <td>{item.maDeTai}</td>
+                    <td>
+                      <strong>{item.tenDeTai}</strong>
+                      {item.tuKhoa && (
+                        <div>
+                          <small>{item.tuKhoa}</small>
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      {item.maNganh || "—"}
+                      <div>
+                        <small>{dotInfo ? dotInfo.tenDot : item.maDot ? `Đợt ${item.maDot}` : "—"}</small>
+                      </div>
+                    </td>
+                    <td>
+                      {item.giangVienHuongDan || "—"}
+                      {item.maGV && (
+                        <div>
+                          <small>{item.maGV}</small>
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      GPA ≥ {item.gpaYeuCau ?? 0}
+                      <div>
+                        <small>
+                          Đã duyệt {item.soDaDuyet ?? 0}/{item.chiTieu ?? 1} (còn {conLai})
+                        </small>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`badge ${mt.cls}`}>{mt.label}</span>
+                    </td>
+                    <td>
+                      <span className={`badge ${tt.cls}`}>{tt.label}</span>
+                      {item.trangThai === "BI_TU_CHOI" && item.lyDoTuChoi && (
+                        <div>
+                          <small>{item.lyDoTuChoi}</small>
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <div className="table-actions">
+                        <button
+                          className="btn-secondary"
+                          onClick={() => openDetailAndHoSo(item)}
+                        >
+                          <FolderOpen size={15} />
+                          Hồ sơ
+                        </button>
+
+                        {role === "SV" && item.trangThai === "DANG_MO" && conLai > 0 && (
+                          <button
+                            className="btn-edit"
+                            onClick={() => setRegisterTarget(item)}
+                          >
+                            <ClipboardCheck size={15} />
+                            Đăng ký
+                          </button>
+                        )}
+
+                        {canModifyRow(item) && (
                           <>
                             <button
                               className="btn-edit"
-                              onClick={() => handleOpenEdit(item)}
+                              onClick={() => openEdit(item)}
                             >
-                              <Pencil size={16} />
+                              <Pencil size={15} />
                               Sửa
                             </button>
                             <button
                               className="btn-delete"
-                              onClick={() => handleOpenDelete(item)}
+                              onClick={() => setDeleteTarget(item)}
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={15} />
                               Xóa
                             </button>
                           </>
-                        ) : (
-                          <small style={{ color: "#94a3b8" }}>Chỉ xem</small>
-                        )
-                      ) : (
-                        <button
-                          className="btn-edit"
-                          onClick={() => setRegisterTarget(item)}
-                        >
-                          <ClipboardCheck size={16} />
-                          Đăng ký
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        )}
+
+                        {isQTV && item.trangThai === "CHO_DUYET" && (
+                          <>
+                            <button
+                              className="btn-edit"
+                              onClick={() =>
+                                runAction(
+                                  () => api.patch(`/de-tai/${item.maDeTai}/duyet`),
+                                  "Đã duyệt đề tài",
+                                )
+                              }
+                            >
+                              <Check size={15} />
+                              Duyệt
+                            </button>
+                            <button
+                              className="btn-delete"
+                              onClick={() => {
+                                setRejectTarget(item);
+                                setRejectReason("");
+                              }}
+                            >
+                              <X size={15} />
+                              Từ chối
+                            </button>
+                          </>
+                        )}
+
+                        {isQTV && item.trangThai === "DANG_MO" && (
+                          <button
+                            className="btn-secondary"
+                            onClick={() =>
+                              runAction(
+                                () => api.patch(`/de-tai/${item.maDeTai}/dong`),
+                                "Đã đóng đề tài",
+                              )
+                            }
+                          >
+                            <Lock size={15} />
+                            Đóng
+                          </button>
+                        )}
+
+                        {isQTV && item.trangThai === "DA_DONG" && (
+                          <>
+                            <button
+                              className="btn-secondary"
+                              onClick={() =>
+                                runAction(
+                                  () => api.patch(`/de-tai/${item.maDeTai}/mo`),
+                                  "Đã mở lại đề tài",
+                                )
+                              }
+                            >
+                              <Unlock size={15} />
+                              Mở
+                            </button>
+                            <button
+                              className="btn-edit"
+                              onClick={() =>
+                                runAction(
+                                  () =>
+                                    api.patch(`/de-tai/${item.maDeTai}/trang-thai`, {
+                                      trangThai: "DANG_THUC_HIEN",
+                                    }),
+                                  "Đã chuyển sang Đang thực hiện",
+                                )
+                              }
+                            >
+                              <Play size={15} />
+                              Thực hiện
+                            </button>
+                          </>
+                        )}
+
+                        {canModifyRow(item) &&
+                          item.trangThai === "DANG_THUC_HIEN" && (
+                            <button
+                              className="btn-edit"
+                              onClick={() =>
+                                runAction(
+                                  () =>
+                                    api.patch(`/de-tai/${item.maDeTai}/trang-thai`, {
+                                      trangThai: "CHO_NGHIEM_THU",
+                                    }),
+                                  "Đã chuyển sang Chờ nghiệm thu",
+                                )
+                              }
+                            >
+                              <Send size={15} />
+                              Nghiệm thu
+                            </button>
+                          )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
+
+        {totalPages > 1 && (
+          <div className="dt-pagination">
+            <button
+              className="btn-secondary"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Trước
+            </button>
+            <span>
+              Trang {page} / {totalPages}
+            </span>
+            <button
+              className="btn-secondary"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Sau
+            </button>
+          </div>
+        )}
       </div>
 
+      {/* Modal thêm / sửa đề tài */}
       <Modal
         open={modalOpen}
-        title={editingId ? "Sửa đề tài" : "Thêm đề tài"}
+        title={editingId ? "Cập nhật đề tài" : "Đề xuất đề tài mới"}
         onClose={() => setModalOpen(false)}
         footer={
           <>
@@ -306,11 +649,70 @@ export default function DeTai() {
         <div className="form-group">
           <label>Mô tả</label>
           <textarea
+            rows={3}
             value={form.moTa}
             onChange={(e) => setForm({ ...form, moTa: e.target.value })}
             placeholder="Mô tả chi tiết"
-            rows={3}
           />
+        </div>
+        <div className="form-group">
+          <label>Từ khóa (phân cách bằng dấu phẩy)</label>
+          <input
+            type="text"
+            value={form.tuKhoa}
+            onChange={(e) => setForm({ ...form, tuKhoa: e.target.value })}
+            placeholder="RAG, LLM, NestJS"
+          />
+        </div>
+        <div className="dt-grid-2">
+          <div className="form-group">
+            <label>Ngành *</label>
+            <select
+              value={form.maNganh}
+              onChange={(e) => setForm({ ...form, maNganh: e.target.value })}
+            >
+              <option value="">-- Chọn ngành --</option>
+              {nganhList.map((n) => (
+                <option key={n.maNganh} value={n.maNganh}>
+                  {n.maNganh} – {n.tenNganh}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Đợt đề tài *</label>
+            <select
+              value={form.maDot}
+              onChange={(e) => setForm({ ...form, maDot: e.target.value })}
+            >
+              <option value="">-- Chọn đợt --</option>
+              {dotList.map((d) => (
+                <option key={d.maDot} value={d.maDot}>
+                  {d.tenDot} ({d.trangThai})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label>GPA yêu cầu (0 – 4.0)</label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="4"
+              value={form.gpaYeuCau}
+              onChange={(e) => setForm({ ...form, gpaYeuCau: e.target.value })}
+            />
+          </div>
+          <div className="form-group">
+            <label>Chỉ tiêu *</label>
+            <input
+              type="number"
+              min="1"
+              value={form.chiTieu}
+              onChange={(e) => setForm({ ...form, chiTieu: e.target.value })}
+            />
+          </div>
         </div>
         {role === "GV" ? (
           <div className="form-group">
@@ -344,23 +746,151 @@ export default function DeTai() {
             </select>
           </div>
         )}
+      </Modal>
+
+      {/* Modal từ chối đề tài */}
+      <Modal
+        open={!!rejectTarget}
+        title={`Từ chối đề tài "${rejectTarget?.tenDeTai || ""}"`}
+        onClose={() => setRejectTarget(null)}
+        footer={
+          <>
+            <button
+              className="btn-secondary"
+              onClick={() => setRejectTarget(null)}
+              disabled={actionBusy}
+            >
+              Hủy
+            </button>
+            <button
+              className="btn-delete-solid"
+              disabled={actionBusy}
+              onClick={() => {
+                if (!rejectReason.trim()) {
+                  toast.error("Phải nhập lý do từ chối");
+                  return;
+                }
+                runAction(
+                  () =>
+                    api.patch(`/de-tai/${rejectTarget.maDeTai}/tu-choi`, {
+                      lyDo: rejectReason.trim(),
+                    }),
+                  "Đã từ chối đề tài",
+                  () => setRejectTarget(null),
+                );
+              }}
+            >
+              Xác nhận từ chối
+            </button>
+          </>
+        }
+      >
         <div className="form-group">
-          <label>Số lượng tối đa</label>
-          <input
-            type="number"
-            min="1"
-            value={form.soLuongToiDa}
-            onChange={(e) => setForm({ ...form, soLuongToiDa: e.target.value })}
+          <label>Lý do từ chối *</label>
+          <textarea
+            rows={3}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Nhập lý do rõ ràng..."
           />
         </div>
       </Modal>
 
+      {/* Modal chi tiết & hồ sơ đề tài */}
+      <Modal
+        open={!!detailTarget}
+        title={`Chi tiết & Hồ sơ đề tài #${detailTarget?.maDeTai || ""}`}
+        onClose={() => setDetailTarget(null)}
+      >
+        {detailTarget && (
+          <>
+            <div className="dt-detail-box">
+              <div>
+                <strong>Tên:</strong> {detailTarget.tenDeTai}
+              </div>
+              <div>
+                <strong>Mô tả:</strong> {detailTarget.moTa || "—"}
+              </div>
+              <div>
+                <strong>Từ khóa:</strong> {detailTarget.tuKhoa || "—"}
+              </div>
+              <div>
+                <strong>Mức trùng AI:</strong>{" "}
+                {MUC_TRUNG_MAP[detailTarget.mucTrung]?.label ||
+                  detailTarget.mucTrung}
+                {detailTarget.diemTuongDongMax != null &&
+                  ` (${detailTarget.diemTuongDongMax})`}
+              </div>
+            </div>
+
+            {canUploadHoSo && (
+              <div>
+                <div className="dt-grid-2">
+                  <div className="form-group">
+                    <label>Loại hồ sơ</label>
+                    <select
+                      value={hoSoLoai}
+                      onChange={(e) => setHoSoLoai(e.target.value)}
+                    >
+                      <option value="THUYET_MINH">Thuyết minh</option>
+                      <option value="BAO_CAO_TIEN_DO">Báo cáo tiến độ</option>
+                      <option value="BAO_CAO_TONG_KET">Báo cáo tổng kết</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Chọn tệp (.pdf, .docx)</label>
+                    <input
+                      type="file"
+                      accept=".pdf,.docx"
+                      onChange={(e) => setHoSoFile(e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+                <button onClick={handleUploadHoSo} disabled={uploading}>
+                  {uploading ? "Đang tải lên..." : "Nộp hồ sơ"}
+                </button>
+              </div>
+            )}
+
+            <div className="dt-hoso-list">
+              <strong>Các phiên bản đã nộp</strong>
+              {hoSoLoading ? (
+                <div className="loading-state">Đang tải hồ sơ...</div>
+              ) : hoSoList.length === 0 ? (
+                <div className="empty-state">Chưa có hồ sơ nào.</div>
+              ) : (
+                hoSoList.map((h) => (
+                  <div key={h.maHoSo} className="dt-hoso-item">
+                    <div>
+                      <strong>{LOAI_HO_SO_LABEL[h.loai] || h.loai}</strong> — v
+                      {h.phienBan} ({h.tenTep})
+                    </div>
+                    <small>
+                      {h.nguoiNop} •{" "}
+                      {h.ngayNop
+                        ? new Date(h.ngayNop).toLocaleString("vi-VN")
+                        : ""}
+                    </small>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
+      </Modal>
+
       <ConfirmDialog
-        open={deleteOpen}
-        message={`Bạn có chắc chắn muốn xóa đề tài "${itemToDelete?.tenDeTai}"?`}
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteOpen(false)}
+        open={!!deleteTarget}
+        message={`Bạn có chắc muốn xóa đề tài "${deleteTarget?.tenDeTai}"?`}
+        loading={actionBusy}
+        onConfirm={() =>
+          runAction(
+            () => api.delete(`/de-tai/${deleteTarget.maDeTai}`),
+            "Xóa đề tài thành công",
+            () => setDeleteTarget(null),
+          )
+        }
+        onCancel={() => setDeleteTarget(null)}
       />
 
       <ConfirmDialog
@@ -369,8 +899,14 @@ export default function DeTai() {
         message={`Bạn muốn đăng ký đề tài "${registerTarget?.tenDeTai}"?`}
         confirmText="Đăng ký"
         confirmClassName=""
-        loading={registering}
-        onConfirm={handleRegister}
+        loading={actionBusy}
+        onConfirm={() =>
+          runAction(
+            () => api.post("/dang-ky", { maDeTai: registerTarget.maDeTai }),
+            "Đăng ký đề tài thành công",
+            () => setRegisterTarget(null),
+          )
+        }
         onCancel={() => setRegisterTarget(null)}
       />
     </div>

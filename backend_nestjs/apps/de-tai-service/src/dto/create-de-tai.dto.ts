@@ -1,13 +1,34 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class CreateDeTaiDto {
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Tên đề tài không được để trống' })
+  @MaxLength(255)
   tenDeTai: string;
 
   @IsOptional()
   @IsString()
   moTa?: string;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    Array.isArray(value)
+      ? value.map((v) => String(v).trim()).filter(Boolean).join(', ')
+      : value,
+  )
+  @IsString()
+  @MaxLength(500)
+  tuKhoa?: string;
 
   @IsOptional()
   @IsString()
@@ -18,8 +39,32 @@ export class CreateDeTaiDto {
   @IsString()
   giangVienHuongDan?: string;
 
-  @IsOptional()
-  @IsInt()
+  @IsString()
+  @IsNotEmpty({ message: 'Phải chọn mã ngành' })
+  @MaxLength(20)
+  maNganh: string;
+
+  @Type(() => Number)
+  @IsInt({ message: 'Mã đợt phải là số nguyên' })
   @Min(1)
+  maDot: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'GPA yêu cầu không hợp lệ' })
+  @Min(0, { message: 'GPA yêu cầu phải từ 0 đến 4.0' })
+  @Max(4, { message: 'GPA yêu cầu phải từ 0 đến 4.0' })
+  gpaYeuCau?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Chỉ tiêu phải là số nguyên từ 1 trở lên' })
+  @Min(1, { message: 'Chỉ tiêu phải là số nguyên từ 1 trở lên' })
+  chiTieu?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Số lượng tối đa phải là số nguyên từ 1 trở lên' })
+  @Min(1, { message: 'Số lượng tối đa phải là số nguyên từ 1 trở lên' })
   soLuongToiDa?: number;
 }
