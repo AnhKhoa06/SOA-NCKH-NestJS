@@ -41,6 +41,7 @@ const rules: Rule[] = [
   },
   // Đề tài
   { pattern: /^\/de-tai\/[^/]+\/(duyet|tu-choi|dong|mo)$/, roles: ['QTV'] },
+  { methods: READ, pattern: /^\/de-tai\/[^/]+\/ho-so$/, roles: ALL },
   { pattern: /^\/de-tai\/[^/]+\/ho-so$/, roles: ['GV', 'SV'] },
   { methods: READ, pattern: /^\/de-tai(\/|$)/, roles: ALL },
   { pattern: /^\/de-tai(\/|$)/, roles: ['GV', 'QTV'] },

@@ -6,7 +6,7 @@ Hệ thống (tên gọi **SOA-NCKH**) quản lý toàn bộ quy trình nghiên 
 
 Tài liệu đặc tả yêu cầu phần mềm đầy đủ (SRS, chuẩn ISO/IEC/IEEE 29148): yêu cầu chức năng FR-01 → FR-33, phi chức năng NFR-01 → NFR-16, mô hình UML, phân tích kiến trúc SOA, mô hình dữ liệu, kiểm thử và ma trận truy vết — nằm trong tài liệu SRS của nhóm (`SRS_SOA-NCKH.docx`). Mã yêu cầu trong README này lấy theo tài liệu đó.
 
-## Trạng thái hiện tại (cập nhật 26/11/2026)
+## Trạng thái hiện tại (cập nhật 05/12/2026)
 
 Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng dưới đây cho biết phần nào đã chạy được, tránh nhầm đặc tả với tiến độ thực tế.
 
@@ -14,7 +14,7 @@ Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng 
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Tách monorepo NestJS (`apps/` + `libs/`)                                                             | Xong                                                                                        |
 | Academic Service (`sinh-vien-service`), cổng 3001, CSDL `qldatn_sinhvien` (Khoa, Ngành, Lớp, GV, SV) | Xong (CRUD, lọc, phân trang, import Excel, xóa mềm, giao diện đầy đủ)                       |
-| Topic Service (`de-tai-service`), cổng 3002, CSDL `qldatn_detai`                                     | Xong mức cơ bản + gán `MaGV` xác minh qua Academic, phân quyền sở hữu GV; chưa làm đợt/duyệt |
+| Topic Service (`de-tai-service`), cổng 3002, CSDL `qldatn_detai`                                     | Xong lõi đề tài (A0–A5), đợt (B1), chuyển trạng thái (B2), nộp hồ sơ (B3), giao diện & kiểm thử (B4–B5); chờ `libs/events` cho phần sự kiện (A6) |
 | Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu, giao diện theo vai trò                |
 | Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK)          |
 | Guard dùng chung (`libs/common`): JWT, `RolesGuard`, `@Roles()`, `@CurrentUser()`                    | Xong                                                                                        |
@@ -22,7 +22,7 @@ Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng 
 | Notification Service (`notification-service`), cổng 3005, CSDL `qldatn_thongbao`                     | Xong hộp thư thông báo, nhật ký hoạt động & giao diện (`ThongBao.jsx`, `NhatKy.jsx`)        |
 | Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)     |
 | Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Đã có API lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); giao diện đang chờ hoàn thiện   |
-| Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Chưa làm (Khang phụ trách)                                                                  |
+| Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Xong (đã gộp PR #18 ngày 01/12/2026; phần phát/nhận sự kiện chờ `libs/events`)              |
 | **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Chưa làm                                                                                    |
 | Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Chưa làm                                                                                    |
 | Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Chưa làm                                                                                    |
@@ -164,8 +164,8 @@ npx nest start api-gateway
 
 ## Giới hạn đã biết
 
-- Academic chưa có khoa/ngành/giảng viên/GPA; Topic chưa có trạng thái/duyệt/hồ sơ/hội đồng/nghiệm thu.
-- Chưa có Notification, Report, AI Service; chưa có hàng đợi thông điệp, sổ đăng ký dịch vụ, health check/retry/circuit breaker, Docker.
+- Hội đồng nghiệm thu mới xong phần lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); chưa xong chốt hội đồng, chấm điểm, kết luận (B4–B8).
+- Chưa có AI Service (`apps/ai-service`, cổng 3007); chưa có hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ, health check/retry/circuit breaker, Docker, Swagger/OpenAPI.
 - Xem đầy đủ các vấn đề còn mở (OI-01 → OI-09) ở mục 10.2 của tài liệu SRS.
 
 ## Lộ trình (theo thứ tự đề xuất trong SRS, mục 10.3)
