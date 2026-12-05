@@ -10,22 +10,22 @@ Tài liệu đặc tả yêu cầu phần mềm đầy đủ (SRS, chuẩn ISO/I
 
 Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng dưới đây cho biết phần nào đã chạy được, tránh nhầm đặc tả với tiến độ thực tế.
 
-| Hạng mục                                                                                             | Trạng thái                                                                                  |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Tách monorepo NestJS (`apps/` + `libs/`)                                                             | Xong                                                                                        |
-| Academic Service (`sinh-vien-service`), cổng 3001, CSDL `qldatn_sinhvien` (Khoa, Ngành, Lớp, GV, SV) | Xong (CRUD, lọc, phân trang, import Excel, xóa mềm, giao diện đầy đủ)                       |
+| Hạng mục                                                                                             | Trạng thái                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tách monorepo NestJS (`apps/` + `libs/`)                                                             | Xong                                                                                                                                             |
+| Academic Service (`sinh-vien-service`), cổng 3001, CSDL `qldatn_sinhvien` (Khoa, Ngành, Lớp, GV, SV) | Xong (CRUD, lọc, phân trang, import Excel, xóa mềm, giao diện đầy đủ)                                                                            |
 | Topic Service (`de-tai-service`), cổng 3002, CSDL `qldatn_detai`                                     | Xong lõi đề tài (A0–A5), đợt (B1), chuyển trạng thái (B2), nộp hồ sơ (B3), giao diện & kiểm thử (B4–B5); chờ `libs/events` cho phần sự kiện (A6) |
-| Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu, giao diện theo vai trò                |
-| Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK)          |
-| Guard dùng chung (`libs/common`): JWT, `RolesGuard`, `@Roles()`, `@CurrentUser()`                    | Xong                                                                                        |
-| API Gateway, cổng 3000: proxy, kiểm tra JWT và vai trò theo tuyến, CORS, giới hạn tốc độ             | Xong                                                                                        |
-| Notification Service (`notification-service`), cổng 3005, CSDL `qldatn_thongbao`                     | Xong hộp thư thông báo, nhật ký hoạt động & giao diện (`ThongBao.jsx`, `NhatKy.jsx`)        |
-| Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)     |
-| Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Đã có API lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); giao diện đang chờ hoàn thiện   |
-| Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Xong (đã gộp PR #18 ngày 01/12/2026; phần phát/nhận sự kiện chờ `libs/events`)              |
-| **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Chưa làm                                                                                    |
-| Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Chưa làm                                                                                    |
-| Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Chưa làm                                                                                    |
+| Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu, giao diện theo vai trò                                                                     |
+| Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK)                                                               |
+| Guard dùng chung (`libs/common`): JWT, `RolesGuard`, `@Roles()`, `@CurrentUser()`                    | Xong                                                                                                                                             |
+| API Gateway, cổng 3000: proxy, kiểm tra JWT và vai trò theo tuyến, CORS, giới hạn tốc độ             | Xong                                                                                                                                             |
+| Notification Service (`notification-service`), cổng 3005, CSDL `qldatn_thongbao`                     | Xong hộp thư thông báo, nhật ký hoạt động & giao diện (`ThongBao.jsx`, `NhatKy.jsx`)                                                             |
+| Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)                                                          |
+| Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Đã có API lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); giao diện đang chờ hoàn thiện                                                        |
+| Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Xong (đã gộp PR #18 ngày 01/12/2026; phần phát/nhận sự kiện chờ `libs/events`)                                                                   |
+| **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Chưa làm                                                                                                                                         |
+| Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Chưa làm                                                                                                                                         |
+| Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Chưa làm                                                                                                                                         |
 
 ## Kiến trúc đích (theo SRS) — 8 dịch vụ
 
@@ -143,6 +143,8 @@ npx nest start auth-service
 npx nest start sinh-vien-service
 npx nest start de-tai-service
 npx nest start dang-ky-service
+npx nest start notification-service
+npx nest start report-service
 npx nest start api-gateway
 ```
 
@@ -151,12 +153,14 @@ npx nest start api-gateway
    Lần chạy đầu, Auth Service tự tạo các tài khoản thử trong bảng `TaiKhoan` (khi bảng còn trống): `admin` / `QTV001` (QTV, mật khẩu từ `ADMIN_PASS`, mặc định `admin123`), `GV001` (GV), `SV001` và `SV002` (SV). Mật khẩu các tài khoản GV/SV mẫu là `Test@12345` (đổi bằng biến `SEED_PASSWORD`). Đăng nhập bằng mã đăng nhập không phân biệt hoa/thường (`sv001` hay `SV001` đều hợp lệ).
 
    Để nạp hàng loạt từ file mẫu `backend_nestjs/seeds/users.sample.csv` (idempotent, chạy nhiều lần không nhân đôi):
+
    ```powershell
    cd backend_nestjs
    npm run seed:users
    ```
 
    Để chạy kiểm thử E2E xuyên dịch vụ (yêu cầu các service 3000–3004 đang chạy):
+
    ```powershell
    cd backend_nestjs
    npm run test:e2e:soa
