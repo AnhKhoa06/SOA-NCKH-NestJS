@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import 'multer';
 import { GiangVien } from './giang-vien.entity';
 import { Khoa } from './khoa.entity';
 import { CreateGiangVienDto } from './dto/create-giang-vien.dto';
 import { UpdateGiangVienDto } from './dto/update-giang-vien.dto';
 import { QueryGiangVienDto } from './dto/query-giang-vien.dto';
+import { chayImportDong, docBangImport, layGiaTriCot } from './import.util';
 
 @Injectable()
 export class GiangVienService {
@@ -66,10 +70,31 @@ export class GiangVienService {
     );
   }
 
+  async importFromFile(file: Express.Multer.File) {
+    const rows = await docBangImport(file);
+    return chayImportDong(rows, async (row) => {
+      const email = layGiaTriCot(row, ['email'], 2);
+      const dto = plainToInstance(CreateGiangVienDto, {
+        maGV: layGiaTriCot(row, ['magv'], 0),
+        hoTen: layGiaTriCot(row, ['hoten'], 1),
+        email: email || undefined,
+        maKhoa: layGiaTriCot(row, ['makhoa'], 3),
+      });
+      const errs = await validate(dto);
+      if (errs.length > 0) {
+        const msgs = errs.flatMap((e) => Object.values(e.constraints || {}));
+        throw new Error(msgs.join('; ') || 'Dữ liệu giảng viên không hợp lệ');
+      }
+      await this.create(dto);
+    });
+  }
+
   async findAll(q: QueryGiangVienDto) {
-    const qb = this.repo
-      .createQueryBuilder('gv')
-      .where('gv.trangThai = :tt', { tt: 'HOAT_DONG' });
+    const qb = this.repo.createQueryBuilder('gv');
+    const tt = q.trangThai || 'HOAT_DONG';
+    if (tt !== 'TAT_CA') {
+      qb.where('gv.trangThai = :tt', { tt });
+    }
     if (q.q) {
       qb.andWhere('(gv.hoTen LIKE :kw OR gv.maGV LIKE :kw)', {
         kw: `%${q.q}%`,
@@ -98,10 +123,51 @@ export class GiangVienService {
     return gv;
   }
 
-  async update(maGV: string, dto: UpdateGiangVienDto): Promise<GiangVien> {
+  private async dongBoEmailTaiKhoan(
+    maDinhDanh: string,
+    email: string | null | undefined,
+    auth?: string,
+  ): Promise<void> {
+    const base = process.env.AUTH_URL || 'http://localhost:3004';
+    try {
+      await fetch(`${base}/tai-khoan/dong-bo-email`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(auth ? { Authorization: auth } : {}),
+        },
+        body: JSON.stringify({ maDinhDanh, email: email ?? null }),
+        signal: AbortSignal.timeout(3000),
+      });
+    } catch {
+      // Không chặn cập nhật hồ sơ nếu auth-service tạm thời không phản hồi
+    }
+  }
+
+  async update(
+    maGV: string,
+    dto: UpdateGiangVienDto,
+    auth?: string,
+  ): Promise<GiangVien> {
     const gv = await this.findOne(maGV);
     await this.kiemTraKhoa(dto.maKhoa);
     Object.assign(gv, dto);
+    const saved = await this.repo.save(gv);
+    if (dto.email !== undefined) {
+      await this.dongBoEmailTaiKhoan(saved.maGV, saved.email, auth);
+    }
+    return saved;
+  }
+
+  async doiTrangThai(
+    maGV: string,
+    trangThai: 'HOAT_DONG' | 'NGUNG_HOAT_DONG',
+  ): Promise<GiangVien> {
+    const gv = await this.repo.findOne({ where: { maGV } });
+    if (!gv) {
+      throw new NotFoundException(`Không tìm thấy giảng viên ${maGV}`);
+    }
+    gv.trangThai = trangThai;
     return this.repo.save(gv);
   }
 

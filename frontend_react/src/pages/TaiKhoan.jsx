@@ -49,6 +49,7 @@ function TaiKhoan() {
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [lockTarget, setLockTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [newPass, setNewPass] = useState("");
   const [createdInfo, setCreatedInfo] = useState(null);
@@ -232,6 +233,13 @@ function TaiKhoan() {
   const unlock = (tk) =>
     run(() => api.patch(`/tai-khoan/${tk.id}/mo-khoa`), "Đã mở khóa tài khoản");
 
+  const confirmDelete = () =>
+    run(
+      () => api.delete(`/tai-khoan/${deleteTarget.id}`),
+      "Đã xóa tài khoản",
+      () => setDeleteTarget(null),
+    );
+
   return (
     <>
       <div className="page-header">
@@ -280,40 +288,56 @@ function TaiKhoan() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((tk) => (
-                <tr key={tk.id}>
-                  <td>{tk.tenDangNhap}</td>
-                  <td>{VAI_TRO[tk.vaiTro]}</td>
-                  <td>{tk.email || "—"}</td>
-                  <td>{TRANG_THAI[tk.trangThai] || tk.trangThai}</td>
-                  <td>{tk.batBuocDoiMatKhau ? "Bắt buộc" : "Đã xong"}</td>
-                  <td>
-                    <div className="table-actions">
-                      <button
-                        className="btn-edit"
-                        onClick={() => {
-                          setResetTarget(tk);
-                          setNewPass("");
-                        }}
-                      >
-                        Đặt lại mật khẩu
-                      </button>
-                      {tk.trangThai === "HOAT_DONG" ? (
+              {rows.map((tk) => {
+                const isFirstAdmin =
+                  tk.vaiTro === "QTV" &&
+                  (tk.id === 1 || tk.tenDangNhap?.toLowerCase() === "admin");
+                return (
+                  <tr key={tk.id}>
+                    <td>{tk.tenDangNhap}</td>
+                    <td>{VAI_TRO[tk.vaiTro]}</td>
+                    <td>{tk.email || "—"}</td>
+                    <td>{TRANG_THAI[tk.trangThai] || tk.trangThai}</td>
+                    <td>{tk.batBuocDoiMatKhau ? "Bắt buộc" : "Đã xong"}</td>
+                    <td>
+                      <div className="table-actions">
                         <button
-                          className="btn-delete"
-                          onClick={() => setLockTarget(tk)}
+                          className="btn-edit"
+                          onClick={() => {
+                            setResetTarget(tk);
+                            setNewPass("");
+                          }}
                         >
-                          Khóa
+                          Đặt lại mật khẩu
                         </button>
-                      ) : (
-                        <button className="btn-edit" onClick={() => unlock(tk)}>
-                          Mở khóa
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {tk.trangThai === "HOAT_DONG" ? (
+                          <button
+                            className="btn-delete"
+                            onClick={() => setLockTarget(tk)}
+                          >
+                            Khóa
+                          </button>
+                        ) : (
+                          <button
+                            className="btn-edit"
+                            onClick={() => unlock(tk)}
+                          >
+                            Mở khóa
+                          </button>
+                        )}
+                        {!isFirstAdmin && (
+                          <button
+                            className="btn-delete"
+                            onClick={() => setDeleteTarget(tk)}
+                          >
+                            Xóa
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -556,6 +580,14 @@ function TaiKhoan() {
         loading={busy}
         onConfirm={confirmLock}
         onCancel={() => setLockTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        message={`Xóa vĩnh viễn tài khoản "${deleteTarget?.tenDangNhap ?? ""}"? Hành động này không thể hoàn tác.`}
+        loading={busy}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
       />
     </>
   );

@@ -161,6 +161,7 @@ async function bootstrap() {
     if (/^\/tai-khoan\/\d+\/khoa$/.test(path)) return 'KHOA_TAI_KHOAN';
     if (/^\/tai-khoan\/\d+\/mo-khoa$/.test(path)) return 'MO_KHOA_TAI_KHOAN';
     if (/^\/tai-khoan\/\d+\/dat-lai-mat-khau$/.test(path)) return 'DAT_LAI_MAT_KHAU';
+    if (/^\/tai-khoan\/\d+$/.test(path) && method === 'DELETE') return 'XOA_TAI_KHOAN';
     if (/^\/dang-ky\/\d+\/duyet$/.test(path)) return 'DUYET_DANG_KY';
     if (/^\/dang-ky\/\d+\/tu-choi$/.test(path)) return 'TU_CHOI_DANG_KY';
     if (/^\/dang-ky\/\d+\/huy$/.test(path)) return 'HUY_DANG_KY';

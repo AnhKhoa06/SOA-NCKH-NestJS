@@ -253,6 +253,35 @@ export class TaiKhoanService {
     return this.an(tk);
   }
 
+  async dongBoEmailTheoMa(maDinhDanh: string, email?: string | null) {
+    const ma = maDinhDanh.trim().toUpperCase();
+    const tk = await this.tkRepo
+      .createQueryBuilder('tk')
+      .where('UPPER(tk.maDinhDanh) = :ma', { ma })
+      .orWhere('UPPER(tk.tenDangNhap) = :ma', { ma })
+      .getOne();
+    if (!tk) return { updated: false };
+
+    const nextEmail = email?.trim() || null;
+    if (nextEmail && nextEmail.toLowerCase() !== (tk.email ?? '').toLowerCase()) {
+      const trung = await this.tkRepo
+        .createQueryBuilder('tk')
+        .where('LOWER(tk.email) = LOWER(:email)', { email: nextEmail })
+        .getOne();
+      if (trung && trung.id !== tk.id) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'TRUNG_EMAIL',
+          message: `Email ${nextEmail} đã được sử dụng`,
+        });
+      }
+    }
+
+    tk.email = nextEmail;
+    await this.tkRepo.save(tk);
+    return { updated: true, ...this.an(tk) };
+  }
+
   async khoa(id: number, nguoiThaoTac: number) {
     if (id === nguoiThaoTac) {
       throw new BadRequestException('Không thể tự khóa tài khoản của mình');
@@ -298,5 +327,175 @@ export class TaiKhoanService {
     await this.tkRepo.save(tk);
     await this.thuHoiToken(id);
     return { message: 'Đã đổi mật khẩu, hãy đăng nhập lại' };
+  }
+
+  private boDauThuong(s: string): string {
+    return s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase();
+  }
+
+  private taoMatKhauCapTaiKhoan(
+    vaiTro: 'SV' | 'GV',
+    ma: string,
+    hoTen?: string,
+  ): string {
+    const parts = (hoTen || '').trim().split(/\s+/).filter(Boolean);
+    if (vaiTro === 'GV') {
+      const haiTenCuoi = parts
+        .slice(-2)
+        .map((p) => this.boDauThuong(p))
+        .join('');
+      return `${haiTenCuoi || ma.toLowerCase()}123`;
+    }
+    const tenCuoi =
+      parts.length > 0 ? this.boDauThuong(parts[parts.length - 1]) : '';
+    return `${tenCuoi}${ma}`;
+  }
+
+  /** Cấp tài khoản hàng loạt cho SV hoặc GV đang hoạt động bên Academic mà chưa có tài khoản */
+  async dongBoHoSo(
+    vaiTro: 'SV' | 'GV',
+    matKhauMacDinh?: string,
+    auth?: string,
+  ) {
+    if (vaiTro !== 'SV' && vaiTro !== 'GV') {
+      throw new BadRequestException('vaiTro phải là SV hoặc GV');
+    }
+
+    const customPass = matKhauMacDinh?.trim() || null;
+    if (customPass) {
+      this.kiemTraMatKhau(customPass);
+    }
+    const moTaMatKhau =
+      customPass ??
+      (vaiTro === 'GV' ? '2 tên cuối + 123' : 'Tên cuối + mã sinh viên');
+
+    const endpoint = vaiTro === 'SV' ? '/sinh-vien' : '/giang-vien';
+    const hoSoList: Array<{
+      maSV?: string;
+      maGV?: string;
+      hoTen?: string;
+      email?: string;
+    }> = [];
+
+    let page = 1;
+    let totalPages = 1;
+    do {
+      const res = await this.goiAcademic(
+        `${endpoint}?page=${page}&size=100&trangThai=HOAT_DONG`,
+        { method: 'GET', auth },
+      );
+      if (!res.ok) {
+        throw new ServiceUnavailableException('Không lấy được danh sách từ Academic');
+      }
+      const body = (await res.json()) as {
+        data?: Array<{
+          maSV?: string;
+          maGV?: string;
+          hoTen?: string;
+          email?: string;
+        }>;
+        totalPages?: number;
+      };
+      if (Array.isArray(body?.data)) {
+        hoSoList.push(...body.data);
+      }
+      totalPages = body?.totalPages ?? 1;
+      page += 1;
+    } while (page <= totalPages);
+
+    if (hoSoList.length === 0) {
+      return {
+        created: 0,
+        skipped: 0,
+        total: 0,
+        matKhauMacDinh: moTaMatKhau,
+        message: `Không có ${vaiTro} đang hoạt động nào để cấp tài khoản`,
+      };
+    }
+
+    const existing = await this.tkRepo.find();
+    const usedIds = new Set<string>();
+    const usedEmails = new Set<string>();
+    for (const tk of existing) {
+      if (tk.tenDangNhap) usedIds.add(tk.tenDangNhap.toUpperCase());
+      if (tk.maDinhDanh) usedIds.add(tk.maDinhDanh.toUpperCase());
+      if (tk.email) usedEmails.add(tk.email.toLowerCase());
+    }
+
+    const customHash = customPass ? await bcrypt.hash(customPass, 10) : null;
+    const toInsert: TaiKhoan[] = [];
+    let skipped = 0;
+
+    for (const item of hoSoList) {
+      const ma = (vaiTro === 'SV' ? item.maSV : item.maGV)?.trim().toUpperCase();
+      if (!ma || usedIds.has(ma)) {
+        skipped += 1;
+        continue;
+      }
+      const email = item.email?.trim() || null;
+      const safeEmail =
+        email && !usedEmails.has(email.toLowerCase()) ? email : null;
+      if (safeEmail) usedEmails.add(safeEmail.toLowerCase());
+      usedIds.add(ma);
+
+      const matKhauBam =
+        customHash ??
+        (await bcrypt.hash(
+          this.taoMatKhauCapTaiKhoan(vaiTro, ma, item.hoTen),
+          10,
+        ));
+
+      toInsert.push(
+        this.tkRepo.create({
+          tenDangNhap: ma,
+          matKhauBam,
+          vaiTro,
+          maDinhDanh: ma,
+          email: safeEmail,
+          batBuocDoiMatKhau: true,
+        }),
+      );
+    }
+
+    if (toInsert.length > 0) {
+      await this.tkRepo.save(toInsert, { chunk: 100 });
+    }
+
+    return {
+      created: toInsert.length,
+      skipped,
+      total: hoSoList.length,
+      matKhauMacDinh: moTaMatKhau,
+      message:
+        toInsert.length > 0
+          ? `Đã cấp ${toInsert.length} tài khoản ${vaiTro} mới (bỏ qua ${skipped} đã có)`
+          : `Tất cả ${hoSoList.length} ${vaiTro} đang hoạt động đều đã có tài khoản`,
+    };
+  }
+
+  async xoa(id: number, nguoiThaoTac: number) {
+    if (id === nguoiThaoTac) {
+      throw new BadRequestException('Không thể tự xóa tài khoản của mình');
+    }
+    const tk = await this.tim(id);
+    const adminUser = this.config
+      .get<string>('ADMIN_USER', 'admin')
+      .toLowerCase();
+    if (
+      tk.vaiTro === 'QTV' &&
+      (tk.id === 1 || tk.tenDangNhap.toLowerCase() === adminUser)
+    ) {
+      throw new BadRequestException(
+        'Không thể xóa tài khoản quản trị viên đầu tiên',
+      );
+    }
+    await this.rtRepo.delete({ idTaiKhoan: id });
+    await this.tkRepo.delete(id);
+    return { message: 'Đã xóa tài khoản' };
   }
 }

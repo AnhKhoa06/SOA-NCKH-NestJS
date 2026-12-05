@@ -11,7 +11,10 @@ import {
   FolderOpen,
   Play,
   Send,
+  Eye,
+  Download,
 } from "lucide-react";
+import mammoth from "mammoth";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
@@ -77,6 +80,7 @@ export default function DeTai() {
   const [giangVien, setGiangVien] = useState([]);
   const [gvSearch, setGvSearch] = useState("");
   const [myGvName, setMyGvName] = useState("");
+  const [approvedTopicIds, setApprovedTopicIds] = useState(() => new Set());
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -95,6 +99,12 @@ export default function DeTai() {
   const [hoSoLoai, setHoSoLoai] = useState("THUYET_MINH");
   const [hoSoFile, setHoSoFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+
+  const [previewTarget, setPreviewTarget] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewHtml, setPreviewHtml] = useState("");
 
   const fetchList = useCallback(async () => {
     try {
@@ -130,17 +140,28 @@ export default function DeTai() {
       reqs.push(
         api.get(`/giang-vien/${encodeURIComponent(myMaGV)}`).catch(() => null),
       );
+    } else if (role === "SV") {
+      reqs.push(api.get("/dang-ky?size=100").catch(() => []));
     }
 
-    Promise.all(reqs).then(([nganhRes, dotOrExtra, gvRes]) => {
+    Promise.all(reqs).then(([nganhRes, dotOrExtra, extraRes]) => {
       setNganhList(toList(nganhRes));
       if (canManage) {
         setDotList(toList(dotOrExtra));
       }
       if (isQTV) {
-        setGiangVien(toList(gvRes));
-      } else if (role === "GV" && gvRes) {
-        setMyGvName(gvRes.hoTen || gvRes.HoTen || "");
+        setGiangVien(toList(extraRes));
+      } else if (role === "GV" && extraRes) {
+        setMyGvName(extraRes.hoTen || extraRes.HoTen || "");
+      } else if (role === "SV") {
+        const dkList = toList(dotOrExtra);
+        setApprovedTopicIds(
+          new Set(
+            dkList
+              .filter((dk) => dk.trangThai === "DA_DUYET")
+              .map((dk) => Number(dk.maDeTai)),
+          ),
+        );
       }
     });
   }, [canManage, isQTV, myMaGV, role]);
@@ -316,6 +337,57 @@ export default function DeTai() {
     }
   };
 
+  const closePreview = () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewTarget(null);
+    setPreviewLoading(false);
+    setPreviewError("");
+    setPreviewUrl("");
+    setPreviewHtml("");
+  };
+
+  const openPreview = async (hoSo) => {
+    if (!detailTarget) return;
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewTarget(hoSo);
+    setPreviewLoading(true);
+    setPreviewError("");
+    setPreviewUrl("");
+    setPreviewHtml("");
+    try {
+      const res = await fetch(
+        `${API_BASE}/de-tai/${detailTarget.maDeTai}/ho-so/${hoSo.maHoSo}/tai`,
+        {
+          headers: { Authorization: `Bearer ${auth.getAccess()}` },
+        },
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.message || `Không thể tải tệp (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      setPreviewUrl(url);
+
+      const lowerName = (hoSo.tenTep || "").toLowerCase();
+      if (lowerName.endsWith(".docx")) {
+        const arrayBuffer = await blob.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        setPreviewHtml(
+          result.value || "<p>Tài liệu trống hoặc không có nội dung văn bản.</p>",
+        );
+      }
+    } catch (e) {
+      setPreviewError(e.message || "Không thể xem trước tài liệu");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const canUploadHoSo =
     detailTarget &&
     ((role === "GV" &&
@@ -383,215 +455,248 @@ export default function DeTai() {
         ) : list.length === 0 ? (
           <div className="empty-state">Chưa có đề tài nào.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Mã</th>
-                <th>Tên đề tài</th>
-                <th>Ngành / Đợt</th>
-                <th>Giảng viên</th>
-                <th>GPA / Chỉ tiêu</th>
-                <th>Trùng AI</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((item) => {
-                const tt = TRANG_THAI_MAP[item.trangThai] || {
-                  label: item.trangThai,
-                  cls: "info",
-                };
-                const mt = MUC_TRUNG_MAP[item.mucTrung] || {
-                  label: item.mucTrung || "Chưa kiểm tra",
-                  cls: "info",
-                };
-                const conLai =
-                  item.soChoConLai ??
-                  Math.max(0, (item.chiTieu || 1) - (item.soDaDuyet || 0));
-                const dotInfo = dotMap.get(item.maDot);
-                return (
-                  <tr key={item.maDeTai}>
-                    <td>{item.maDeTai}</td>
-                    <td>
-                      <strong>{item.tenDeTai}</strong>
-                      {item.tuKhoa && (
+          <div className="dt-table-wrap">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th className="dt-col-id">Mã</th>
+                  <th className="dt-col-title">Tên đề tài</th>
+                  <th>Ngành / Đợt</th>
+                  <th>Giảng viên</th>
+                  <th>GPA / Chỉ tiêu</th>
+                  <th>Trùng AI</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((item) => {
+                  const tt = TRANG_THAI_MAP[item.trangThai] || {
+                    label: item.trangThai,
+                    cls: "info",
+                  };
+                  const mt = MUC_TRUNG_MAP[item.mucTrung] || {
+                    label: item.mucTrung || "Chưa kiểm tra",
+                    cls: "info",
+                  };
+                  const conLai =
+                    item.soChoConLai ??
+                    Math.max(0, (item.chiTieu || 1) - (item.soDaDuyet || 0));
+                  const dotInfo = dotMap.get(item.maDot);
+                  const canSeeHoSo =
+                    role !== "SV" || approvedTopicIds.has(Number(item.maDeTai));
+                  return (
+                    <tr key={item.maDeTai}>
+                      <td className="dt-col-id">{item.maDeTai}</td>
+                      <td className="dt-col-title">
+                        <strong>{item.tenDeTai}</strong>
+                        {item.tuKhoa && (
+                          <div>
+                            <small>{item.tuKhoa}</small>
+                          </div>
+                        )}
+                      </td>
+                      <td className="dt-nowrap">
+                        {item.maNganh || "—"}
                         <div>
-                          <small>{item.tuKhoa}</small>
+                          <small>
+                            {dotInfo
+                              ? dotInfo.tenDot
+                              : item.maDot
+                                ? `Đợt ${item.maDot}`
+                                : "—"}
+                          </small>
                         </div>
-                      )}
-                    </td>
-                    <td>
-                      {item.maNganh || "—"}
-                      <div>
-                        <small>{dotInfo ? dotInfo.tenDot : item.maDot ? `Đợt ${item.maDot}` : "—"}</small>
-                      </div>
-                    </td>
-                    <td>
-                      {item.giangVienHuongDan || "—"}
-                      {item.maGV && (
+                      </td>
+                      <td className="dt-nowrap">
+                        {item.giangVienHuongDan || "—"}
+                        {item.maGV && (
+                          <div>
+                            <small>{item.maGV}</small>
+                          </div>
+                        )}
+                      </td>
+                      <td className="dt-nowrap">
+                        GPA ≥ {item.gpaYeuCau ?? 0}
                         <div>
-                          <small>{item.maGV}</small>
+                          <small>
+                            Đã duyệt {item.soDaDuyet ?? 0}/{item.chiTieu ?? 1} (còn{" "}
+                            {conLai})
+                          </small>
                         </div>
-                      )}
-                    </td>
-                    <td>
-                      GPA ≥ {item.gpaYeuCau ?? 0}
-                      <div>
-                        <small>
-                          Đã duyệt {item.soDaDuyet ?? 0}/{item.chiTieu ?? 1} (còn {conLai})
-                        </small>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`badge ${mt.cls}`}>{mt.label}</span>
-                    </td>
-                    <td>
-                      <span className={`badge ${tt.cls}`}>{tt.label}</span>
-                      {item.trangThai === "BI_TU_CHOI" && item.lyDoTuChoi && (
-                        <div>
-                          <small>{item.lyDoTuChoi}</small>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          className="btn-secondary"
-                          onClick={() => openDetailAndHoSo(item)}
-                        >
-                          <FolderOpen size={15} />
-                          Hồ sơ
-                        </button>
-
-                        {role === "SV" && item.trangThai === "DANG_MO" && conLai > 0 && (
-                          <button
-                            className="btn-edit"
-                            onClick={() => setRegisterTarget(item)}
-                          >
-                            <ClipboardCheck size={15} />
-                            Đăng ký
-                          </button>
+                      </td>
+                      <td className="dt-nowrap">
+                        <span className={`badge ${mt.cls}`}>{mt.label}</span>
+                      </td>
+                      <td className="dt-nowrap">
+                        <span className={`badge ${tt.cls}`}>{tt.label}</span>
+                        {item.trangThai === "BI_TU_CHOI" && item.lyDoTuChoi && (
+                          <div className="dt-reject-reason">
+                            <small>{item.lyDoTuChoi}</small>
+                          </div>
                         )}
-
-                        {canModifyRow(item) && (
-                          <>
-                            <button
-                              className="btn-edit"
-                              onClick={() => openEdit(item)}
-                            >
-                              <Pencil size={15} />
-                              Sửa
-                            </button>
-                            <button
-                              className="btn-delete"
-                              onClick={() => setDeleteTarget(item)}
-                            >
-                              <Trash2 size={15} />
-                              Xóa
-                            </button>
-                          </>
-                        )}
-
-                        {isQTV && item.trangThai === "CHO_DUYET" && (
-                          <>
-                            <button
-                              className="btn-edit"
-                              onClick={() =>
-                                runAction(
-                                  () => api.patch(`/de-tai/${item.maDeTai}/duyet`),
-                                  "Đã duyệt đề tài",
-                                )
-                              }
-                            >
-                              <Check size={15} />
-                              Duyệt
-                            </button>
-                            <button
-                              className="btn-delete"
-                              onClick={() => {
-                                setRejectTarget(item);
-                                setRejectReason("");
-                              }}
-                            >
-                              <X size={15} />
-                              Từ chối
-                            </button>
-                          </>
-                        )}
-
-                        {isQTV && item.trangThai === "DANG_MO" && (
-                          <button
-                            className="btn-secondary"
-                            onClick={() =>
-                              runAction(
-                                () => api.patch(`/de-tai/${item.maDeTai}/dong`),
-                                "Đã đóng đề tài",
-                              )
-                            }
-                          >
-                            <Lock size={15} />
-                            Đóng
-                          </button>
-                        )}
-
-                        {isQTV && item.trangThai === "DA_DONG" && (
-                          <>
+                      </td>
+                      <td className="dt-nowrap">
+                        <div className="table-actions">
+                          {canSeeHoSo && (
                             <button
                               className="btn-secondary"
-                              onClick={() =>
-                                runAction(
-                                  () => api.patch(`/de-tai/${item.maDeTai}/mo`),
-                                  "Đã mở lại đề tài",
-                                )
-                              }
+                              onClick={() => openDetailAndHoSo(item)}
                             >
-                              <Unlock size={15} />
-                              Mở
-                            </button>
-                            <button
-                              className="btn-edit"
-                              onClick={() =>
-                                runAction(
-                                  () =>
-                                    api.patch(`/de-tai/${item.maDeTai}/trang-thai`, {
-                                      trangThai: "DANG_THUC_HIEN",
-                                    }),
-                                  "Đã chuyển sang Đang thực hiện",
-                                )
-                              }
-                            >
-                              <Play size={15} />
-                              Thực hiện
-                            </button>
-                          </>
-                        )}
-
-                        {canModifyRow(item) &&
-                          item.trangThai === "DANG_THUC_HIEN" && (
-                            <button
-                              className="btn-edit"
-                              onClick={() =>
-                                runAction(
-                                  () =>
-                                    api.patch(`/de-tai/${item.maDeTai}/trang-thai`, {
-                                      trangThai: "CHO_NGHIEM_THU",
-                                    }),
-                                  "Đã chuyển sang Chờ nghiệm thu",
-                                )
-                              }
-                            >
-                              <Send size={15} />
-                              Nghiệm thu
+                              <FolderOpen size={15} />
+                              Hồ sơ
                             </button>
                           )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+
+                          {role === "SV" &&
+                            item.trangThai === "DANG_MO" &&
+                            conLai > 0 && (
+                              <button
+                                className="btn-edit"
+                                onClick={() => setRegisterTarget(item)}
+                              >
+                                <ClipboardCheck size={15} />
+                                Đăng ký
+                              </button>
+                            )}
+
+                          {canModifyRow(item) && (
+                            <>
+                              <button
+                                className={`btn-edit ${isQTV ? "dt-icon-btn" : ""}`}
+                                title="Sửa đề tài"
+                                aria-label="Sửa đề tài"
+                                onClick={() => openEdit(item)}
+                              >
+                                <Pencil size={15} />
+                                {!isQTV && "Sửa"}
+                              </button>
+                              <button
+                                className={`btn-delete ${isQTV ? "dt-icon-btn" : ""}`}
+                                title="Xóa đề tài"
+                                aria-label="Xóa đề tài"
+                                onClick={() => setDeleteTarget(item)}
+                              >
+                                <Trash2 size={15} />
+                                {!isQTV && "Xóa"}
+                              </button>
+                            </>
+                          )}
+
+                          {isQTV && item.trangThai === "CHO_DUYET" && (
+                            <>
+                              <button
+                                className="btn-edit dt-icon-btn"
+                                title="Duyệt đề tài"
+                                aria-label="Duyệt đề tài"
+                                onClick={() =>
+                                  runAction(
+                                    () =>
+                                      api.patch(`/de-tai/${item.maDeTai}/duyet`),
+                                    "Đã duyệt đề tài",
+                                  )
+                                }
+                              >
+                                <Check size={15} />
+                              </button>
+                              <button
+                                className="btn-delete dt-icon-btn"
+                                title="Từ chối đề tài"
+                                aria-label="Từ chối đề tài"
+                                onClick={() => {
+                                  setRejectTarget(item);
+                                  setRejectReason("");
+                                }}
+                              >
+                                <X size={15} />
+                              </button>
+                            </>
+                          )}
+
+                          {isQTV && item.trangThai === "DANG_MO" && (
+                            <button
+                              className="btn-secondary dt-icon-btn"
+                              title="Đóng đề tài"
+                              aria-label="Đóng đề tài"
+                              onClick={() =>
+                                runAction(
+                                  () => api.patch(`/de-tai/${item.maDeTai}/dong`),
+                                  "Đã đóng đề tài",
+                                )
+                              }
+                            >
+                              <Lock size={15} />
+                            </button>
+                          )}
+
+                          {isQTV && item.trangThai === "DA_DONG" && (
+                            <>
+                              <button
+                                className="btn-secondary dt-icon-btn"
+                                title="Mở lại đề tài"
+                                aria-label="Mở lại đề tài"
+                                onClick={() =>
+                                  runAction(
+                                    () => api.patch(`/de-tai/${item.maDeTai}/mo`),
+                                    "Đã mở lại đề tài",
+                                  )
+                                }
+                              >
+                                <Unlock size={15} />
+                              </button>
+                              <button
+                                className="btn-edit dt-icon-btn"
+                                title="Chuyển sang Đang thực hiện"
+                                aria-label="Chuyển sang Đang thực hiện"
+                                onClick={() =>
+                                  runAction(
+                                    () =>
+                                      api.patch(
+                                        `/de-tai/${item.maDeTai}/trang-thai`,
+                                        {
+                                          trangThai: "DANG_THUC_HIEN",
+                                        },
+                                      ),
+                                    "Đã chuyển sang Đang thực hiện",
+                                  )
+                                }
+                              >
+                                <Play size={15} />
+                              </button>
+                            </>
+                          )}
+
+                          {canModifyRow(item) &&
+                            item.trangThai === "DANG_THUC_HIEN" && (
+                              <button
+                                className={`btn-edit ${isQTV ? "dt-icon-btn" : ""}`}
+                                title="Chuyển sang Chờ nghiệm thu"
+                                aria-label="Chuyển sang Chờ nghiệm thu"
+                                onClick={() =>
+                                  runAction(
+                                    () =>
+                                      api.patch(
+                                        `/de-tai/${item.maDeTai}/trang-thai`,
+                                        {
+                                          trangThai: "CHO_NGHIEM_THU",
+                                        },
+                                      ),
+                                    "Đã chuyển sang Chờ nghiệm thu",
+                                  )
+                                }
+                              >
+                                <Send size={15} />
+                                {!isQTV && "Nghiệm thu"}
+                              </button>
+                            )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {totalPages > 1 && (
@@ -861,16 +966,34 @@ export default function DeTai() {
               ) : (
                 hoSoList.map((h) => (
                   <div key={h.maHoSo} className="dt-hoso-item">
-                    <div>
-                      <strong>{LOAI_HO_SO_LABEL[h.loai] || h.loai}</strong> — v
-                      {h.phienBan} ({h.tenTep})
+                    <div className="dt-hoso-info">
+                      <div className="dt-hoso-head">
+                        <strong>{LOAI_HO_SO_LABEL[h.loai] || h.loai}</strong>
+                        <span className="dt-hoso-ver">v{h.phienBan}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="dt-hoso-link"
+                        title={h.tenTep}
+                        onClick={() => openPreview(h)}
+                      >
+                        {h.tenTep}
+                      </button>
+                      <div className="dt-hoso-meta">
+                        {h.nguoiNop} •{" "}
+                        {h.ngayNop
+                          ? new Date(h.ngayNop).toLocaleString("vi-VN")
+                          : ""}
+                      </div>
                     </div>
-                    <small>
-                      {h.nguoiNop} •{" "}
-                      {h.ngayNop
-                        ? new Date(h.ngayNop).toLocaleString("vi-VN")
-                        : ""}
-                    </small>
+                    <button
+                      type="button"
+                      className="btn-secondary dt-hoso-preview-btn"
+                      onClick={() => openPreview(h)}
+                    >
+                      <Eye size={15} />
+                      Xem
+                    </button>
                   </div>
                 ))
               )}
@@ -878,6 +1001,53 @@ export default function DeTai() {
           </>
         )}
       </Modal>
+
+      {/* Modal xem trước & tải xuống tài liệu */}
+      <div className="dt-preview-modal-scope">
+        <Modal
+          open={!!previewTarget}
+          title={
+            previewTarget
+              ? `Xem trước: ${previewTarget.tenTep} (v${previewTarget.phienBan})`
+              : "Xem trước tài liệu"
+          }
+          onClose={closePreview}
+          footer={
+            <>
+              <button className="btn-secondary" onClick={closePreview}>
+                Đóng
+              </button>
+              {previewUrl && previewTarget && (
+                <a
+                  href={previewUrl}
+                  download={previewTarget.tenTep || "ho-so"}
+                  className="dt-download-btn"
+                >
+                  <Download size={15} />
+                  Tải file về
+                </a>
+              )}
+            </>
+          }
+        >
+          {previewLoading ? (
+            <div className="loading-state">Đang tải nội dung tài liệu...</div>
+          ) : previewError ? (
+            <div className="empty-state">{previewError}</div>
+          ) : previewHtml ? (
+            <div
+              className="dt-preview-docx"
+              dangerouslySetInnerHTML={{ __html: previewHtml }}
+            />
+          ) : previewUrl ? (
+            <iframe
+              className="dt-preview-frame"
+              src={previewUrl}
+              title={previewTarget?.tenTep || "Xem trước PDF"}
+            />
+          ) : null}
+        </Modal>
+      </div>
 
       <ConfirmDialog
         open={!!deleteTarget}

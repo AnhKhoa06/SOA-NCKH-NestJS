@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,8 +8,12 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer';
 import { Roles, RolesGuard } from '@app/common';
 import { NganhService } from './nganh.service';
 import { CreateNganhDto } from './dto/create-nganh.dto';
@@ -19,6 +24,20 @@ import { QueryNganhDto } from './dto/query-nganh.dto';
 @Controller('nganh')
 export class NganhController {
   constructor(private readonly service: NganhService) {}
+
+  @Roles('QTV')
+  @Post('import')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    }),
+  )
+  importNganh(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Vui lòng tải lên tệp .csv hoặc .xlsx');
+    }
+    return this.service.importFromFile(file);
+  }
 
   @Roles('QTV')
   @Post()

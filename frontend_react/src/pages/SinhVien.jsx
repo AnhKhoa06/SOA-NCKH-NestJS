@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, Download, KeyRound, Power } from "lucide-react";
 import { api } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ImportModal from "../components/ImportModal";
+
+const KHOA_OPTIONS = ["45", "46", "47", "48", "49"];
+const LOP_SUFFIXES = ["A", "B", "C", "E", "F"];
+const ALL_LOP_OPTIONS = KHOA_OPTIONS.flatMap((k) =>
+  LOP_SUFFIXES.map((s) => `${k}${s}`),
+);
 
 export default function SinhVien() {
   const toast = useToast();
@@ -21,6 +28,7 @@ export default function SinhVien() {
     maSV: "",
     hoTen: "",
     email: "",
+    khoaHoc: "",
     lop: "",
     maNganh: "",
     gpa: "",
@@ -29,6 +37,9 @@ export default function SinhVien() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [filterTrangThai, setFilterTrangThai] = useState("HOAT_DONG");
+  const [syncing, setSyncing] = useState(false);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -36,6 +47,7 @@ export default function SinhVien() {
       const params = new URLSearchParams({
         page: String(page),
         size: "10",
+        trangThai: filterTrangThai || "TAT_CA",
       });
       if (search.trim()) params.set("q", search.trim());
 
@@ -49,7 +61,7 @@ export default function SinhVien() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, toast]);
+  }, [page, search, filterTrangThai, toast]);
 
   const fetchNganhOptions = useCallback(async () => {
     try {
@@ -74,6 +86,7 @@ export default function SinhVien() {
       maSV: "",
       hoTen: "",
       email: "",
+      khoaHoc: "",
       lop: "",
       maNganh: nganhOptions[0]?.maNganh ?? "",
       gpa: "",
@@ -83,11 +96,14 @@ export default function SinhVien() {
 
   const openEdit = (sv) => {
     setEditing(sv);
+    const lop = sv.lop ?? "";
+    const khoaHoc = sv.khoaHoc || lop.match(/^(4[5-9])/)?.[1] || "";
     setForm({
       maSV: sv.maSV,
       hoTen: sv.hoTen ?? "",
       email: sv.email ?? "",
-      lop: sv.lop ?? "",
+      khoaHoc,
+      lop,
       maNganh: sv.maNganh ?? "",
       gpa: sv.gpa == null ? "" : String(sv.gpa),
     });
@@ -111,6 +127,7 @@ export default function SinhVien() {
     const data = {
       hoTen,
       email: form.email.trim() || null,
+      khoaHoc: form.khoaHoc || null,
       lop: form.lop.trim() || null,
       maNganh: form.maNganh || null,
       gpa,
@@ -153,13 +170,65 @@ export default function SinhVien() {
     <div>
       <div className="page-header">
         <h2>Quản lý Sinh viên</h2>
-        <button onClick={openAdd}>
-          <Plus size={16} /> Thêm sinh viên
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = "/data/sinh-vien-mau.csv";
+              a.download = "sinh-vien-mau.csv";
+              a.click();
+            }}
+          >
+            <Download size={16} /> Tải file mẫu
+          </button>
+          <button
+            className="btn-secondary"
+            onClick={() => setImportOpen(true)}
+          >
+            <Upload size={16} /> Import CSV/Excel
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={syncing}
+            onClick={async () => {
+              setSyncing(true);
+              try {
+                const res = await api.post("/tai-khoan/dong-bo-ho-so", {
+                  vaiTro: "SV",
+                });
+                toast.success(
+                  res.created > 0
+                    ? `${res.message} (MK tạm: ${res.matKhauMacDinh})`
+                    : res.message,
+                );
+              } catch (e) {
+                toast.error(e.message);
+              } finally {
+                setSyncing(false);
+              }
+            }}
+          >
+            <KeyRound size={16} />{" "}
+            {syncing ? "Đang cấp..." : "Cấp tài khoản"}
+          </button>
+          <button onClick={openAdd}>
+            <Plus size={16} /> Thêm sinh viên
+          </button>
+        </div>
       </div>
 
       <div className="card">
-        <div style={{ marginBottom: 16 }}>
+        <div
+          style={{
+            marginBottom: 16,
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+          }}
+        >
           <input
             placeholder="Tìm theo mã hoặc tên sinh viên..."
             value={search}
@@ -169,6 +238,18 @@ export default function SinhVien() {
             }}
             style={{ maxWidth: 300, padding: 8 }}
           />
+          <select
+            value={filterTrangThai}
+            onChange={(e) => {
+              setFilterTrangThai(e.target.value);
+              setPage(1);
+            }}
+            style={{ maxWidth: 200, padding: 8 }}
+          >
+            <option value="TAT_CA">Tất cả trạng thái</option>
+            <option value="HOAT_DONG">Hoạt động</option>
+            <option value="NGUNG_HOAT_DONG">Ngừng hoạt động</option>
+          </select>
         </div>
 
         {loading ? (
@@ -186,36 +267,66 @@ export default function SinhVien() {
                   <th>Mã Ngành</th>
                   <th>GPA</th>
                   <th>Trạng thái</th>
-                  <th style={{ width: 140 }}>Thao tác</th>
+                  <th style={{ width: 220 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {list.map((sv) => (
-                  <tr key={sv.maSV}>
-                    <td>{sv.maSV}</td>
-                    <td>{sv.hoTen}</td>
-                    <td>{sv.lop || "—"}</td>
-                    <td>{sv.maNganh || "—"}</td>
-                    <td>{sv.gpa ?? "—"}</td>
-                    <td>{sv.trangThai}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          className="btn-edit"
-                          onClick={() => openEdit(sv)}
+                {list.map((sv) => {
+                  const isActive = sv.trangThai === "HOAT_DONG";
+                  return (
+                    <tr key={sv.maSV}>
+                      <td>{sv.maSV}</td>
+                      <td>{sv.hoTen}</td>
+                      <td>{sv.lop || "—"}</td>
+                      <td>{sv.maNganh || "—"}</td>
+                      <td>{sv.gpa ?? "—"}</td>
+                      <td>
+                        <span
+                          className={`badge ${isActive ? "success" : "danger"}`}
                         >
-                          <Pencil size={14} /> Sửa
-                        </button>
-                        <button
-                          className="btn-delete"
-                          onClick={() => setDeleteTarget(sv)}
-                        >
-                          <Trash2 size={14} /> Xóa
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {isActive ? "Hoạt động" : "Ngừng hoạt động"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            className="btn-edit"
+                            onClick={() => openEdit(sv)}
+                          >
+                            <Pencil size={14} /> Sửa
+                          </button>
+                          {isActive ? (
+                            <button
+                              className="btn-delete"
+                              onClick={() => setDeleteTarget(sv)}
+                            >
+                              <Trash2 size={14} /> Xóa
+                            </button>
+                          ) : (
+                            <button
+                              className="btn-secondary"
+                              title="Kích hoạt lại"
+                              onClick={async () => {
+                                try {
+                                  await api.patch(
+                                    `/sinh-vien/${sv.maSV}/trang-thai`,
+                                    { trangThai: "HOAT_DONG" },
+                                  );
+                                  toast.success(`Đã kích hoạt ${sv.maSV}`);
+                                  fetchList();
+                                } catch (e) {
+                                  toast.error(e.message);
+                                }
+                              }}
+                            >
+                              <Power size={14} /> Kích hoạt
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             <div
@@ -292,12 +403,56 @@ export default function SinhVien() {
           />
         </div>
         <div className="form-group">
+          <label>Khóa</label>
+          <select
+            value={form.khoaHoc}
+            onChange={(e) => {
+              const nextKhoa = e.target.value;
+              setForm((prev) => ({
+                ...prev,
+                khoaHoc: nextKhoa,
+                lop:
+                  prev.lop && nextKhoa && !prev.lop.startsWith(nextKhoa)
+                    ? ""
+                    : prev.lop,
+              }));
+            }}
+          >
+            <option value="">-- Chọn Khóa --</option>
+            {KHOA_OPTIONS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="form-group">
           <label>Lớp</label>
-          <input
+          <select
             value={form.lop}
-            onChange={(e) => setForm({ ...form, lop: e.target.value })}
-            placeholder="VD: K46D"
-          />
+            onChange={(e) => {
+              const nextLop = e.target.value;
+              const inferredKhoa = nextLop ? nextLop.slice(0, 2) : "";
+              setForm((prev) => ({
+                ...prev,
+                lop: nextLop,
+                khoaHoc: inferredKhoa || prev.khoaHoc,
+              }));
+            }}
+          >
+            <option value="">-- Chọn Lớp --</option>
+            {(form.khoaHoc
+              ? ALL_LOP_OPTIONS.filter((l) => l.startsWith(form.khoaHoc))
+              : ALL_LOP_OPTIONS
+            ).map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+            {form.lop && !ALL_LOP_OPTIONS.includes(form.lop) && (
+              <option value={form.lop}>{form.lop}</option>
+            )}
+          </select>
         </div>
         <div className="form-group">
           <label>Thuộc Ngành</label>
@@ -333,6 +488,15 @@ export default function SinhVien() {
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ImportModal
+        open={importOpen}
+        title="Import danh sách Sinh viên"
+        endpoint="/sinh-vien/import"
+        columnsHint="maSV, hoTen, email, khoaHoc, lop, maNganh, gpa"
+        onClose={() => setImportOpen(false)}
+        onSuccess={fetchList}
       />
     </div>
   );

@@ -5,12 +5,16 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Like, Repository } from 'typeorm';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import 'multer';
 import { Nganh } from './nganh.entity';
 import { Khoa } from './khoa.entity';
 import { SinhVien } from './sinh-vien.entity';
 import { CreateNganhDto } from './dto/create-nganh.dto';
 import { UpdateNganhDto } from './dto/update-nganh.dto';
 import { QueryNganhDto } from './dto/query-nganh.dto';
+import { chayImportDong, docBangImport, layGiaTriCot } from './import.util';
 
 @Injectable()
 export class NganhService {
@@ -51,6 +55,23 @@ export class NganhService {
     }
 
     return this.repo.save(this.repo.create(dto));
+  }
+
+  async importFromFile(file: Express.Multer.File) {
+    const rows = await docBangImport(file);
+    return chayImportDong(rows, async (row) => {
+      const dto = plainToInstance(CreateNganhDto, {
+        maNganh: layGiaTriCot(row, ['manganh'], 0),
+        tenNganh: layGiaTriCot(row, ['tennganh'], 1),
+        maKhoa: layGiaTriCot(row, ['makhoa'], 2),
+      });
+      const errs = await validate(dto);
+      if (errs.length > 0) {
+        const msgs = errs.flatMap((e) => Object.values(e.constraints || {}));
+        throw new Error(msgs.join('; ') || 'Dữ liệu ngành không hợp lệ');
+      }
+      await this.create(dto);
+    });
   }
 
   async findAll(q: QueryNganhDto) {

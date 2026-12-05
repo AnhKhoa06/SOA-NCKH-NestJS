@@ -1,6 +1,8 @@
 import {
   Body,
   Controller,
+  Delete,
+  ForbiddenException,
   Get,
   Headers,
   HttpCode,
@@ -11,6 +13,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser, Roles } from '@app/common';
+import type { CurrentUserPayload } from '@app/common';
 import {
   CreateTaiKhoanDto,
   DatLaiMatKhauDto,
@@ -26,6 +29,14 @@ export class TaiKhoanController {
   @Post()
   tao(@Body() dto: CreateTaiKhoanDto, @Headers('authorization') auth?: string) {
     return this.svc.tao(dto, auth);
+  }
+
+  @Post('dong-bo-ho-so')
+  dongBoHoSo(
+    @Body() body: { vaiTro: 'SV' | 'GV'; matKhauMacDinh?: string },
+    @Headers('authorization') auth?: string,
+  ) {
+    return this.svc.dongBoHoSo(body?.vaiTro, body?.matKhauMacDinh, auth);
   }
 
   @Get()
@@ -63,6 +74,22 @@ export class TaiKhoanController {
     return this.svc.doiMatKhau(Number(sub), dto.matKhauCu, dto.matKhauMoi);
   }
 
+  @Roles('QTV', 'GV', 'SV')
+  @Patch('dong-bo-email')
+  dongBoEmail(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body() body: { maDinhDanh: string; email?: string | null },
+  ) {
+    const ma = (body?.maDinhDanh || '').trim().toUpperCase();
+    if (
+      user.role !== 'QTV' &&
+      user.maDinhDanh?.toUpperCase() !== ma
+    ) {
+      throw new ForbiddenException('Không có quyền đồng bộ email tài khoản khác');
+    }
+    return this.svc.dongBoEmailTheoMa(ma, body?.email);
+  }
+
   @Patch(':id/khoa')
   khoa(@Param('id', ParseIntPipe) id: number, @CurrentUser('sub') sub: string) {
     return this.svc.khoa(id, Number(sub));
@@ -76,5 +103,10 @@ export class TaiKhoanController {
   @Patch(':id/dat-lai-mat-khau')
   datLai(@Param('id', ParseIntPipe) id: number, @Body() dto: DatLaiMatKhauDto) {
     return this.svc.datLaiMatKhau(id, dto.matKhauMoi);
+  }
+
+  @Delete(':id')
+  xoa(@Param('id', ParseIntPipe) id: number, @CurrentUser('sub') sub: string) {
+    return this.svc.xoa(id, Number(sub));
   }
 }

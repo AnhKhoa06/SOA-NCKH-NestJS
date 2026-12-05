@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, Download } from "lucide-react";
 import { api } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ImportModal from "../components/ImportModal";
 
 export default function Nganh() {
   const toast = useToast();
@@ -26,6 +27,7 @@ export default function Nganh() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -133,9 +135,29 @@ export default function Nganh() {
     <div>
       <div className="page-header">
         <h2>Quản lý Ngành</h2>
-        <button onClick={openAdd}>
-          <Plus size={16} /> Thêm ngành
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = "/data/nganh.csv";
+              a.download = "nganh.csv";
+              a.click();
+            }}
+          >
+            <Download size={16} /> Lấy dữ liệu thật
+          </button>
+          <button
+            className="btn-secondary"
+            onClick={() => setImportOpen(true)}
+          >
+            <Upload size={16} /> Import CSV/Excel
+          </button>
+          <button onClick={openAdd}>
+            <Plus size={16} /> Thêm ngành
+          </button>
+        </div>
       </div>
 
       <div className="card">
@@ -280,6 +302,15 @@ export default function Nganh() {
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ImportModal
+        open={importOpen}
+        title="Import danh sách Ngành"
+        endpoint="/nganh/import"
+        columnsHint="maNganh, tenNganh, maKhoa"
+        onClose={() => setImportOpen(false)}
+        onSuccess={fetchList}
       />
     </div>
   );

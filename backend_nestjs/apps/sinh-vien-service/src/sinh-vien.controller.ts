@@ -5,6 +5,7 @@ import {
   Delete,
   ForbiddenException,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -39,8 +40,11 @@ export class SinhVienController {
     FileInterceptor('file', {
       limits: { fileSize: 5 * 1024 * 1024, files: 1 },
       fileFilter: (_request, file, callback) => {
-        if (!file.originalname.toLowerCase().endsWith('.xlsx')) {
-          callback(new BadRequestException('Chỉ chấp nhận file .xlsx'), false);
+        if (!/\.(csv|xlsx|xls)$/i.test(file.originalname || '')) {
+          callback(
+            new BadRequestException('Chỉ chấp nhận tệp .csv hoặc .xlsx'),
+            false,
+          );
           return;
         }
         callback(null, true);
@@ -49,7 +53,7 @@ export class SinhVienController {
   )
   importExcel(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
-      throw new BadRequestException('Vui lòng tải lên file Excel');
+      throw new BadRequestException('Vui lòng tải lên tệp .csv hoặc .xlsx');
     }
     return this.sinhVienService.importFromExcel(file);
   }
@@ -83,6 +87,7 @@ export class SinhVienController {
     @Param('maSV') maSV: string,
     @Body() data: UpdateSinhVienDto,
     @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
   ) {
     if (user.role === 'SV') {
       if (user.maDinhDanh?.toUpperCase() !== maSV.trim().toUpperCase()) {
@@ -97,9 +102,23 @@ export class SinhVienController {
         ...(data.hoTen !== undefined ? { hoTen: data.hoTen } : {}),
         ...(data.email !== undefined ? { email: data.email } : {}),
       };
-      return this.sinhVienService.update(maSV, selfData);
+      return this.sinhVienService.update(maSV, selfData, auth);
     }
-    return this.sinhVienService.update(maSV, data);
+    return this.sinhVienService.update(maSV, data, auth);
+  }
+
+  @Roles('QTV')
+  @Patch(':maSV/trang-thai')
+  doiTrangThai(
+    @Param('maSV') maSV: string,
+    @Body('trangThai') trangThai: 'HOAT_DONG' | 'NGUNG_HOAT_DONG',
+  ) {
+    if (trangThai !== 'HOAT_DONG' && trangThai !== 'NGUNG_HOAT_DONG') {
+      throw new BadRequestException(
+        'trangThai phải là HOAT_DONG hoặc NGUNG_HOAT_DONG',
+      );
+    }
+    return this.sinhVienService.doiTrangThai(maSV, trangThai);
   }
 
   @Roles('QTV')

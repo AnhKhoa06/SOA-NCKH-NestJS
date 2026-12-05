@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class QueryGiangVienDto {
@@ -22,4 +22,8 @@ export class QueryGiangVienDto {
   @IsOptional()
   @IsString()
   maKhoa?: string;
+
+  @IsOptional()
+  @IsIn(['HOAT_DONG', 'NGUNG_HOAT_DONG', 'TAT_CA'])
+  trangThai?: string;
 }

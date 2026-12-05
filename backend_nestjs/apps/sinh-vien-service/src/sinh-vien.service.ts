@@ -9,7 +9,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import * as ExcelJS from 'exceljs';
 import 'multer';
 import type { CurrentUserPayload } from '@app/common';
 import { SinhVien } from './sinh-vien.entity';
@@ -17,6 +16,7 @@ import { Nganh } from './nganh.entity';
 import { CreateSinhVienDto } from './dto/create-sinh-vien.dto';
 import { UpdateSinhVienDto } from './dto/update-sinh-vien.dto';
 import { QuerySinhVienDto } from './dto/query-sinh-vien.dto';
+import { chayImportDong, docBangImport, layGiaTriCot } from './import.util';
 
 @Injectable()
 export class SinhVienService {
@@ -85,38 +85,23 @@ export class SinhVienService {
   }
 
   async importFromExcel(file: Express.Multer.File) {
-    const workbook = new ExcelJS.Workbook();
-    try {
-      await workbook.xlsx.load(file.buffer as any);
-    } catch {
-      throw new BadRequestException('File không đúng định dạng Excel (.xlsx)');
-    }
-
-    const worksheet = workbook.getWorksheet(1);
-    if (!worksheet) {
-      throw new BadRequestException('File Excel trống');
-    }
-
-    const results = { success: 0, failed: 0, errors: [] as string[] };
-
-    for (let i = 2; i <= worksheet.rowCount; i++) {
-      const row = worksheet.getRow(i);
-      const values = Array.from({ length: 6 }, (_, index) =>
-        row.getCell(index + 1).text.trim(),
-      );
-      if (values.every((value) => !value)) continue;
-
-      const [maSV, hoTen, email, lop, maNganh, gpaText] = values;
-      if (!maSV || !hoTen) {
-        results.failed++;
-        results.errors.push(`Dòng ${i}: Thiếu Mã SV hoặc Họ tên`);
-        continue;
-      }
+    const rows = await docBangImport(file);
+    return chayImportDong(rows, async (row) => {
+      const maSV = layGiaTriCot(row, ['masv'], 0);
+      const hoTen = layGiaTriCot(row, ['hoten'], 1);
+      const email = layGiaTriCot(row, ['email'], 2);
+      const khoaHocRaw = layGiaTriCot(row, ['khoahoc', 'khoa'], -1);
+      const lop = layGiaTriCot(row, ['lop'], 3);
+      const maNganh = layGiaTriCot(row, ['manganh'], 4);
+      const gpaText = layGiaTriCot(row, ['gpa'], 5);
+      const khoaHoc =
+        khoaHocRaw || lop?.match(/^(4[5-9])/)?.[1] || undefined;
 
       const data = plainToInstance(CreateSinhVienDto, {
         maSV,
         hoTen,
         email: email || undefined,
+        khoaHoc,
         lop: lop || undefined,
         maNganh: maNganh || undefined,
         gpa: gpaText ? Number(gpaText) : undefined,
@@ -126,51 +111,11 @@ export class SinhVienService {
         const messages = validationErrors.flatMap((error) =>
           Object.values(error.constraints ?? {}),
         );
-        results.failed++;
-        results.errors.push(`Dòng ${i}: ${messages.join('; ')}`);
-        continue;
+        throw new Error(messages.join('; ') || 'Dữ liệu sinh viên không hợp lệ');
       }
 
-      const existing = await this.sinhVienRepository.findOne({
-        where: { maSV },
-      });
-      if (existing) {
-        results.failed++;
-        results.errors.push(`Dòng ${i}: Mã SV ${maSV} đã tồn tại`);
-        continue;
-      }
-
-      try {
-        await this.kiemTraNganh(data.maNganh);
-      } catch (error) {
-        if (!(error instanceof NotFoundException)) throw error;
-        results.failed++;
-        results.errors.push(`Dòng ${i}: ${error.message}`);
-        continue;
-      }
-
-      try {
-        await this.sinhVienRepository.save(
-          this.sinhVienRepository.create(data),
-        );
-        results.success++;
-      } catch (error) {
-        if (
-          error instanceof QueryFailedError &&
-          error.driverError.code === 'ER_DUP_ENTRY'
-        ) {
-          results.failed++;
-          results.errors.push(`Dòng ${i}: Mã SV ${maSV} đã tồn tại`);
-          continue;
-        }
-        throw error;
-      }
-    }
-
-    return {
-      message: `Import hoàn tất: ${results.success} thành công, ${results.failed} thất bại`,
-      errors: results.errors,
-    };
+      await this.create(data);
+    });
   }
 
   async findAll(q: QuerySinhVienDto, user: CurrentUserPayload) {
@@ -196,10 +141,18 @@ export class SinhVienService {
     }
 
     const query = this.sinhVienRepository.createQueryBuilder('sv');
+    const tt = q.trangThai || 'HOAT_DONG';
     if (ids.length > 0) {
-      query.where('sv.maSV IN (:...ids)', { ids });
-    } else {
-      query.where('sv.trangThai = :tt', { tt: 'HOAT_DONG' });
+      if (tt === 'TAT_CA') {
+        query.where('sv.maSV IN (:...ids)', { ids });
+      } else {
+        query.where('sv.maSV IN (:...ids) AND sv.trangThai = :tt', {
+          ids,
+          tt,
+        });
+      }
+    } else if (tt !== 'TAT_CA') {
+      query.where('sv.trangThai = :tt', { tt });
     }
 
     if (q.q) {
@@ -242,15 +195,56 @@ export class SinhVienService {
     return sinhVien;
   }
 
+  private async dongBoEmailTaiKhoan(
+    maDinhDanh: string,
+    email: string | null | undefined,
+    auth?: string,
+  ): Promise<void> {
+    const base = process.env.AUTH_URL || 'http://localhost:3004';
+    try {
+      await fetch(`${base}/tai-khoan/dong-bo-email`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(auth ? { Authorization: auth } : {}),
+        },
+        body: JSON.stringify({ maDinhDanh, email: email ?? null }),
+        signal: AbortSignal.timeout(3000),
+      });
+    } catch {
+      // Không chặn cập nhật hồ sơ nếu auth-service tạm thời không phản hồi
+    }
+  }
+
   // UPDATE - Cập nhật thông tin sinh viên
-  async update(maSV: string, data: UpdateSinhVienDto): Promise<SinhVien> {
+  async update(
+    maSV: string,
+    data: UpdateSinhVienDto,
+    auth?: string,
+  ): Promise<SinhVien> {
     const sinhVien = await this.findOne(maSV);
     await this.kiemTraNganh(data.maNganh);
     const updateData = { ...data };
     delete updateData.maSV;
     delete updateData.MaSV;
     Object.assign(sinhVien, updateData);
-    return await this.sinhVienRepository.save(sinhVien);
+    const saved = await this.sinhVienRepository.save(sinhVien);
+    if (data.email !== undefined) {
+      await this.dongBoEmailTaiKhoan(saved.maSV, saved.email, auth);
+    }
+    return saved;
+  }
+
+  async doiTrangThai(
+    maSV: string,
+    trangThai: 'HOAT_DONG' | 'NGUNG_HOAT_DONG',
+  ): Promise<SinhVien> {
+    const sinhVien = await this.sinhVienRepository.findOne({ where: { maSV } });
+    if (!sinhVien) {
+      throw new NotFoundException(`Không tìm thấy sinh viên ${maSV}`);
+    }
+    sinhVien.trangThai = trangThai;
+    return this.sinhVienRepository.save(sinhVien);
   }
 
   async remove(maSV: string): Promise<{ message: string }> {

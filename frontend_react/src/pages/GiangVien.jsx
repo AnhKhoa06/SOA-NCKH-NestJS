@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, Download, KeyRound, Power } from "lucide-react";
 import { api } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ImportModal from "../components/ImportModal";
 
 export default function GiangVien() {
   const toast = useToast();
@@ -27,6 +28,9 @@ export default function GiangVien() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [filterTrangThai, setFilterTrangThai] = useState("HOAT_DONG");
+  const [syncing, setSyncing] = useState(false);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -34,6 +38,7 @@ export default function GiangVien() {
       const params = new URLSearchParams({
         page: String(page),
         size: "10",
+        trangThai: filterTrangThai || "TAT_CA",
       });
       if (search.trim()) params.set("q", search.trim());
 
@@ -47,7 +52,7 @@ export default function GiangVien() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, toast]);
+  }, [page, search, filterTrangThai, toast]);
 
   const fetchKhoaOptions = useCallback(async () => {
     try {
@@ -138,13 +143,65 @@ export default function GiangVien() {
     <div>
       <div className="page-header">
         <h2>Quản lý Giảng viên</h2>
-        <button onClick={openAdd}>
-          <Plus size={16} /> Thêm giảng viên
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = "/data/giang-vien-mau.csv";
+              a.download = "giang-vien-mau.csv";
+              a.click();
+            }}
+          >
+            <Download size={16} /> Tải file mẫu
+          </button>
+          <button
+            className="btn-secondary"
+            onClick={() => setImportOpen(true)}
+          >
+            <Upload size={16} /> Import CSV/Excel
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={syncing}
+            onClick={async () => {
+              setSyncing(true);
+              try {
+                const res = await api.post("/tai-khoan/dong-bo-ho-so", {
+                  vaiTro: "GV",
+                });
+                toast.success(
+                  res.created > 0
+                    ? `${res.message} (MK tạm: ${res.matKhauMacDinh})`
+                    : res.message,
+                );
+              } catch (e) {
+                toast.error(e.message);
+              } finally {
+                setSyncing(false);
+              }
+            }}
+          >
+            <KeyRound size={16} />{" "}
+            {syncing ? "Đang cấp..." : "Cấp tài khoản"}
+          </button>
+          <button onClick={openAdd}>
+            <Plus size={16} /> Thêm giảng viên
+          </button>
+        </div>
       </div>
 
       <div className="card">
-        <div style={{ marginBottom: 16 }}>
+        <div
+          style={{
+            marginBottom: 16,
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+          }}
+        >
           <input
             placeholder="Tìm theo mã hoặc tên giảng viên..."
             value={search}
@@ -154,6 +211,18 @@ export default function GiangVien() {
             }}
             style={{ maxWidth: 300, padding: 8 }}
           />
+          <select
+            value={filterTrangThai}
+            onChange={(e) => {
+              setFilterTrangThai(e.target.value);
+              setPage(1);
+            }}
+            style={{ maxWidth: 200, padding: 8 }}
+          >
+            <option value="TAT_CA">Tất cả trạng thái</option>
+            <option value="HOAT_DONG">Hoạt động</option>
+            <option value="NGUNG_HOAT_DONG">Ngừng hoạt động</option>
+          </select>
         </div>
 
         {loading ? (
@@ -170,35 +239,65 @@ export default function GiangVien() {
                   <th>Email</th>
                   <th>Mã Khoa</th>
                   <th>Trạng thái</th>
-                  <th style={{ width: 140 }}>Thao tác</th>
+                  <th style={{ width: 220 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {list.map((gv) => (
-                  <tr key={gv.maGV}>
-                    <td>{gv.maGV}</td>
-                    <td>{gv.hoTen}</td>
-                    <td>{gv.email || "—"}</td>
-                    <td>{gv.maKhoa}</td>
-                    <td>{gv.trangThai}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          className="btn-edit"
-                          onClick={() => openEdit(gv)}
+                {list.map((gv) => {
+                  const isActive = gv.trangThai === "HOAT_DONG";
+                  return (
+                    <tr key={gv.maGV}>
+                      <td>{gv.maGV}</td>
+                      <td>{gv.hoTen}</td>
+                      <td>{gv.email || "—"}</td>
+                      <td>{gv.maKhoa}</td>
+                      <td>
+                        <span
+                          className={`badge ${isActive ? "success" : "danger"}`}
                         >
-                          <Pencil size={14} /> Sửa
-                        </button>
-                        <button
-                          className="btn-delete"
-                          onClick={() => setDeleteTarget(gv)}
-                        >
-                          <Trash2 size={14} /> Xóa
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {isActive ? "Hoạt động" : "Ngừng hoạt động"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            className="btn-edit"
+                            onClick={() => openEdit(gv)}
+                          >
+                            <Pencil size={14} /> Sửa
+                          </button>
+                          {isActive ? (
+                            <button
+                              className="btn-delete"
+                              onClick={() => setDeleteTarget(gv)}
+                            >
+                              <Trash2 size={14} /> Xóa
+                            </button>
+                          ) : (
+                            <button
+                              className="btn-secondary"
+                              title="Kích hoạt lại"
+                              onClick={async () => {
+                                try {
+                                  await api.patch(
+                                    `/giang-vien/${gv.maGV}/trang-thai`,
+                                    { trangThai: "HOAT_DONG" },
+                                  );
+                                  toast.success(`Đã kích hoạt ${gv.maGV}`);
+                                  fetchList();
+                                } catch (e) {
+                                  toast.error(e.message);
+                                }
+                              }}
+                            >
+                              <Power size={14} /> Kích hoạt
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             <div
@@ -296,6 +395,15 @@ export default function GiangVien() {
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ImportModal
+        open={importOpen}
+        title="Import danh sách Giảng viên"
+        endpoint="/giang-vien/import"
+        columnsHint="maGV, hoTen, email, maKhoa"
+        onClose={() => setImportOpen(false)}
+        onSuccess={fetchList}
       />
     </div>
   );

@@ -196,6 +196,18 @@ export class HoSoDeTaiService {
     }
   }
 
+  private suaMaTenTep(raw?: string | null): string {
+    const clean = (raw ?? '').trim();
+    if (!clean) return '';
+    if (!/[^\u0000-\u00ff]/.test(clean)) {
+      const decoded = Buffer.from(clean, 'latin1').toString('utf8');
+      if (!decoded.includes('\uFFFD') && decoded !== clean) {
+        return path.basename(decoded);
+      }
+    }
+    return path.basename(clean);
+  }
+
   private dinhDangHoSo(hoSo: HoSoDeTai) {
     return {
       maHoSo: hoSo.maHoSo,
@@ -203,7 +215,7 @@ export class HoSoDeTaiService {
       loai: hoSo.loai,
       phienBan: hoSo.phienBan,
       duongDan: hoSo.duongDan,
-      tenTep: hoSo.tenTep,
+      tenTep: this.suaMaTenTep(hoSo.tenTep) || hoSo.tenTep,
       kichThuoc: hoSo.kichThuoc,
       nguoiNop: hoSo.nguoiNop,
       ngayNop: hoSo.ngayNop ? new Date(hoSo.ngayNop).toISOString() : undefined,
@@ -252,7 +264,7 @@ export class HoSoDeTaiService {
         loai: loaiChuan,
         phienBan,
         duongDan,
-        tenTep: path.basename(file!.originalname || fileName),
+        tenTep: this.suaMaTenTep(file!.originalname) || fileName,
         kichThuoc: file!.size,
         nguoiNop,
       });
@@ -285,5 +297,48 @@ export class HoSoDeTaiService {
       order: { loai: 'ASC', phienBan: 'DESC' },
     });
     return rows.map((r) => this.dinhDangHoSo(r));
+  }
+
+  /** FR-27: Lấy nội dung tệp hồ sơ để xem trước hoặc tải xuống */
+  async layTepHoSo(
+    maDeTai: number,
+    maHoSo: number,
+    user: CurrentUserPayload,
+    auth?: string,
+  ) {
+    const deTai = await this.timDeTai(maDeTai);
+    await this.kiemTraQuyenHoSo(deTai, user, true, auth);
+
+    const hoSo = await this.hoSoRepository.findOneBy({ maHoSo, maDeTai });
+    if (!hoSo) {
+      throw new NotFoundException(`Không tìm thấy hồ sơ với ID: ${maHoSo}`);
+    }
+
+    const rel = (hoSo.duongDan || '').replace(/^uploads[/\\]/, '');
+    const fullPath = path.resolve(this.uploadRoot, rel);
+    if (!fullPath.startsWith(this.uploadRoot + path.sep)) {
+      throw new NotFoundException('Đường dẫn hồ sơ không hợp lệ');
+    }
+
+    let buffer: Buffer;
+    try {
+      buffer = await fs.readFile(fullPath);
+    } catch {
+      throw new NotFoundException('Không tìm thấy tệp hồ sơ trên máy chủ');
+    }
+
+    const ext = path.extname(fullPath).toLowerCase();
+    const contentType =
+      ext === '.pdf'
+        ? 'application/pdf'
+        : ext === '.docx'
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'application/octet-stream';
+
+    return {
+      buffer,
+      tenTep: this.suaMaTenTep(hoSo.tenTep) || path.basename(fullPath),
+      contentType,
+    };
   }
 }

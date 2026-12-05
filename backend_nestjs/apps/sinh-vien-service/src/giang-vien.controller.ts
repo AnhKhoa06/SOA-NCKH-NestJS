@@ -1,15 +1,21 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   ForbiddenException,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer';
 import { CurrentUser, Roles, RolesGuard } from '@app/common';
 import type { CurrentUserPayload } from '@app/common';
 import { GiangVienService } from './giang-vien.service';
@@ -21,6 +27,20 @@ import { QueryGiangVienDto } from './dto/query-giang-vien.dto';
 @Controller('giang-vien')
 export class GiangVienController {
   constructor(private readonly service: GiangVienService) {}
+
+  @Roles('QTV')
+  @Post('import')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    }),
+  )
+  importGiangVien(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Vui lòng tải lên tệp .csv hoặc .xlsx');
+    }
+    return this.service.importFromFile(file);
+  }
 
   @Roles('QTV')
   @Post()
@@ -55,6 +75,7 @@ export class GiangVienController {
     @Param('maGV') maGV: string,
     @Body() dto: UpdateGiangVienDto,
     @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
   ) {
     if (user.role === 'GV') {
       if (user.maDinhDanh?.toUpperCase() !== maGV.trim().toUpperCase()) {
@@ -68,9 +89,23 @@ export class GiangVienController {
         ...(dto.hoTen !== undefined ? { hoTen: dto.hoTen } : {}),
         ...(dto.email !== undefined ? { email: dto.email } : {}),
       };
-      return this.service.update(maGV, selfData);
+      return this.service.update(maGV, selfData, auth);
     }
-    return this.service.update(maGV, dto);
+    return this.service.update(maGV, dto, auth);
+  }
+
+  @Roles('QTV')
+  @Patch(':maGV/trang-thai')
+  doiTrangThai(
+    @Param('maGV') maGV: string,
+    @Body('trangThai') trangThai: 'HOAT_DONG' | 'NGUNG_HOAT_DONG',
+  ) {
+    if (trangThai !== 'HOAT_DONG' && trangThai !== 'NGUNG_HOAT_DONG') {
+      throw new BadRequestException(
+        'trangThai phải là HOAT_DONG hoặc NGUNG_HOAT_DONG',
+      );
+    }
+    return this.service.doiTrangThai(maGV, trangThai);
   }
 
   @Roles('QTV')
