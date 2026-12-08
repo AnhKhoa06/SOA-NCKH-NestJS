@@ -335,8 +335,8 @@ Hiện trạng: `DeTai` chỉ có tên, mô tả, giảng viên hướng dẫn (
 **Được sửa:** `apps/notification-service/**` (tạo mới bằng Nest CLI; hỏi Khoa để thêm vào `nest-cli.json`), trang giao diện của mình.
 
 - [x] **A1. Khung dịch vụ:** dựng `apps/notification-service` giống các dịch vụ khác (`main.ts`, `.env.example`, `database.sql`, cổng 3005, JWT guard từ `libs/common`). CSDL `qldatn_thongbao`: `ThongBao` (người nhận, loại, tiêu đề, nội dung, đã đọc, `MaSuKien` duy nhất), `NhatKy` (chỉ thêm), `LichNhac`, `SuKienDaXuLy`.
-- [ ] **A2. Script phát sự kiện giả** `apps/notification-service/scripts/` để thử mà không cần chờ các dịch vụ khác (dùng thư viện của Khoa).
-- [ ] **B1. Nhận sự kiện và tạo thông báo (FR-15):** nghe `q.notification` với các khóa ở mục 5; **idempotent theo `eventId`** (không tạo trùng); xử lý bất đồng bộ.
+- [x] **A2. Script phát sự kiện giả** `apps/notification-service/scripts/` để thử mà không cần chờ các dịch vụ khác (dùng thư viện của Khoa).
+- [x] **B1. Nhận sự kiện và tạo thông báo (FR-15):** nghe `q.notification` với các khóa ở mục 5; **idempotent theo `eventId`** (không tạo trùng); xử lý bất đồng bộ.
   - `DangKyDuocTao` → giảng viên của đề tài.
   - `DangKyDuocDuyet`, `DangKyBiTuChoi` → sinh viên.
   - `DeTaiDuocDeXuat` → quản trị viên (người nhận là vai trò `QTV`).
@@ -345,9 +345,9 @@ Hiện trạng: `DeTai` chỉ có tên, mô tả, giảng viên hướng dẫn (
   - `TrangThaiTaiKhoanThayDoi` → chủ tài khoản.
   - `HoiDongDuocLap`, `KetQuaNghiemThu`, `HoSoDuocNop` → người liên quan.
 - [x] **B2. Hộp thư (FR-15):** `GET /thong-bao` (của mình, lọc chưa đọc, phân trang), `PATCH /thong-bao/:id/da-doc`, `PATCH /thong-bao/da-doc-tat-ca`. Người dùng chỉ thấy thông báo của mình (lấy `maDinhDanh` và `role` từ token).
-- [ ] **B3. Email:** gửi thêm email khi có cấu hình SMTP (`nodemailer`); gửi thất bại thử lại theo chính sách, **thông báo trong hộp thư vẫn được giữ**.
+- [x] **B3. Email:** gửi thêm email khi có cấu hình SMTP (`nodemailer`); gửi thất bại thử lại theo chính sách, **thông báo trong hộp thư vẫn được giữ**.
 - [x] **C1. Nhật ký hoạt động (FR-23):** nhận **EV-11** từ mọi dịch vụ; mỗi bản ghi có thời điểm, người thực hiện, vai trò, hành động, đối tượng, kết quả, IP; **chỉ thêm, không sửa, không xóa** (BR-16, không có API sửa xóa); `GET /nhat-ky` (chỉ QTV, 403 nếu khác) lọc theo thời gian, người dùng, hành động, phân trang.
-- [ ] **D1. Nhắc hạn tự động (FR-30), làm ở Giai đoạn 3:** từ **EV-14** tạo lịch nhắc cho hạn nộp báo cáo (GV và SV của đề tài `DANG_THUC_HIEN`); từ **EV-15** tạo lịch nhắc họp (thành viên hội đồng và GV hướng dẫn); bộ lập lịch quét **mỗi giờ**, gửi ở mốc `REMIND_DAYS` (trước 3 ngày và 1 ngày); nhận **EV-17** thì hủy lịch nhắc tương ứng; mỗi mốc và mỗi người **chỉ nhắc một lần** (BR-24); mốc của đợt đổi thì lịch chưa gửi bị hủy và tạo lại.
+- [x] **D1. Nhắc hạn tự động (FR-30), làm ở Giai đoạn 3:** từ **EV-14** tạo lịch nhắc cho hạn nộp báo cáo (GV và SV của đề tài `DANG_THUC_HIEN`); từ **EV-15** tạo lịch nhắc họp (thành viên hội đồng và GV hướng dẫn); bộ lập lịch quét **mỗi giờ**, gửi ở mốc `REMIND_DAYS` (trước 3 ngày và 1 ngày); nhận **EV-17** thì hủy lịch nhắc tương ứng; mỗi mốc và mỗi người **chỉ nhắc một lần** (BR-24); mốc của đợt đổi thì lịch chưa gửi bị hủy và tạo lại.
 - [x] **E1. Frontend:** biểu tượng chuông và danh sách thông báo (số chưa đọc, nối vào `Topbar` qua tham số `unread`; nhờ Khoa nếu cần sửa `Topbar`), trang Thông báo (`ThongBao.jsx`), trang nhật ký cho QTV (`NhatKy.jsx`).
 
 ---

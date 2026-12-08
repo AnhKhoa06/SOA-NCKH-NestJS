@@ -8,6 +8,12 @@ import { ThongBaoService } from './thong-bao/thong-bao.service';
 import { NhatKy } from './nhat-ky/nhat-ky.entity';
 import { NhatKyController } from './nhat-ky/nhat-ky.controller';
 import { NhatKyService } from './nhat-ky/nhat-ky.service';
+import { LichNhac } from './lich-nhac/lich-nhac.entity';
+import { LichNhacService } from './lich-nhac/lich-nhac.service';
+import { SuKienDaXuLy } from './su-kien/su-kien-da-xu-ly.entity';
+import { EventHandlerService } from './su-kien/event-handler.service';
+import { EventHandlerController } from './su-kien/event-handler.controller';
+import { EmailService } from './email/email.service';
 
 @Module({
   imports: [
@@ -28,10 +34,16 @@ import { NhatKyService } from './nhat-ky/nhat-ky.service';
         synchronize: false,
       }),
     }),
-    TypeOrmModule.forFeature([ThongBao, NhatKy]),
+    TypeOrmModule.forFeature([ThongBao, NhatKy, LichNhac, SuKienDaXuLy]),
     CommonModule,
   ],
-  controllers: [ThongBaoController, NhatKyController],
-  providers: [ThongBaoService, NhatKyService],
+  controllers: [ThongBaoController, NhatKyController, EventHandlerController],
+  providers: [
+    ThongBaoService,
+    NhatKyService,
+    LichNhacService,
+    EventHandlerService,
+    EmailService,
+  ],
 })
 export class NotificationServiceModule {}
