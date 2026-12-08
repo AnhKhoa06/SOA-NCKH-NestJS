@@ -6,7 +6,7 @@ Hệ thống (tên gọi **SOA-NCKH**) quản lý toàn bộ quy trình nghiên 
 
 Tài liệu đặc tả yêu cầu phần mềm đầy đủ (SRS, chuẩn ISO/IEC/IEEE 29148): yêu cầu chức năng FR-01 → FR-33, phi chức năng NFR-01 → NFR-16, mô hình UML, phân tích kiến trúc SOA, mô hình dữ liệu, kiểm thử và ma trận truy vết — nằm trong tài liệu SRS của nhóm (`SRS_SOA-NCKH.docx`). Mã yêu cầu trong README này lấy theo tài liệu đó.
 
-## Trạng thái hiện tại (cập nhật 05/12/2026)
+## Trạng thái hiện tại (cập nhật 08/12/2026)
 
 Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng dưới đây cho biết phần nào đã chạy được, tránh nhầm đặc tả với tiến độ thực tế.
 
@@ -15,17 +15,17 @@ Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng 
 | Tách monorepo NestJS (`apps/` + `libs/`)                                                             | Xong                                                                                                                                             |
 | Academic Service (`sinh-vien-service`), cổng 3001, CSDL `qldatn_sinhvien` (Khoa, Ngành, Lớp, GV, SV) | Xong (CRUD, lọc, phân trang, import Excel, xóa mềm, giao diện đầy đủ)                                                                            |
 | Topic Service (`de-tai-service`), cổng 3002, CSDL `qldatn_detai`                                     | Xong lõi đề tài (A0–A5), đợt (B1), chuyển trạng thái (B2), nộp hồ sơ (B3), giao diện & kiểm thử (B4–B5); chờ `libs/events` cho phần sự kiện (A6) |
-| Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu, giao diện theo vai trò                                                                     |
-| Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK)                                                               |
-| Guard dùng chung (`libs/common`): JWT, `RolesGuard`, `@Roles()`, `@CurrentUser()`                    | Xong                                                                                                                                             |
+| Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu, phát sự kiện Outbox (`B7`), giao diện theo vai trò                                       |
+| Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK, phát sự kiện Outbox `C4`)                                     |
+| Thư viện dùng chung (`libs/common`): JWT, `RolesGuard`, lọc lỗi thống nhất, phân trang, HTTP client  | Xong (`AllExceptionsFilter`, `pagination.util`, `ResilientHttpClient`)                                                                           |
 | API Gateway, cổng 3000: proxy, kiểm tra JWT và vai trò theo tuyến, CORS, giới hạn tốc độ             | Xong                                                                                                                                             |
 | Notification Service (`notification-service`), cổng 3005, CSDL `qldatn_thongbao`                     | Xong hộp thư thông báo, nhật ký hoạt động & giao diện (`ThongBao.jsx`, `NhatKy.jsx`)                                                             |
 | Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)                                                          |
 | Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Đã có API lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); giao diện đang chờ hoàn thiện                                                        |
 | Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Xong (đã gộp PR #18 ngày 01/12/2026; phần phát/nhận sự kiện chờ `libs/events`)                                                                   |
 | **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Chưa làm                                                                                                                                         |
-| Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Chưa làm                                                                                                                                         |
-| Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Chưa làm                                                                                                                                         |
+| Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Xong `@app/events` (Outbox, Idempotent Consumer, DLQ) + RabbitMQ trong `docker-compose.yml`; Auth & Registration đã phát sự kiện; chưa có sổ đăng ký dịch vụ |
+| Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Xong `ResilientHttpClient` (timeout, retry GET, circuit breaker) và RabbitMQ Docker; còn `/health`, Swagger và Docker Compose toàn hệ thống      |
 
 ## Kiến trúc đích (theo SRS) — 8 dịch vụ
 
@@ -100,11 +100,11 @@ SOA-NCKH-NestJS/
 | ------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
 | 1. Liên kết lỏng (NFR-01)            | Đáp ứng (chưa container) | Cổng, CSDL riêng; chưa Docker.                                                         |
 | 2. Sử dụng lại dịch vụ (NFR-04)      | Đáp ứng một phần         | Registration dùng lại API Academic và Topic.                                           |
-| 3. Bất đồng bộ (NFR-05)              | Chưa                     | Chưa có hàng đợi thông điệp.                                                           |
+| 3. Bất đồng bộ (NFR-05)              | Đáp ứng một phần         | Đã có `@app/events` + RabbitMQ + Outbox ở Auth và Registration; các dịch vụ còn lại đang nối. |
 | 4. Quản lý chính sách (NFR-06)       | Đáp ứng một phần         | Có Gateway làm điểm vào chung; mỗi dịch vụ vẫn tự kiểm tra JWT.                        |
 | 5. Khả năng cộng tác (NFR-03)        | Đáp ứng một phần         | REST/JSON; chưa có OpenAPI/Swagger.                                                    |
 | 6. Dò tìm và ràng buộc động (NFR-07) | Chưa                     | Địa chỉ dịch vụ ghi tĩnh trong `.env`.                                                 |
-| 7. Tự phục hồi (NFR-08)              | Đáp ứng một phần         | Trả 503 khi dịch vụ phụ thuộc không phản hồi; chưa health check/retry/circuit breaker. |
+| 7. Tự phục hồi (NFR-08)              | Đáp ứng một phần         | Đã có `ResilientHttpClient` (timeout 3s, retry GET, circuit breaker) và trả 503; chưa có `/health` tổng hợp. |
 
 ## Yêu cầu môi trường
 
@@ -169,7 +169,7 @@ npx nest start api-gateway
 ## Giới hạn đã biết
 
 - Hội đồng nghiệm thu mới xong phần lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); chưa xong chốt hội đồng, chấm điểm, kết luận (B4–B8).
-- Chưa có AI Service (`apps/ai-service`, cổng 3007); chưa có hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ, health check/retry/circuit breaker, Docker, Swagger/OpenAPI.
+- Chưa có AI Service (`apps/ai-service`, cổng 3007); chưa có sổ đăng ký dịch vụ, `/health` tổng hợp, Swagger/OpenAPI và Docker Compose toàn hệ thống.
 - Xem đầy đủ các vấn đề còn mở (OI-01 → OI-09) ở mục 10.2 của tài liệu SRS.
 
 ## Lộ trình (theo thứ tự đề xuất trong SRS, mục 10.3)
