@@ -49,7 +49,7 @@ const rules: Rule[] = [
   { methods: READ, pattern: /^\/dang-ky(\/|$)/, roles: ALL },
   { pattern: /^\/dang-ky\/[^/]+\/huy$/, roles: ['SV', 'QTV'] },
   { pattern: /^\/dang-ky\/[^/]+\/(duyet|tu-choi)$/, roles: ['GV'] },
-  { methods: ['POST'], pattern: /^\/dang-ky\/?$/, roles: ['SV', 'QTV'] }, // QTV: tạm, cho trang quản lý hiện tại
+  { methods: ['POST'], pattern: /^\/dang-ky\/?$/, roles: ['SV'] },
   { pattern: /^\/dang-ky(\/|$)/, roles: ['QTV'] },
   // Hội đồng nghiệm thu
   { pattern: /^\/hoi-dong\/[^/]+\/(diem|chot-diem)$/, roles: ['GV'] },

@@ -53,7 +53,7 @@ Lý do chia như vậy:
 - Topic Service lớn nhất (FR-06→09 và FR-25→29), nên tách làm hai: Khang làm lõi, Khương làm hội đồng và chấm điểm. Khương hợp với phần này vì FR-28 cần dữ liệu giảng viên và khoa của Academic Service do chính Khương làm.
 - Khương chỉ được sửa trong thư mục `apps/de-tai-service/src/hoi-dong/` (mục 4.2) để không đụng mã của Khang.
 
-**Đã xong (Khoa, 23/11/2026):** khung nền tảng Giai đoạn 0 gồm vai trò trong token và `@Roles`, Auth có CSDL và quản lý tài khoản, Gateway (tuyến, vai trò, CORS, giới hạn tốc độ, `X-Correlation-Id`), khung frontend 3 vai trò (sidebar, topbar, trang giữ chỗ, Tài khoản, Hồ sơ cá nhân, Đổi mật khẩu). Các bạn kéo `main` về là có thể làm ngay phần của mình. Còn lại của Giai đoạn 0: bộ lọc lỗi thống nhất, client HTTP dùng chung, `libs/events` (Khoa đang làm, xem mục 4.1).
+**Đã xong (Khoa):** toàn bộ Giai đoạn 0 (A1–A8) gồm vai trò trong token và `@Roles`, Auth có CSDL và quản lý tài khoản, bộ lọc lỗi thống nhất, tiện ích phân trang, client HTTP dùng chung, thư viện sự kiện `libs/events` + RabbitMQ (`docker-compose.yml`), cài chung thư viện, Gateway, khung frontend 3 vai trò. Các bạn kéo `main` về là có thể dùng ngay.
 
 ---
 
@@ -63,7 +63,7 @@ Ghi hạn cụ thể từng giai đoạn vào cột "Hạn" khi cả nhóm chố
 
 | Giai đoạn                      | Nội dung                                                                                                                                                                                                               | Ai làm                                                                  | Hạn |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --- |
-| **0. Nền tảng**                | Vai trò trong token và guard phân quyền, bộ lọc lỗi thống nhất, tiện ích phân trang, thư viện sự kiện (RabbitMQ), cài chung thư viện, Gateway thêm tuyến mới và kiểm tra vai trò, Auth có CSDL và tài khoản thử nghiệm | **Khoa** (phần lớn đã xong, còn `libs/events`, bộ lọc lỗi, client HTTP) |     |
+| **0. Nền tảng**                | Vai trò trong token và guard phân quyền, bộ lọc lỗi thống nhất, tiện ích phân trang, thư viện sự kiện (RabbitMQ), cài chung thư viện, Gateway thêm tuyến mới và kiểm tra vai trò, Auth có CSDL và tài khoản thử nghiệm | **Khoa** (đã xong) |     |
 | **1. Dịch vụ lõi** (song song) | Academic mở rộng; Topic lõi; Registration duyệt đăng ký và khóa chỉ tiêu; khung Notification; khung Report; AI nghiên cứu mô hình                                                                                      | Khương, Khang, Khoa, Lịch, Huy, Khoa                                    |     |
 | **2. Sự kiện**                 | Mỗi dịch vụ phát và nhận sự kiện theo mục 5; Notification tạo thông báo; Report dựng bản sao đọc                                                                                                                       | Tất cả                                                                  |     |
 | **3. Nghiệm thu**              | Đợt, hồ sơ, trạng thái nhiều bước; hội đồng, chấm điểm; nhắc hạn; quy đổi giờ                                                                                                                                          | Khang, Khương, Lịch, Huy                                                |     |
@@ -214,11 +214,11 @@ Khung giao diện đã có sẵn: đăng nhập, sidebar và menu theo vai trò 
 
 - [x] **A1. Vai trò trong token (làm đầu tiên).** Token mang `role` (`QTV`/`GV`/`SV`) và `maDinhDanh`. Thêm decorator `@Roles(...)` và `RolesGuard` vào `libs/common`, cùng decorator lấy người dùng hiện tại (`@CurrentUser()`). (FR-21)
 - [x] **A2. Auth có CSDL** (xem mục C, làm cùng lúc) và seed tài khoản thử nghiệm: `admin` (QTV), `gv01` (GV, `GV001`), `sv01` (SV, `SV001`) để mọi người thử phân quyền.
-- [ ] **A3. Bộ lọc lỗi thống nhất, tiện ích phân trang** trong `libs/common` (`X-Correlation-Id` đã làm ở Gateway; còn bộ lọc lỗi dùng chung cho các dịch vụ).
-- [ ] **A4. Client HTTP dùng chung** (thời gian chờ, thử lại GET, ngắt mạch) trong `libs/common`. (NFR-08, P-11, P-12)
-- [ ] **A5. `libs/events`**: phát qua outbox, nhận idempotent, hàng đợi chết, khung sự kiện ở mục 3.5; kèm RabbitMQ trong `docker-compose.yml` (có thể chạy riêng RabbitMQ và MySQL trước).
-- [ ] **A6. Cài chung thư viện** (xem 3.8), commit `package.json` và lock **một lần**.
-- [x] **A7. Gateway:** thêm tuyến `/khoa`, `/nganh`, `/giang-vien`, `/tai-khoan`, `/dot-de-tai`, `/hoi-dong`, `/thong-bao`, `/nhat-ky`, `/bao-cao`, `/ai` (cổng đích: Academic 3001, Auth 3004, Topic 3002, Notification 3005, Report 3006, AI 3007); kiểm tra vai trò theo SRS bảng 32; giới hạn 100 yêu cầu mỗi phút mỗi IP (P-09); sinh `X-Correlation-Id`; ghi nhật ký truy cập; CORS. Địa chỉ đích đặt trong `.env.example` của Gateway. (FR-21) Ghi chú: luật `POST /dang-ky` đang cho QTV vì trang quản lý hiện tại, **bỏ sau khi xong B9**.
+- [x] **A3. Bộ lọc lỗi thống nhất, tiện ích phân trang** trong `libs/common` (`X-Correlation-Id` đã làm ở Gateway; còn bộ lọc lỗi dùng chung cho các dịch vụ).
+- [x] **A4. Client HTTP dùng chung** (thời gian chờ, thử lại GET, ngắt mạch) trong `libs/common`. (NFR-08, P-11, P-12)
+- [x] **A5. `libs/events`**: phát qua outbox, nhận idempotent, hàng đợi chết, khung sự kiện ở mục 3.5; kèm RabbitMQ trong `docker-compose.yml` (có thể chạy riêng RabbitMQ và MySQL trước).
+- [x] **A6. Cài chung thư viện** (xem 3.8), commit `package.json` và lock **một lần**.
+- [x] **A7. Gateway:** thêm tuyến `/khoa`, `/nganh`, `/giang-vien`, `/tai-khoan`, `/dot-de-tai`, `/hoi-dong`, `/thong-bao`, `/nhat-ky`, `/bao-cao`, `/ai` (cổng đích: Academic 3001, Auth 3004, Topic 3002, Notification 3005, Report 3006, AI 3007); kiểm tra vai trò theo SRS bảng 32; giới hạn 100 yêu cầu mỗi phút mỗi IP (P-09); sinh `X-Correlation-Id`; ghi nhật ký truy cập; CORS. Địa chỉ đích đặt trong `.env.example` của Gateway. (FR-21) Đã bỏ quyền QTV ở `POST /dang-ky`.
 - [x] **A8. Frontend dùng chung:** menu theo vai trò, tuyến, topbar, trang đăng nhập, trang giữ chỗ cho các bạn điền, trang Tài khoản, Hồ sơ cá nhân, Đổi mật khẩu. Đã bỏ cứng chữ `admin`.
 
 #### B. Registration Service (cổng 3003) — FR-10→14
@@ -231,18 +231,18 @@ Hiện trạng: tạo, sửa, xóa đăng ký cơ bản, trạng thái là chu�
 - [x] **B4. `PATCH /dang-ky/:id/huy` (SV):** chỉ đăng ký của mình, chỉ khi `CHO_DUYET` (BR-06); phát EV-09. (FR-12)
 - [x] **B5. `PATCH /dang-ky/:id/duyet` và `/tu-choi` (GV):** chỉ giảng viên phụ trách đề tài (BR-08); khi duyệt, **trong cùng một giao dịch** khóa dòng chỉ tiêu (`SELECT ... FOR UPDATE`), hỏi lại Topic trạng thái và chỉ tiêu, kiểm tra `số đã duyệt < chỉ tiêu` (BR-04); từ chối bắt buộc có lý do (`THIEU_LY_DO`, BR-10); phát EV-07 hoặc EV-08. (FR-13)
 - [x] **B6. `GET /dang-ky` (theo quyền):** SV chỉ thấy của mình, GV thấy của đề tài mình, QTV thấy tất cả; lọc theo đề tài, trạng thái; phân trang. Tên sinh viên, tên đề tài lấy **theo lô**; dịch vụ kia lỗi thì hiển thị theo mã (giảm chức năng). (FR-14)
-- [ ] **B7. Sự kiện:** phát EV-06, 07, 08, 09 và EV-11 (`ThaoTacQuanTrong`) qua `libs/events`.
+- [x] **B7. Sự kiện:** phát EV-06, 07, 08, 09 và EV-11 (`ThaoTacQuanTrong`) qua `libs/events`.
 - [x] **B8. Kiểm thử đồng thời:** hai giảng viên duyệt cùng lúc hai đăng ký vào đề tài chỉ còn một chỗ, chỉ một thành công.
 - [x] **B9. Frontend:** trang đăng ký theo vai trò (SV đăng ký, hủy; GV duyệt, từ chối kèm lý do; QTV xem). Đã bỏ gọi `/sinh-vien` danh sách với SV, thay bằng hồ sơ riêng.
 
 #### C. Auth Service (cổng 3004) — FR-20→22
 
-Trạng thái: đã có CSDL `qldatn_auth`, vai trò trong token, quản lý tài khoản. Phần còn lại là phát sự kiện.
+Trạng thái: đã hoàn thành (CSDL `qldatn_auth`, vai trò trong token, quản lý tài khoản, phát sự kiện Outbox).
 
 - [x] **C1. CSDL `qldatn_auth`:** bảng `TaiKhoan` (mã, tên đăng nhập duy nhất, mật khẩu băm bcrypt, vai trò, mã định danh, trạng thái, số lần sai, khóa đến) và `RefreshToken` (băm token, hạn, đã thu hồi). Tạo tài khoản ban đầu khi bảng còn trống.
 - [x] **C2. Đăng nhập, làm mới, đăng xuất (FR-20):** token chứa `sub`, `username`, `role`, `maDinhDanh`; làm mới theo xoay vòng (token cũ vô hiệu ngay, cập nhật có điều kiện để chống làm mới đồng thời); đăng xuất thu hồi; sai mật khẩu quá `LOGIN_MAX_FAILS` lần thì khóa tạm `LOGIN_LOCK_MINUTES` (403); thông báo lỗi **không tiết lộ** tài khoản có tồn tại hay không.
 - [x] **C3. Quản lý tài khoản (FR-22, QTV):** `POST /tai-khoan` (tạo cho SV hoặc GV, xác minh `maDinhDanh` với Academic khi bật `VERIFY_MA_DINH_DANH=true`, 404 nếu không có; trùng tên đăng nhập 409), `GET /tai-khoan`, `GET /tai-khoan/me` (mọi vai trò), `PATCH /tai-khoan/:id/khoa` và `/mo-khoa` (khóa thì thu hồi refresh token), `PATCH /tai-khoan/:id/dat-lai-mat-khau`, `PATCH /tai-khoan/me/mat-khau` (nhập mật khẩu cũ, sai trả 400, thu hồi mọi phiên). Mật khẩu tối thiểu `PASSWORD_MIN_LENGTH` ký tự (BR-13).
-- [ ] **C4. Sự kiện:** phát EV-10 (`TrangThaiTaiKhoanThayDoi`) khi khóa hoặc mở khóa và EV-11, sau khi có `libs/events`.
+- [x] **C4. Sự kiện:** phát EV-10 (`TrangThaiTaiKhoanThayDoi`) khi khóa hoặc mở khóa và EV-11, sau khi có `libs/events`.
 - [x] **C5. Frontend:** trang quản lý tài khoản (QTV), Hồ sơ cá nhân, Đổi mật khẩu.
 
 #### D. AI Service (cổng 3007, **Python + FastAPI**, thư mục `apps/ai-service`) — FR-32, FR-33

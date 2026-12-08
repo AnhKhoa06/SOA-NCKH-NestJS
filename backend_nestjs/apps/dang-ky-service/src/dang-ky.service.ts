@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import { HttpService } from '@nestjs/axios';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, FindOptionsWhere, In, Repository } from 'typeorm';
 import type { CurrentUserPayload } from '@app/common';
+import { EVENT_CATALOG, OutboxService } from '@app/events';
 import { firstValueFrom } from 'rxjs';
 import { DangKy } from './dang-ky.entity';
 import { CreateDangKyDto } from './dto/create-dang-ky.dto';
@@ -32,6 +34,7 @@ export class DangKyService {
     private readonly http: HttpService,
     private readonly dataSource: DataSource,
     config: ConfigService,
+    @Optional() private readonly outbox?: OutboxService,
   ) {
     this.sinhVienUrl = config.get<string>(
       'SINHVIEN_URL',
@@ -179,10 +182,37 @@ export class DangKyService {
     }
   }
 
+  private async emitEvent(
+    ev: { eventType: string; routingKey: string },
+    data: Record<string, unknown>,
+  ): Promise<void> {
+    if (!this.outbox) return;
+    await this.outbox.enqueueAndFlush({
+      eventType: ev.eventType,
+      routingKey: ev.routingKey,
+      producer: 'dang-ky-service',
+      data,
+    });
+  }
+
   async create(maSV: string, maDeTai: number, auth?: string): Promise<DangKy> {
     await this.kiemTraDieuKien(maSV, maDeTai, auth);
-    // B7 sẽ phát EV-06 (DangKyDuocTao) tại đây khi có libs/events
-    return await this.luu(this.repo.create({ maSV, maDeTai }));
+    const saved = await this.luu(this.repo.create({ maSV, maDeTai }));
+    await this.emitEvent(EVENT_CATALOG.EV_06, {
+      maDangKy: saved.maDangKy,
+      maSV: saved.maSV,
+      maDeTai: saved.maDeTai,
+      trangThai: saved.trangThai,
+    });
+    await this.emitEvent(EVENT_CATALOG.EV_11, {
+      nguoiThucHien: maSV,
+      vaiTro: 'SV',
+      hanhDong: 'TAO_DANG_KY',
+      doiTuong: 'DangKy',
+      maDoiTuong: String(saved.maDangKy),
+      ketQua: 'THANH_CONG',
+    });
+    return saved;
   }
 
   async findAll(): Promise<DangKy[]> {
@@ -235,8 +265,22 @@ export class DangKyService {
         message: 'Chỉ được hủy đăng ký đang chờ duyệt',
       });
     }
-    // B7 sẽ phát EV-09 (DangKyDaHuy) tại đây khi có libs/events
-    return await this.findOne(id);
+    const updated = await this.findOne(id);
+    await this.emitEvent(EVENT_CATALOG.EV_09, {
+      maDangKy: updated.maDangKy,
+      maSV: updated.maSV,
+      maDeTai: updated.maDeTai,
+      trangThai: updated.trangThai,
+    });
+    await this.emitEvent(EVENT_CATALOG.EV_11, {
+      nguoiThucHien: maSV,
+      vaiTro: 'SV',
+      hanhDong: 'HUY_DANG_KY',
+      doiTuong: 'DangKy',
+      maDoiTuong: String(updated.maDangKy),
+      ketQua: 'THANH_CONG',
+    });
+    return updated;
   }
 
   // BR-08: chỉ giảng viên phụ trách đề tài mới được duyệt hoặc từ chối.
@@ -347,8 +391,23 @@ export class DangKyService {
         throw e;
       }
     }
-    // B7 sẽ phát EV-07 (DangKyDuocDuyet) tại đây khi có libs/events
-    return await this.findOne(id);
+    const updated = await this.findOne(id);
+    await this.emitEvent(EVENT_CATALOG.EV_07, {
+      maDangKy: updated.maDangKy,
+      maSV: updated.maSV,
+      maDeTai: updated.maDeTai,
+      maGV,
+      trangThai: updated.trangThai,
+    });
+    await this.emitEvent(EVENT_CATALOG.EV_11, {
+      nguoiThucHien: maGV,
+      vaiTro: 'GV',
+      hanhDong: 'DUYET_DANG_KY',
+      doiTuong: 'DangKy',
+      maDoiTuong: String(updated.maDangKy),
+      ketQua: 'THANH_CONG',
+    });
+    return updated;
   }
 
   // FR-13 / B5: từ chối đăng ký, bắt buộc có lý do (BR-10)
@@ -380,8 +439,24 @@ export class DangKyService {
         message: 'Chỉ từ chối được đăng ký đang chờ duyệt',
       });
     }
-    // B7 sẽ phát EV-08 (DangKyBiTuChoi) tại đây khi có libs/events
-    return await this.findOne(id);
+    const updated = await this.findOne(id);
+    await this.emitEvent(EVENT_CATALOG.EV_08, {
+      maDangKy: updated.maDangKy,
+      maSV: updated.maSV,
+      maDeTai: updated.maDeTai,
+      maGV,
+      lyDoTuChoi: ly,
+      trangThai: updated.trangThai,
+    });
+    await this.emitEvent(EVENT_CATALOG.EV_11, {
+      nguoiThucHien: maGV,
+      vaiTro: 'GV',
+      hanhDong: 'TU_CHOI_DANG_KY',
+      doiTuong: 'DangKy',
+      maDoiTuong: String(updated.maDangKy),
+      ketQua: 'THANH_CONG',
+    });
+    return updated;
   }
 
   // ===== B6 (FR-14): xem danh sách theo vai trò =====

@@ -13,6 +13,7 @@
     "target": "ES2023",
     "types": ["node", "jest"],
     "sourceMap": true,
+    "rootDir": ".",
     "outDir": "./dist",
     "incremental": true,
     "skipLibCheck": true,
@@ -20,11 +21,19 @@
     "strictPropertyInitialization": false,
     "paths": {
       "@app/common": ["./libs/common/src"],
-      "@app/common/*": ["./libs/common/src/*"]
+      "@app/common/*": ["./libs/common/src/*"],
+      "@app/events": ["./libs/events/src"],
+      "@app/events/*": ["./libs/events/src/*"]
     }
   },
   "files": [],
   "references": [
+    {
+      "path": "./libs/common/tsconfig.lib.json"
+    },
+    {
+      "path": "./libs/events/tsconfig.lib.json"
+    },
     {
       "path": "./apps/sinh-vien-service/tsconfig.app.json"
     },
@@ -38,15 +47,6 @@
       "path": "./apps/auth-service/tsconfig.app.json"
     },
     {
-      "path": "./apps/auth-service/tsconfig.app.json"
-    },
-    {
-      "path": "./apps/bai-giua-ky-soa/tsconfig.app.json"
-    },
-    {
-      "path": "./apps/api-gateway/tsconfig.app.json"
-    },
-    {
       "path": "./apps/api-gateway/tsconfig.app.json"
     },
     {
@@ -54,6 +54,9 @@
     },
     {
       "path": "./apps/report-service/tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
     }
   ]
 }

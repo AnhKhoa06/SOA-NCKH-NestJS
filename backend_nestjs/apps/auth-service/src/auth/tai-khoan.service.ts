@@ -4,10 +4,12 @@ import {
   HttpException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
+import { EVENT_CATALOG, OutboxService } from '@app/events';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { FindOptionsWhere, Like, Repository } from 'typeorm';
@@ -21,7 +23,21 @@ export class TaiKhoanService {
     private config: ConfigService,
     @InjectRepository(TaiKhoan) private tkRepo: Repository<TaiKhoan>,
     @InjectRepository(RefreshToken) private rtRepo: Repository<RefreshToken>,
+    @Optional() private outbox?: OutboxService,
   ) {}
+
+  private async emitEvent(
+    ev: { eventType: string; routingKey: string },
+    data: Record<string, unknown>,
+  ): Promise<void> {
+    if (!this.outbox) return;
+    await this.outbox.enqueueAndFlush({
+      eventType: ev.eventType,
+      routingKey: ev.routingKey,
+      producer: 'auth-service',
+      data,
+    });
+  }
 
   private kiemTraMatKhau(p: string) {
     const min = Number(this.config.get('PASSWORD_MIN_LENGTH', 8));
@@ -290,6 +306,21 @@ export class TaiKhoanService {
     tk.trangThai = 'KHOA_TAM';
     await this.tkRepo.save(tk);
     await this.thuHoiToken(id);
+    await this.emitEvent(EVENT_CATALOG.EV_10, {
+      idTaiKhoan: tk.id,
+      tenDangNhap: tk.tenDangNhap,
+      maDinhDanh: tk.maDinhDanh,
+      vaiTro: tk.vaiTro,
+      trangThai: tk.trangThai,
+    });
+    await this.emitEvent(EVENT_CATALOG.EV_11, {
+      nguoiThucHien: String(nguoiThaoTac),
+      vaiTro: 'QTV',
+      hanhDong: 'KHOA_TAI_KHOAN',
+      doiTuong: 'TaiKhoan',
+      maDoiTuong: String(tk.id),
+      ketQua: 'THANH_CONG',
+    });
     return this.an(tk);
   }
 
@@ -299,6 +330,21 @@ export class TaiKhoanService {
     tk.soLanSai = 0;
     tk.khoaDen = null;
     await this.tkRepo.save(tk);
+    await this.emitEvent(EVENT_CATALOG.EV_10, {
+      idTaiKhoan: tk.id,
+      tenDangNhap: tk.tenDangNhap,
+      maDinhDanh: tk.maDinhDanh,
+      vaiTro: tk.vaiTro,
+      trangThai: tk.trangThai,
+    });
+    await this.emitEvent(EVENT_CATALOG.EV_11, {
+      nguoiThucHien: 'QTV',
+      vaiTro: 'QTV',
+      hanhDong: 'MO_KHOA_TAI_KHOAN',
+      doiTuong: 'TaiKhoan',
+      maDoiTuong: String(tk.id),
+      ketQua: 'THANH_CONG',
+    });
     return this.an(tk);
   }
 

@@ -6,6 +6,6 @@
     "rootDir": "../..",
     "outDir": "../../dist/apps/dang-ky-service"
   },
-  "include": ["src/**/*", "../../libs/common/src/**/*"],
+  "include": ["src/**/*", "../../libs/common/src/**/*", "../../libs/events/src/**/*"],
   "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
 }
