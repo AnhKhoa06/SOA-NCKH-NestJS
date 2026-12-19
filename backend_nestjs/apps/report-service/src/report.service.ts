@@ -249,7 +249,7 @@ export class ReportService {
           const [svLive, dkRes, dtRes] = await Promise.all([
             this.fetchJson<any>(`${academicUrl}/sinh-vien/${encodeURIComponent(maSV)}`, auth),
             this.fetchJson<any>(`${dangKyUrl}?size=10`, auth),
-            this.fetchJson<any>(deTaiUrl, auth),
+            this.fetchJson<any>(`${deTaiUrl}?size=100`, auth),
           ]);
           const regs: any[] = Array.isArray(dkRes) ? dkRes : (dkRes?.data ?? []);
           const topics: any[] = Array.isArray(dtRes) ? dtRes : (dtRes?.data ?? []);
@@ -257,7 +257,14 @@ export class ReportService {
           const matchedTopic = latest
             ? topics.find((t) => Number(t.maDeTai) === Number(latest.maDeTai))
             : null;
-          const openTopics = topics.filter((t) => !t.trangThai || t.trangThai === 'DANG_MO');
+          const svNganh = String(svLive?.maNganh || '').trim().toUpperCase();
+          const openTopics = topics.filter((t) => {
+            const isOpen = !t.trangThai || t.trangThai === 'DANG_MO';
+            if (!isOpen) return false;
+            if (!svNganh) return true;
+            const dtNganh = String(t.maNganh || '').trim().toUpperCase();
+            return !dtNganh || dtNganh === svNganh;
+          });
 
           return {
             role: 'SV',

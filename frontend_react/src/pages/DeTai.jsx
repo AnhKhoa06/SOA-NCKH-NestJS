@@ -85,6 +85,7 @@ export default function DeTai() {
   const [myGvName, setMyGvName] = useState("");
   const [mySvNganh, setMySvNganh] = useState("");
   const [approvedTopicIds, setApprovedTopicIds] = useState(() => new Set());
+  const [activeReg, setActiveReg] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -182,6 +183,17 @@ export default function DeTai() {
               .filter((dk) => dk.trangThai === "DA_DUYET")
               .map((dk) => Number(dk.maDeTai)),
           ),
+        );
+        const currentActive = dkList.find(
+          (dk) => dk.trangThai === "DA_DUYET" || dk.trangThai === "CHO_DUYET",
+        );
+        setActiveReg(
+          currentActive
+            ? {
+                maDeTai: Number(currentActive.maDeTai),
+                trangThai: currentActive.trangThai,
+              }
+            : null,
         );
         const svNganh = String(extraRes?.maNganh || extraRes?.MaNganh || "")
           .trim()
@@ -793,26 +805,40 @@ export default function DeTai() {
 
                           {role === "SV" &&
                             item.trangThai === "DANG_MO" &&
-                            conLai > 0 &&
-                            (mySvNganh &&
-                            item.maNganh &&
-                            String(item.maNganh).trim().toUpperCase() !==
-                              mySvNganh ? (
+                            (activeReg &&
+                            Number(activeReg.maDeTai) === Number(item.maDeTai) ? (
                               <span
-                                className="badge info"
-                                title="Đề tài thuộc ngành khác (BR-02)"
+                                className={`badge ${
+                                  activeReg.trangThai === "DA_DUYET"
+                                    ? "success"
+                                    : "warning"
+                                }`}
                               >
-                                Khác ngành
+                                {activeReg.trangThai === "DA_DUYET"
+                                  ? "Đã được duyệt"
+                                  : "Đang chờ duyệt"}
                               </span>
-                            ) : (
-                              <button
-                                className="btn-edit"
-                                onClick={() => setRegisterTarget(item)}
-                              >
-                                <ClipboardCheck size={15} />
-                                Đăng ký
-                              </button>
-                            ))}
+                            ) : activeReg ? null : conLai > 0 ? (
+                              mySvNganh &&
+                              item.maNganh &&
+                              String(item.maNganh).trim().toUpperCase() !==
+                                mySvNganh ? (
+                                <span
+                                  className="badge info"
+                                  title="Đề tài thuộc ngành khác (BR-02)"
+                                >
+                                  Khác ngành
+                                </span>
+                              ) : (
+                                <button
+                                  className="btn-edit"
+                                  onClick={() => setRegisterTarget(item)}
+                                >
+                                  <ClipboardCheck size={15} />
+                                  Đăng ký
+                                </button>
+                              )
+                            ) : null)}
 
                           {canModifyRow(item) && (
                             <>
@@ -1434,7 +1460,13 @@ export default function DeTai() {
           runAction(
             () => api.post("/dang-ky", { maDeTai: registerTarget.maDeTai }),
             "Đăng ký đề tài thành công",
-            () => setRegisterTarget(null),
+            () => {
+              setActiveReg({
+                maDeTai: Number(registerTarget.maDeTai),
+                trangThai: "CHO_DUYET",
+              });
+              setRegisterTarget(null);
+            },
           )
         }
         onCancel={() => setRegisterTarget(null)}
