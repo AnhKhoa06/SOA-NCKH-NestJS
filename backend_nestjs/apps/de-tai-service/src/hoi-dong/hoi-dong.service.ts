@@ -36,6 +36,6 @@ export class HoiDongService {
   }
 
   async findAll(): Promise<HoiDong[]> {
-    return this.repo.find({ relations: ['thanhViens'] });
+    return this.repo.find({ relations: { thanhViens: true } });
   }
 }
