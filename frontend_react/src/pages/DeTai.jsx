@@ -83,6 +83,7 @@ export default function DeTai() {
   const [giangVien, setGiangVien] = useState([]);
   const [gvSearch, setGvSearch] = useState("");
   const [myGvName, setMyGvName] = useState("");
+  const [mySvNganh, setMySvNganh] = useState("");
   const [approvedTopicIds, setApprovedTopicIds] = useState(() => new Set());
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -157,6 +158,11 @@ export default function DeTai() {
       );
     } else if (role === "SV") {
       reqs.push(api.get("/dang-ky?size=100").catch(() => []));
+      if (myMaGV) {
+        reqs.push(
+          api.get(`/sinh-vien/${encodeURIComponent(myMaGV)}`).catch(() => null),
+        );
+      }
     }
 
     Promise.all(reqs).then(([nganhRes, dotOrExtra, extraRes]) => {
@@ -177,6 +183,13 @@ export default function DeTai() {
               .map((dk) => Number(dk.maDeTai)),
           ),
         );
+        const svNganh = String(extraRes?.maNganh || extraRes?.MaNganh || "")
+          .trim()
+          .toUpperCase();
+        if (svNganh) {
+          setMySvNganh(svNganh);
+          setFilterNganh((prev) => prev || svNganh);
+        }
       }
     });
   }, [canManage, isQTV, myMaGV, role]);
@@ -780,7 +793,18 @@ export default function DeTai() {
 
                           {role === "SV" &&
                             item.trangThai === "DANG_MO" &&
-                            conLai > 0 && (
+                            conLai > 0 &&
+                            (mySvNganh &&
+                            item.maNganh &&
+                            String(item.maNganh).trim().toUpperCase() !==
+                              mySvNganh ? (
+                              <span
+                                className="badge info"
+                                title="Đề tài thuộc ngành khác (BR-02)"
+                              >
+                                Khác ngành
+                              </span>
+                            ) : (
                               <button
                                 className="btn-edit"
                                 onClick={() => setRegisterTarget(item)}
@@ -788,7 +812,7 @@ export default function DeTai() {
                                 <ClipboardCheck size={15} />
                                 Đăng ký
                               </button>
-                            )}
+                            ))}
 
                           {canModifyRow(item) && (
                             <>
