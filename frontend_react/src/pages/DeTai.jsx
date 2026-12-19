@@ -103,6 +103,7 @@ export default function DeTai() {
   const [hoSoLoading, setHoSoLoading] = useState(false);
   const [hoSoLoai, setHoSoLoai] = useState("THUYET_MINH");
   const [hoSoFile, setHoSoFile] = useState(null);
+  const [hoSoInputKey, setHoSoInputKey] = useState(0);
   const [uploading, setUploading] = useState(false);
 
   const [previewTarget, setPreviewTarget] = useState(null);
@@ -541,6 +542,7 @@ export default function DeTai() {
       }
       toast.success(`Đã nộp phiên bản ${data.phienBan} thành công`);
       setHoSoFile(null);
+      setHoSoInputKey((k) => k + 1);
       const updated = await api
         .get(`/de-tai/${detailTarget.maDeTai}/ho-so`)
         .catch(() => []);
@@ -1331,6 +1333,7 @@ export default function DeTai() {
                   <div className="form-group">
                     <label>Chọn tệp (.pdf, .docx)</label>
                     <input
+                      key={hoSoInputKey}
                       type="file"
                       accept=".pdf,.docx"
                       onChange={(e) => setHoSoFile(e.target.files?.[0] || null)}
