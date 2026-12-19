@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Sparkles, Trash2, UserPlus, AlertTriangle } from "lucide-react";
+import { Pencil, Plus, Sparkles, Trash2, UserPlus, AlertTriangle } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
 import "./HoiDong.css";
 
 const toList = (res) => (Array.isArray(res) ? res : res?.data || []);
@@ -37,12 +38,15 @@ export default function HoiDong() {
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [tenHoiDong, setTenHoiDong] = useState("");
   const [selectedTopicId, setSelectedTopicId] = useState("");
   const [members, setMembers] = useState([]);
   const [manualGv, setManualGv] = useState("");
   const [manualRole, setManualRole] = useState("CHU_TICH");
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // D4 / D8: Gợi ý thành viên hội đồng bằng AI
   const [aiLoading, setAiLoading] = useState(false);
@@ -88,6 +92,7 @@ export default function HoiDong() {
   );
 
   const openCreateModal = () => {
+    setEditingId(null);
     setTenHoiDong("");
     setSelectedTopicId("");
     setMembers([]);
@@ -96,6 +101,39 @@ export default function HoiDong() {
     setAiData(null);
     setAiError("");
     setModalOpen(true);
+  };
+
+  const openEditModal = (hd) => {
+    const id = hd.maHoiDong ?? hd.id;
+    const currentMembers = (hd.thanhViens || []).map((tv) => ({
+      maGV: String(tv.maGV || "").trim().toUpperCase(),
+      vaiTro: String(tv.vaiTro || "UY_VIEN").trim().toUpperCase(),
+    }));
+    setEditingId(id);
+    setTenHoiDong(hd.tenHoiDong || "");
+    setSelectedTopicId(hd.maDeTai ? String(hd.maDeTai) : "");
+    setMembers(currentMembers);
+    setManualGv("");
+    setManualRole(pickNextRole(currentMembers));
+    setAiData(null);
+    setAiError("");
+    setModalOpen(true);
+  };
+
+  const handleDeleteCouncil = async () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.maHoiDong ?? deleteTarget.id;
+    try {
+      setDeleting(true);
+      await api.delete(`/hoi-dong/${id}`);
+      toast.success("Đã xóa hội đồng thành công");
+      setDeleteTarget(null);
+      fetchData();
+    } catch (e) {
+      toast.error(e.message || "Không thể xóa hội đồng");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleSelectTopic = (val) => {
@@ -176,16 +214,22 @@ export default function HoiDong() {
 
     try {
       setSaving(true);
-      await api.post("/hoi-dong", {
+      const payload = {
         tenHoiDong: tenHoiDong.trim(),
         maDeTai: Number(selectedTopicId),
         thanhViens: members,
-      });
-      toast.success("Lập hội đồng nghiệm thu thành công");
+      };
+      if (editingId) {
+        await api.patch(`/hoi-dong/${editingId}`, payload);
+        toast.success("Cập nhật hội đồng thành công");
+      } else {
+        await api.post("/hoi-dong", payload);
+        toast.success("Lập hội đồng nghiệm thu thành công");
+      }
       setModalOpen(false);
       fetchData();
     } catch (e) {
-      toast.error(e.message || "Không thể lập hội đồng");
+      toast.error(e.message || "Không thể lưu hội đồng");
     } finally {
       setSaving(false);
     }
@@ -220,6 +264,7 @@ export default function HoiDong() {
                   <th>Tên hội đồng</th>
                   <th>Đề tài</th>
                   <th>Thành viên hội đồng</th>
+                  {isQTV && <th>Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
@@ -249,6 +294,30 @@ export default function HoiDong() {
                           })}
                         </div>
                       </td>
+                      {isQTV && (
+                        <td>
+                          <div className="table-actions">
+                            <button
+                              type="button"
+                              className="btn-edit"
+                              title="Sửa hội đồng"
+                              onClick={() => openEditModal(hd)}
+                            >
+                              <Pencil size={15} />
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-delete"
+                              title="Xóa hội đồng"
+                              onClick={() => setDeleteTarget(hd)}
+                            >
+                              <Trash2 size={15} />
+                              Xóa
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -262,7 +331,7 @@ export default function HoiDong() {
       <div className="hd-modal-scope">
         <Modal
           open={modalOpen}
-          title="Lập hội đồng nghiệm thu"
+          title={editingId ? `Cập nhật hội đồng #${editingId}` : "Lập hội đồng nghiệm thu"}
           onClose={() => setModalOpen(false)}
           footer={
             <>
@@ -469,6 +538,14 @@ export default function HoiDong() {
           </div>
         </Modal>
       </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        message={`Bạn có chắc muốn xóa hội đồng "${deleteTarget?.tenHoiDong}" (#${deleteTarget?.maHoiDong ?? deleteTarget?.id})?`}
+        loading={deleting}
+        onConfirm={handleDeleteCouncil}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
