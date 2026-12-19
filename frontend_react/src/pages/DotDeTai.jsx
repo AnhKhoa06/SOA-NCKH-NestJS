@@ -270,30 +270,33 @@ export default function DotDeTai() {
                       <span className={`badge ${tt.cls}`}>{tt.label}</span>
                     </td>
                     {isQTV && (
-                      <td>
+                      <td style={{ whiteSpace: "nowrap" }}>
                         <div className="table-actions">
                           <button
-                            className="btn-edit"
+                            className="btn-edit dt-icon-btn"
+                            title="Sửa đợt"
+                            aria-label="Sửa đợt"
                             onClick={() => openEdit(item)}
                           >
                             <Pencil size={15} />
-                            Sửa
                           </button>
                           {item.trangThai !== "DA_DONG" && (
                             <button
-                              className="btn-secondary"
+                              className="btn-secondary dt-icon-btn"
+                              title="Đóng đợt"
+                              aria-label="Đóng đợt"
                               onClick={() => setCloseTarget(item)}
                             >
                               <Lock size={15} />
-                              Đóng đợt
                             </button>
                           )}
                           <button
-                            className="btn-delete"
+                            className="btn-delete dt-icon-btn"
+                            title="Xóa đợt"
+                            aria-label="Xóa đợt"
                             onClick={() => setDeleteTarget(item)}
                           >
                             <Trash2 size={15} />
-                            Xóa
                           </button>
                         </div>
                       </td>
