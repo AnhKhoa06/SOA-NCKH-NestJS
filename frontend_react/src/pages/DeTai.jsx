@@ -668,7 +668,7 @@ export default function DeTai() {
                   <th>Ngành / Đợt</th>
                   <th>Giảng viên</th>
                   <th>GPA / Chỉ tiêu</th>
-                  <th>Trùng AI</th>
+                  {canManage && <th>Trùng AI</th>}
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
                 </tr>
@@ -729,9 +729,9 @@ export default function DeTai() {
                           </small>
                         </div>
                       </td>
-                      <td className="dt-nowrap">
-                        {canManage ? (
-                          item.mucTrung === "CHUA_KIEM_TRA" || !item.mucTrung ? (
+                      {canManage && (
+                        <td className="dt-nowrap">
+                          {item.mucTrung === "CHUA_KIEM_TRA" || !item.mucTrung ? (
                             <button
                               type="button"
                               className="btn-secondary dt-ai-trigger-btn"
@@ -755,11 +755,9 @@ export default function DeTai() {
                                   : ""}
                               </span>
                             </button>
-                          )
-                        ) : (
-                          <span className={`badge ${mt.cls}`}>{mt.label}</span>
-                        )}
-                      </td>
+                          )}
+                        </td>
+                      )}
                       <td className="dt-nowrap">
                         <span className={`badge ${tt.cls}`}>{tt.label}</span>
                         {item.trangThai === "BI_TU_CHOI" && item.lyDoTuChoi && (
@@ -1255,13 +1253,15 @@ export default function DeTai() {
               <div>
                 <strong>Từ khóa:</strong> {detailTarget.tuKhoa || "—"}
               </div>
-              <div>
-                <strong>Mức trùng AI:</strong>{" "}
-                {MUC_TRUNG_MAP[detailTarget.mucTrung]?.label ||
-                  detailTarget.mucTrung}
-                {detailTarget.diemTuongDongMax != null &&
-                  ` (${detailTarget.diemTuongDongMax})`}
-              </div>
+              {canManage && (
+                <div>
+                  <strong>Mức trùng AI:</strong>{" "}
+                  {MUC_TRUNG_MAP[detailTarget.mucTrung]?.label ||
+                    detailTarget.mucTrung}
+                  {detailTarget.diemTuongDongMax != null &&
+                    ` (${Math.round(Number(detailTarget.diemTuongDongMax) * 100)}%)`}
+                </div>
+              )}
             </div>
 
             {canUploadHoSo && (
