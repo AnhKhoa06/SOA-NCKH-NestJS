@@ -6,7 +6,7 @@ Hệ thống (tên gọi **SOA-NCKH**) quản lý toàn bộ quy trình nghiên 
 
 Tài liệu đặc tả yêu cầu phần mềm đầy đủ (SRS, chuẩn ISO/IEC/IEEE 29148): yêu cầu chức năng FR-01 → FR-33, phi chức năng NFR-01 → NFR-16, mô hình UML, phân tích kiến trúc SOA, mô hình dữ liệu, kiểm thử và ma trận truy vết — nằm trong tài liệu SRS của nhóm (`SRS_SOA-NCKH.docx`). Mã yêu cầu trong README này lấy theo tài liệu đó.
 
-## Trạng thái hiện tại (cập nhật 08/12/2026)
+## Trạng thái hiện tại (cập nhật 19/12/2026)
 
 Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng dưới đây cho biết phần nào đã chạy được, tránh nhầm đặc tả với tiến độ thực tế.
 
@@ -23,7 +23,7 @@ Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng 
 | Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)                                                          |
 | Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Đã có API lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); giao diện đang chờ hoàn thiện                                                        |
 | Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Xong (đã gộp PR #18 ngày 01/12/2026; phần phát/nhận sự kiện chờ `libs/events`)                                                                   |
-| **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Chưa làm                                                                                                                                         |
+| **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Xong (D1–D8): benchmark embedding 60 đề tài (`paraphrase-multilingual-MiniLM-L12-v2`, ngưỡng `0.80/0.60`), kho vector Chroma 2 collection, RAG kiểm tra trùng (`POST /ai/kiem-tra-trung`, `GET /ai/ket-qua-trung/:maDeTai`, CSDL `qldatn_ai`, RabbitMQ EV-12/EV-13, LLM/Mẫu), gợi ý hội đồng (`GET /ai/goi-y-hoi-dong` lọc BR-20), nạp kho (`POST /ai/nap-kho`), chịu lỗi nối Topic, 21/21 `pytest`, Postman collection và giao diện React (`DeTai.jsx`, `HoiDong.jsx`) |
 | Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Xong `@app/events` (Outbox, Idempotent Consumer, DLQ) + RabbitMQ trong `docker-compose.yml`; Auth & Registration đã phát sự kiện; chưa có sổ đăng ký dịch vụ |
 | Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Xong `ResilientHttpClient` (timeout, retry GET, circuit breaker) và RabbitMQ Docker; còn `/health`, Swagger và Docker Compose toàn hệ thống      |
 
@@ -66,7 +66,7 @@ Nguyên tắc đang áp dụng (chi tiết ở Chương 7 của SRS):
 | `apps/auth-service`         | Auth Service         | 3004 | `qldatn_auth`                      | Nhóm               |
 | `apps/notification-service` | Notification Service | 3005 | `qldatn_thongbao`                  | Lịch               |
 | `apps/report-service`       | Report Service       | 3006 | `qldatn_baocao`                    | Huy                |
-| _(chưa tạo)_                | AI Service           | 3007 | `qldatn_ai` (dự kiến) + kho vector | Khoa (nhóm trưởng) |
+| `apps/ai-service`           | AI Service           | 3007 | `qldatn_ai` + kho vector Chroma    | Khoa (nhóm trưởng) |
 
 Lưu ý tên database vẫn giữ tiền tố `qldatn_` (viết tắt cũ của "quản lý đồ án tốt nghiệp") dù đề tài đã đổi tên — việc đổi tiền tố database là tùy chọn, không bắt buộc, nhóm có thể giữ nguyên để đỡ phải sửa lại mọi cấu hình `.env`, `database.sql` đã có.
 
@@ -168,8 +168,8 @@ npx nest start api-gateway
 
 ## Giới hạn đã biết
 
-- Hội đồng nghiệm thu mới xong phần lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); chưa xong chốt hội đồng, chấm điểm, kết luận (B4–B8).
-- Chưa có AI Service (`apps/ai-service`, cổng 3007); chưa có sổ đăng ký dịch vụ, `/health` tổng hợp, Swagger/OpenAPI và Docker Compose toàn hệ thống.
+- Hội đồng nghiệm thu đã có API lập hội đồng, kiểm tra xung đột lợi ích (B1–B3) và giao diện lập hội đồng kèm nút gợi ý AI (`HoiDong.jsx`); chưa xong chốt hội đồng, chấm điểm, kết luận (B4–B7).
+- Đã hoàn thiện AI Service (`apps/ai-service`, cổng 3007, D1–D8); còn sổ đăng ký dịch vụ, `/health` tổng hợp, Swagger tổng hợp ở Gateway và Docker Compose toàn hệ thống (Giai đoạn 5).
 - Xem đầy đủ các vấn đề còn mở (OI-01 → OI-09) ở mục 10.2 của tài liệu SRS.
 
 ## Lộ trình (theo thứ tự đề xuất trong SRS, mục 10.3)

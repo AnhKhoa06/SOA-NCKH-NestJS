@@ -1,0 +1,997 @@
+{
+  "description": "Bộ 60 đề tài NCKH mẫu (tiếng Việt) thuộc các ngành CNTT và 45 cặp đánh giá có nhãn (TRUNG, GAN_GIONG, KHAC_HAN) phục vụ thực nghiệm chọn mô hình embedding và hiệu chỉnh ngưỡng DUP_HIGH, DUP_MEDIUM (D1 / OI-07).",
+  "topics": [
+    {
+      "maDeTai": 1,
+      "tenDeTai": "Xây dựng hệ thống quản lý đề tài nghiên cứu khoa học theo kiến trúc hướng dịch vụ",
+      "moTa": "Thiết kế và triển khai hệ thống quản lý vòng đời đề tài NCKH gồm học vụ, đề xuất, đăng ký, nghiệm thu sử dụng NestJS, MySQL, RabbitMQ và React.",
+      "tuKhoa": "SOA, microservices, NestJS, RabbitMQ, quản lý đề tài NCKH",
+      "maNganh": "KTPM",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 2,
+      "tenDeTai": "Ứng dụng học sâu nhận diện khuôn mặt hỗ trợ điểm danh sinh viên tự động",
+      "moTa": "Xây dựng mô hình nhận diện khuôn mặt thời gian thực dùng MTCNN và ArcFace tích hợp camera lớp học để điểm danh sinh viên.",
+      "tuKhoa": "deep learning, nhận diện khuôn mặt, ArcFace, điểm danh tự động, thị giác máy tính",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 3,
+      "tenDeTai": "Xây dựng chatbot tư vấn tuyển sinh đại học sử dụng kỹ thuật RAG và LLM",
+      "moTa": "Phát triển trợ lý ảo trả lời câu hỏi tuyển sinh dựa trên tài liệu quy chế của trường kết hợp kho vector và mô hình ngôn ngữ lớn.",
+      "tuKhoa": "chatbot, RAG, LLM, tư vấn tuyển sinh, vector database",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 4,
+      "tenDeTai": "Phát hiện tấn công xâm nhập mạng sử dụng thuật toán học máy trên bộ dữ liệu CIC-IDS",
+      "moTa": "Nghiên cứu và so sánh các mô hình Random Forest, XGBoost và mạng nơ-ron trong phát hiện bất thường lưu lượng mạng.",
+      "tuKhoa": "IDS, an toàn thông tin, phát hiện xâm nhập, XGBoost, CIC-IDS",
+      "maNganh": "ATTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 5,
+      "tenDeTai": "Hệ thống giám sát môi trường nông nghiệp thông minh dựa trên IoT và MQTT",
+      "moTa": "Thu thập dữ liệu nhiệt độ, độ ẩm đất, ánh sáng từ cảm biến ESP32 truyền qua MQTT về máy chủ để điều khiển tưới tiêu tự động.",
+      "tuKhoa": "IoT, ESP32, MQTT, nông nghiệp thông minh, cảm biến",
+      "maNganh": "MMT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV004"
+    },
+    {
+      "maDeTai": 6,
+      "tenDeTai": "Xây dựng hệ thống gợi ý khóa học trực tuyến cá nhân hóa dựa trên lọc cộng tác",
+      "moTa": "Áp dụng thuật toán Collaborative Filtering và Matrix Factorization để đề xuất khóa học phù hợp với lịch sử học tập của sinh viên.",
+      "tuKhoa": "hệ gợi ý, collaborative filtering, matrix factorization, e-learning",
+      "maNganh": "HTTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 7,
+      "tenDeTai": "Ứng dụng công nghệ Blockchain trong truy xuất nguồn gốc nông sản sạch",
+      "moTa": "Sử dụng hợp đồng thông minh trên Hyperledger Fabric để ghi nhận chuỗi cung ứng từ trang trại đến người tiêu dùng qua mã QR.",
+      "tuKhoa": "blockchain, Hyperledger Fabric, smart contract, truy xuất nguồn gốc, nông sản",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 8,
+      "tenDeTai": "Phân tích cảm xúc bình luận tiếng Việt trên sàn thương mại điện tử bằng PhoBERT",
+      "moTa": "Huấn luyện mô hình PhoBERT phân loại đánh giá sản phẩm thành tích cực, tiêu cực và trung tính hỗ trợ nhà bán hàng.",
+      "tuKhoa": "NLP, phân tích cảm xúc, PhoBERT, tiếng Việt, thương mại điện tử",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 9,
+      "tenDeTai": "Xây dựng ứng dụng di động quản lý chi tiêu cá nhân đa nền tảng với Flutter",
+      "moTa": "Phát triển ứng dụng theo dõi thu chi, lập ngân sách tháng, cảnh báo vượt hạn mức và biểu đồ trực quan trên Android và iOS.",
+      "tuKhoa": "Flutter, ứng dụng di động, quản lý chi tiêu, tài chính cá nhân, Firebase",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 10,
+      "tenDeTai": "Nhận diện biển số xe máy và ô tô Việt Nam trong điều kiện thiếu sáng bằng YOLOv8",
+      "moTa": "Kết hợp YOLOv8 phát hiện vùng biển số và PaddleOCR đọc ký tự phục vụ quản lý bãi đỗ xe thông minh.",
+      "tuKhoa": "YOLOv8, OCR, nhận diện biển số xe, bãi đỗ xe thông minh, computer vision",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 11,
+      "tenDeTai": "Xây dựng hệ thống quản lý thư viện số và mượn trả sách trường đại học",
+      "moTa": "Quản lý danh mục đầu sách, thẻ độc giả, quy trình mượn trả, gia hạn trực tuyến và thống kê sách quá hạn.",
+      "tuKhoa": "quản lý thư viện, mượn trả sách, web app, MySQL, React",
+      "maNganh": "HTTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 12,
+      "tenDeTai": "Phát hiện email lừa đảo (phishing) bằng kỹ thuật xử lý ngôn ngữ tự nhiên",
+      "moTa": "Trích xuất đặc trưng tiêu đề, liên kết URL và nội dung email để phân loại thư lừa đảo bảo vệ người dùng doanh nghiệp.",
+      "tuKhoa": "phishing, bảo mật email, NLP, machine learning, an toàn thông tin",
+      "maNganh": "ATTT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 13,
+      "tenDeTai": "Xây dựng hệ thống đặt lịch khám bệnh trực tuyến và hồ sơ sức khỏe điện tử",
+      "moTa": "Cho phép bệnh nhân chọn bác sĩ, đặt khung giờ khám, nhận nhắc lịch tự động và lưu trữ đơn thuốc điện tử.",
+      "tuKhoa": "y tế số, đặt lịch khám, hồ sơ bệnh án điện tử, Spring Boot, React",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 14,
+      "tenDeTai": "Dự báo nhu cầu tiêu thụ điện năng theo giờ sử dụng mạng nơ-ron hồi quy LSTM",
+      "moTa": "Phân tích chuỗi thời gian phụ tải điện kết hợp dữ liệu thời tiết để dự báo công suất tiêu thụ ngắn hạn.",
+      "tuKhoa": "LSTM, chuỗi thời gian, dự báo phụ tải điện, deep learning",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 15,
+      "tenDeTai": "Phát triển nền tảng thi trắc nghiệm trực tuyến có ngân hàng câu hỏi và chấm điểm tự động",
+      "moTa": "Hỗ trợ tạo đề thi ngẫu nhiên theo ma trận độ khó, hẹn giờ làm bài, chống chuyển tab và xuất bảng điểm Excel.",
+      "tuKhoa": "thi trắc nghiệm, ngân hàng câu hỏi, giáo dục trực tuyến, chấm điểm tự động",
+      "maNganh": "KTPM",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 16,
+      "tenDeTai": "Phân loại bệnh trên lá cây lúa qua hình ảnh sử dụng mạng tích chập EfficientNet",
+      "moTa": "Huấn luyện mô hình CNN nhận diện các bệnh đạo ôn, khô vằn, bạc lá lúa và tích hợp lên ứng dụng di động cho nông dân.",
+      "tuKhoa": "EfficientNet, CNN, bệnh lá lúa, nông nghiệp, phân loại ảnh",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 17,
+      "tenDeTai": "Xây dựng kho dữ liệu (Data Warehouse) và bảng điều khiển BI phân tích doanh thu bán lẻ",
+      "moTa": "Thiết kế lược đồ hình sao, quy trình ETL tự động và báo cáo trực quan trên Power BI phục vụ phân tích kinh doanh.",
+      "tuKhoa": "Data Warehouse, ETL, Business Intelligence, Power BI, bán lẻ",
+      "maNganh": "HTTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 18,
+      "tenDeTai": "Nghiên cứu và triển khai hệ thống kiểm thử tự động End-to-End cho ứng dụng web với Playwright",
+      "moTa": "Xây dựng bộ kịch bản kiểm thử giao diện, API và tích hợp vào pipeline CI/CD trên GitHub Actions.",
+      "tuKhoa": "Playwright, kiểm thử tự động, E2E testing, CI/CD, GitHub Actions",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 19,
+      "tenDeTai": "Phát hiện mã độc Android thông qua phân tích quyền truy cập và lời gọi API",
+      "moTa": "Trích xuất đặc trưng tĩnh từ tệp APK (AndroidManifest, permission, API calls) và huấn luyện bộ phân loại phát hiện ứng dụng độc hại.",
+      "tuKhoa": "mã độc Android, APK, phân tích tĩnh, an toàn thông tin, học máy",
+      "maNganh": "ATTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 20,
+      "tenDeTai": "Tối ưu hóa cân bằng tải và tự động mở rộng cho cụm dịch vụ trên Kubernetes",
+      "moTa": "Đánh giá thuật toán Horizontal Pod Autoscaler kết hợp Prometheus và Grafana dưới tải truy cập biến động lớn.",
+      "tuKhoa": "Kubernetes, cân bằng tải, autoscaling, Prometheus, DevOps",
+      "maNganh": "MMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV004"
+    },
+    {
+      "maDeTai": 21,
+      "tenDeTai": "Tóm tắt văn bản tin tức tiếng Việt tự động bằng mô hình ViT5",
+      "moTa": "Tinh chỉnh mô hình sinh ngôn ngữ ViT5 trên tập dữ liệu báo chí tiếng Việt để tạo bản tóm tắt ngắn gọn giữ nguyên ý chính.",
+      "tuKhoa": "tóm tắt văn bản, ViT5, NLP, tiếng Việt, transformer",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 22,
+      "tenDeTai": "Hệ thống quản lý kho hàng và dự báo tồn kho cho doanh nghiệp vừa và nhỏ",
+      "moTa": "Quản lý nhập xuất tồn bằng mã vạch, cảnh báo hàng sắp hết và dự báo lượng hàng cần nhập theo mùa vụ.",
+      "tuKhoa": "quản lý kho, tồn kho, mã vạch, ERP, dự báo nhu cầu",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 23,
+      "tenDeTai": "Xây dựng ứng dụng học từ vựng tiếng Anh theo phương pháp lặp lại ngắt quãng (Spaced Repetition)",
+      "moTa": "Áp dụng thuật toán SM-2 nhắc ôn từ vựng, tích hợp phát âm chuẩn và trò chơi trắc nghiệm tăng ghi nhớ.",
+      "tuKhoa": "học tiếng Anh, spaced repetition, SM-2, flashcard, edtech",
+      "maNganh": "KTPM",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 24,
+      "tenDeTai": "Phát hiện gian lận thẻ tín dụng trên tập dữ liệu mất cân bằng bằng kỹ thuật SMOTE và LightGBM",
+      "moTa": "Xử lý dữ liệu giao dịch tài chính mất cân bằng mạnh và đánh giá độ chính xác phát hiện giao dịch bất thường theo F1 và PR-AUC.",
+      "tuKhoa": "gian lận thẻ tín dụng, SMOTE, LightGBM, dữ liệu mất cân bằng, tài chính",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 25,
+      "tenDeTai": "Thiết kế hệ thống nhà thông minh điều khiển bằng giọng nói tiếng Việt qua ESP8266",
+      "moTa": "Nhận dạng lệnh giọng nói tiếng Việt để bật tắt đèn, quạt, điều hòa và theo dõi trạng thái thiết bị qua ứng dụng di động.",
+      "tuKhoa": "smart home, nhà thông minh, ESP8266, điều khiển giọng nói, IoT",
+      "maNganh": "MMT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV004"
+    },
+    {
+      "maDeTai": 26,
+      "tenDeTai": "Xây dựng hệ thống đánh giá và phòng chống lỗ hổng bảo mật web theo chuẩn OWASP Top 10",
+      "moTa": "Phát triển công cụ quét tự động phát hiện SQL Injection, XSS, CSRF và đề xuất hướng khắc phục cho ứng dụng web.",
+      "tuKhoa": "OWASP Top 10, SQL Injection, XSS, quét lỗ hổng, bảo mật web",
+      "maNganh": "ATTT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 27,
+      "tenDeTai": "Ứng dụng bản đồ số GIS hỗ trợ tìm kiếm nhà trọ và đánh giá khu vực cho sinh viên",
+      "moTa": "Tích hợp OpenStreetMap/Leaflet hiển thị phòng trọ theo bán kính gần trường, lọc giá thuê và xem đánh giá thực tế.",
+      "tuKhoa": "GIS, bản đồ số, tìm nhà trọ, Leaflet, sinh viên",
+      "maNganh": "HTTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 28,
+      "tenDeTai": "Phát triển hệ thống quản lý ký túc xá sinh viên và thanh toán điện nước trực tuyến",
+      "moTa": "Quản lý phân phòng, hợp đồng nội trú, ghi chỉ số điện nước hàng tháng và tích hợp cổng thanh toán QR.",
+      "tuKhoa": "ký túc xá, quản lý nội trú, thanh toán trực tuyến, sinh viên",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 29,
+      "tenDeTai": "Nhận dạng cử chỉ tay ngôn ngữ ký hiệu tiếng Việt thời gian thực sử dụng MediaPipe",
+      "moTa": "Trích xuất tọa độ khớp bàn tay bằng MediaPipe và phân loại cử chỉ sang văn bản tiếng Việt hỗ trợ người khiếm thính.",
+      "tuKhoa": "ngôn ngữ ký hiệu, MediaPipe, nhận dạng cử chỉ tay, thị giác máy tính",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 30,
+      "tenDeTai": "Xây dựng hệ thống quản lý bán hàng và đặt món tại bàn bằng mã QR cho nhà hàng",
+      "moTa": "Khách quét mã QR gọi món trực tiếp, đồng bộ đơn xuống bếp theo thời gian thực qua WebSocket và in hóa đơn tự động.",
+      "tuKhoa": "đặt món QR, nhà hàng, WebSocket, POS, quản lý bán hàng",
+      "maNganh": "KTPM",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 31,
+      "tenDeTai": "Phát hiện tin giả tiếng Việt trên mạng xã hội kết hợp đặc trưng văn bản và đồ thị lan truyền",
+      "moTa": "Sử dụng mạng nơ-ron đồ thị (GNN) kết hợp nhúng văn bản để phân biệt tin thật và tin giả trên mạng xã hội.",
+      "tuKhoa": "tin giả, fake news, GNN, NLP, mạng xã hội",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 32,
+      "tenDeTai": "Xây dựng hệ thống xác thực đa yếu tố (MFA) không mật khẩu theo chuẩn WebAuthn / FIDO2",
+      "moTa": "Triển khai đăng nhập bằng khóa bảo mật sinh trắc học Passkey thay thế mật khẩu truyền thống nhằm chống đánh cắp tài khoản.",
+      "tuKhoa": "WebAuthn, FIDO2, Passkey, MFA, xác thực không mật khẩu",
+      "maNganh": "ATTT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 33,
+      "tenDeTai": "Phát triển nền tảng quản lý dự án phần mềm theo mô hình Agile/Scrum cho nhóm sinh viên",
+      "moTa": "Hỗ trợ quản lý Backlog, Sprint, bảng Kanban kéo thả, biểu đồ Burndown và tích hợp webhook GitHub.",
+      "tuKhoa": "Agile, Scrum, Kanban, quản lý dự án phần mềm, GitHub webhook",
+      "maNganh": "KTPM",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 34,
+      "tenDeTai": "Phát hiện buồn ngủ của tài xế qua phân tích chớp mắt và ngáp bằng thị giác máy tính",
+      "moTa": "Theo dõi tỷ lệ mở mắt (EAR) và mở miệng (MAR) từ camera trên xe để phát cảnh báo âm thanh khi tài xế mất tập trung.",
+      "tuKhoa": "phát hiện buồn ngủ, tài xế, EAR, OpenCV, an toàn giao thông",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 35,
+      "tenDeTai": "Xây dựng hệ thống lưu trữ và chia sẻ tài liệu học tập có tìm kiếm toàn văn với Elasticsearch",
+      "moTa": "Trích xuất nội dung tệp PDF/DOCX, lập chỉ mục trên Elasticsearch hỗ trợ tìm kiếm tiếng Việt có dấu và không dấu.",
+      "tuKhoa": "Elasticsearch, tìm kiếm toàn văn, chia sẻ tài liệu, PDF, học tập",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 36,
+      "tenDeTai": "Nghiên cứu giao thức định tuyến tiết kiệm năng lượng cho mạng cảm biến không dây WSN",
+      "moTa": "Cải tiến thuật toán LEACH nhằm kéo dài thời gian sống của các nút cảm biến trong môi trường giám sát diện rộng.",
+      "tuKhoa": "WSN, LEACH, định tuyến, mạng cảm biến không dây, tiết kiệm năng lượng",
+      "maNganh": "MMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV004"
+    },
+    {
+      "maDeTai": 37,
+      "tenDeTai": "Ứng dụng học sâu hỗ trợ chẩn đoán viêm phổi từ ảnh X-quang ngực",
+      "moTa": "Huấn luyện mạng DenseNet121 kết hợp giải thích mô hình Grad-CAM giúp bác sĩ quan sát vùng tổn thương trên ảnh X-quang.",
+      "tuKhoa": "X-quang ngực, viêm phổi, DenseNet, Grad-CAM, y tế AI",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 38,
+      "tenDeTai": "Xây dựng hệ thống quản lý nhân sự, chấm công và tính lương cho doanh nghiệp nhỏ",
+      "moTa": "Quản lý hồ sơ nhân viên, ca làm việc, nghỉ phép, bảng công và tự động xuất phiếu lương hàng tháng.",
+      "tuKhoa": "quản lý nhân sự, HRM, chấm công, tính lương, doanh nghiệp",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 39,
+      "tenDeTai": "Phát triển ứng dụng mạng xã hội chia sẻ công thức nấu ăn và gợi ý thực đơn dinh dưỡng",
+      "moTa": "Cho phép người dùng đăng công thức, tính toán calo tự động và gợi ý món ăn từ nguyên liệu sẵn có trong tủ lạnh.",
+      "tuKhoa": "công thức nấu ăn, dinh dưỡng, gợi ý thực đơn, mạng xã hội, mobile app",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 40,
+      "tenDeTai": "Phát hiện và ngăn chặn tấn công DDoS tầng ứng dụng bằng tường lửa Nginx và học máy",
+      "moTa": "Phân tích nhật ký truy cập HTTP theo thời gian thực để nhận diện lưu lượng botnet và tự động chặn IP bất thường.",
+      "tuKhoa": "DDoS, Nginx, WAF, bảo mật mạng, phát hiện botnet",
+      "maNganh": "ATTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 41,
+      "tenDeTai": "Xây dựng hệ thống nhận dạng chữ viết tay tiếng Việt trên hóa đơn và biểu mẫu",
+      "moTa": "Áp dụng kiến trúc Transformer OCR (TrOCR) để số hóa văn bản viết tay tiếng Việt thành dữ liệu có cấu trúc.",
+      "tuKhoa": "OCR, chữ viết tay tiếng Việt, TrOCR, số hóa tài liệu",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 42,
+      "tenDeTai": "Hệ thống cảnh báo sớm nguy cơ sinh viên bỏ học dựa trên dữ liệu học vụ và điểm số",
+      "moTa": "Khai phá dữ liệu điểm trung bình, số tín chỉ nợ và tỷ lệ chuyên cần để dự đoán sinh viên cần cố vấn học tập hỗ trợ.",
+      "tuKhoa": "dự đoán bỏ học, khai phá dữ liệu giáo dục, EDM, học vụ, machine learning",
+      "maNganh": "HTTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 43,
+      "tenDeTai": "Xây dựng nền tảng bán vé sự kiện trực tuyến chống vé giả bằng mã QR động",
+      "moTa": "Phát hành vé điện tử ký số, sinh mã QR thay đổi theo thời gian và hỗ trợ check-in nhanh bằng ứng dụng di động.",
+      "tuKhoa": "bán vé sự kiện, mã QR động, chữ ký số, check-in, thương mại điện tử",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 44,
+      "tenDeTai": "Thiết kế hệ thống phát hiện cháy và cảnh báo rò rỉ khí gas thông minh qua ứng dụng di động",
+      "moTa": "Kết hợp cảm biến khói MQ-2, cảm biến nhiệt độ và camera AI xác nhận ngọn lửa gửi cảnh báo khẩn cấp qua Firebase.",
+      "tuKhoa": "cảnh báo cháy, khí gas, MQ-2, IoT, an toàn phòng cháy",
+      "maNganh": "MMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV004"
+    },
+    {
+      "maDeTai": 45,
+      "tenDeTai": "Xây dựng cổng thông tin việc làm và kết nối thực tập sinh CNTT có lọc CV tự động",
+      "moTa": "Trích xuất kỹ năng từ hồ sơ CV dạng PDF và tính độ phù hợp giữa ứng viên với mô tả công việc của doanh nghiệp.",
+      "tuKhoa": "tuyển dụng, lọc CV tự động, thực tập sinh, NLP, cổng việc làm",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 46,
+      "tenDeTai": "Nghiên cứu ẩn tin (Steganography) trong ảnh số sử dụng biến đổi sóng nhỏ DWT và mã hóa AES",
+      "moTa": "Kết hợp mã hóa đối xứng AES với kỹ thuật nhúng tin miền tần số DWT đảm bảo tính bí mật và bền vững trước nén ảnh.",
+      "tuKhoa": "steganography, ẩn tin, DWT, AES, bảo mật đa phương tiện",
+      "maNganh": "ATTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 47,
+      "tenDeTai": "Xây dựng ứng dụng theo dõi lộ trình xe buýt thời gian thực bằng GPS cho sinh viên",
+      "moTa": "Cập nhật vị trí xe buýt qua WebSocket, ước lượng thời gian xe đến trạm và gợi ý tuyến di chuyển tối ưu.",
+      "tuKhoa": "xe buýt, GPS, thời gian thực, giao thông công cộng, bản đồ",
+      "maNganh": "MMT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV004"
+    },
+    {
+      "maDeTai": 48,
+      "tenDeTai": "Phát triển hệ thống quản lý phòng thí nghiệm và lịch mượn thiết bị thực hành",
+      "moTa": "Quản lý tài sản thiết bị, đặt lịch phòng máy theo học phần, ghi nhận sự cố hỏng hóc và báo cáo kiểm kê cuối kỳ.",
+      "tuKhoa": "phòng thí nghiệm, mượn thiết bị, lịch phòng máy, quản lý tài sản",
+      "maNganh": "HTTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 49,
+      "tenDeTai": "Chuyển đổi giọng nói tiếng Việt thành văn bản phục vụ ghi biên bản cuộc họp tự động",
+      "moTa": "Tinh chỉnh mô hình Whisper cho tiếng Việt kết hợp phân tách người nói (speaker diarization) để xuất biên bản họp.",
+      "tuKhoa": "speech-to-text, Whisper, tiếng Việt, biên bản cuộc họp, ASR",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 50,
+      "tenDeTai": "Xây dựng hệ thống đặt sân thể thao trực tuyến và ghép đội thi đấu phong trào",
+      "moTa": "Cho phép chủ sân quản lý khung giờ trống, khách đặt sân thanh toán cọc trực tuyến và tìm đối thủ giao lưu theo khu vực.",
+      "tuKhoa": "đặt sân thể thao, ghép đội, thanh toán cọc, web app, đặt lịch",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 51,
+      "tenDeTai": "Phân tích và trực quan hóa dữ liệu chất lượng không khí (PM2.5) tại các đô thị lớn",
+      "moTa": "Thu thập dữ liệu quan trắc môi trường theo thời gian thực, phân tích xu hướng ô nhiễm và dự báo chỉ số AQI.",
+      "tuKhoa": "chất lượng không khí, PM2.5, AQI, trực quan hóa dữ liệu, môi trường",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 52,
+      "tenDeTai": "Xây dựng hệ thống lưu trữ bằng cấp và chứng chỉ học thuật chống làm giả trên Blockchain",
+      "moTa": "Lưu mã băm văn bằng trên Ethereum testnet giúp nhà tuyển dụng xác minh tính xác thực của bằng tốt nghiệp tức thì.",
+      "tuKhoa": "blockchain, Ethereum, xác minh văn bằng, chứng chỉ số, chống làm giả",
+      "maNganh": "ATTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 53,
+      "tenDeTai": "Phát triển hệ thống quản lý chuỗi tiệm giặt ủi có theo dõi trạng thái đơn hàng theo thời gian thực",
+      "moTa": "Quản lý nhận đồ, phân loại dịch vụ, cập nhật tiến độ giặt sấy và thông báo giao nhận tận nơi cho khách hàng.",
+      "tuKhoa": "giặt ủi, quản lý đơn hàng, theo dõi trạng thái, dịch vụ trực tuyến",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_MO",
+      "maGV": "GV007"
+    },
+    {
+      "maDeTai": 54,
+      "tenDeTai": "Đếm lưu lượng phương tiện giao thông và phát hiện vượt đèn đỏ từ camera giám sát",
+      "moTa": "Áp dụng YOLO kết hợp thuật toán theo vết ByteTrack để đếm xe theo làn đường và trích xuất ảnh vi phạm giao thông.",
+      "tuKhoa": "ByteTrack, YOLO, đếm phương tiện, vượt đèn đỏ, giao thông thông minh",
+      "maNganh": "KHMT",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV002"
+    },
+    {
+      "maDeTai": 55,
+      "tenDeTai": "Xây dựng hệ thống giám sát nhật ký tập trung (SIEM) quy mô nhỏ bằng ELK Stack và Wazuh",
+      "moTa": "Thu thập log máy chủ Linux/Windows, thiết lập luật cảnh báo đăng nhập bất thường và bảng điều khiển giám sát an ninh.",
+      "tuKhoa": "SIEM, ELK Stack, Wazuh, giám sát an ninh, phân tích log",
+      "maNganh": "ATTT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV003"
+    },
+    {
+      "maDeTai": 56,
+      "tenDeTai": "Phát triển nền tảng thương mại điện tử thời trang có tính năng tìm kiếm sản phẩm bằng hình ảnh",
+      "moTa": "Sử dụng mô hình CLIP sinh vector đặc trưng ảnh sản phẩm giúp người mua tải ảnh mẫu để tìm trang phục tương tự.",
+      "tuKhoa": "thương mại điện tử, tìm kiếm bằng hình ảnh, CLIP, thời trang, vector search",
+      "maNganh": "KTPM",
+      "trangThai": "DANG_THUC_HIEN",
+      "maGV": "GV001"
+    },
+    {
+      "maDeTai": 57,
+      "tenDeTai": "Hệ thống quản lý câu lạc bộ sinh viên, sự kiện và tính điểm rèn luyện tự động",
+      "moTa": "Quản lý thành viên CLB, điểm danh tham gia hoạt động bằng mã QR và tổng hợp minh chứng điểm rèn luyện cuối học kỳ.",
+      "tuKhoa": "câu lạc bộ sinh viên, điểm rèn luyện, điểm danh QR, quản lý sự kiện",
+      "maNganh": "HTTT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 58,
+      "tenDeTai": "Tối ưu hóa bài toán định tuyến giao hàng chặng cuối (VRP) bằng thuật toán di truyền",
+      "moTa": "Giải bài toán định tuyến nhiều xe giao hàng có ràng buộc tải trọng và khung giờ nhằm giảm chi phí vận chuyển.",
+      "tuKhoa": "VRP, thuật toán di truyền, định tuyến giao hàng, tối ưu hóa, logistics",
+      "maNganh": "KHMT",
+      "trangThai": "DA_NGHIEM_THU",
+      "maGV": "GV006"
+    },
+    {
+      "maDeTai": 59,
+      "tenDeTai": "Xây dựng hệ thống quản lý tiêm chủng vắc-xin và nhắc lịch tiêm cho phòng khám nhi",
+      "moTa": "Theo dõi phác đồ tiêm chủng theo độ tuổi, quản lý lô vắc-xin và gửi thông báo nhắc lịch tiêm qua SMS/Email.",
+      "tuKhoa": "tiêm chủng, vắc-xin, nhắc lịch, phòng khám nhi, y tế",
+      "maNganh": "HTTT",
+      "trangThai": "BI_TU_CHOI",
+      "maGV": "GV005"
+    },
+    {
+      "maDeTai": 60,
+      "tenDeTai": "Thiết kế hệ thống phân loại rác thải tái chế tự động dựa trên thị giác máy tính và Raspberry Pi",
+      "moTa": "Nhận diện chai nhựa, lon kim loại, giấy bằng MobileNetV2 chạy trên Raspberry Pi điều khiển động cơ servo phân loại rác.",
+      "tuKhoa": "phân loại rác, MobileNetV2, Raspberry Pi, thị giác máy tính, IoT",
+      "maNganh": "MMT",
+      "trangThai": "DANG_MO",
+      "maGV": "GV004"
+    }
+  ],
+  "evaluation_pairs": [
+    {
+      "id": "DUP-01",
+      "label": "TRUNG",
+      "targetMaDeTai": 1,
+      "query": {
+        "tenDeTai": "Thiết kế và phát triển nền tảng quản lý nghiên cứu khoa học sinh viên theo kiến trúc Microservices",
+        "moTa": "Xây dựng hệ thống web quản lý toàn bộ quy trình đề tài NCKH từ đề xuất, đăng ký, duyệt đến nghiệm thu bằng NestJS, React, MySQL và RabbitMQ.",
+        "tuKhoa": "microservices, SOA, NestJS, RabbitMQ, quản lý nghiên cứu khoa học"
+      }
+    },
+    {
+      "id": "DUP-02",
+      "label": "TRUNG",
+      "targetMaDeTai": 2,
+      "query": {
+        "tenDeTai": "Phát triển hệ thống điểm danh lớp học tự động bằng nhận dạng khuôn mặt sử dụng Deep Learning",
+        "moTa": "Áp dụng mạng học sâu nhận diện khuôn mặt sinh viên từ camera lớp học theo thời gian thực để ghi nhận chuyên cần tự động.",
+        "tuKhoa": "nhận dạng khuôn mặt, điểm danh sinh viên, học sâu, camera lớp học"
+      }
+    },
+    {
+      "id": "DUP-03",
+      "label": "TRUNG",
+      "targetMaDeTai": 3,
+      "query": {
+        "tenDeTai": "Phát triển trợ lý ảo hỏi đáp thông tin tuyển sinh đại học ứng dụng LLM và truy xuất tăng cường RAG",
+        "moTa": "Xây dựng chatbot tự động giải đáp thắc mắc tuyển sinh dựa trên cơ sở tri thức quy chế nhà trường với kho vector và mô hình ngôn ngữ lớn.",
+        "tuKhoa": "trợ lý ảo, RAG, mô hình ngôn ngữ lớn, hỏi đáp tuyển sinh"
+      }
+    },
+    {
+      "id": "DUP-04",
+      "label": "TRUNG",
+      "targetMaDeTai": 4,
+      "query": {
+        "tenDeTai": "Ứng dụng học máy phát hiện xâm nhập bất thường trong hệ thống mạng dựa trên tập dữ liệu CIC-IDS",
+        "moTa": "Xây dựng và đánh giá các bộ phân loại như XGBoost, Random Forest để nhận diện lưu lượng tấn công mạng.",
+        "tuKhoa": "phát hiện xâm nhập mạng, IDS, machine learning, CIC-IDS, XGBoost"
+      }
+    },
+    {
+      "id": "DUP-05",
+      "label": "TRUNG",
+      "targetMaDeTai": 5,
+      "query": {
+        "tenDeTai": "Thiết kế hệ thống IoT theo dõi thông số môi trường và tưới tiêu tự động trong nông nghiệp thông minh",
+        "moTa": "Sử dụng vi điều khiển ESP32 kết nối cảm biến độ ẩm đất, nhiệt độ gửi dữ liệu qua giao thức MQTT để điều khiển máy bơm tự động.",
+        "tuKhoa": "nông nghiệp thông minh, IoT, ESP32, MQTT, tưới tiêu tự động"
+      }
+    },
+    {
+      "id": "DUP-06",
+      "label": "TRUNG",
+      "targetMaDeTai": 7,
+      "query": {
+        "tenDeTai": "Hệ thống truy xuất nguồn gốc chuỗi cung ứng nông sản sạch dựa trên nền tảng Blockchain",
+        "moTa": "Triển khai smart contract trên Hyperledger Fabric lưu vết quá trình sản xuất và phân phối nông sản, kiểm tra bằng mã QR.",
+        "tuKhoa": "truy xuất nguồn gốc, blockchain, Hyperledger Fabric, nông sản sạch, QR"
+      }
+    },
+    {
+      "id": "DUP-07",
+      "label": "TRUNG",
+      "targetMaDeTai": 8,
+      "query": {
+        "tenDeTai": "Phân loại sắc thái cảm xúc đánh giá khách hàng tiếng Việt trên sàn TMĐT sử dụng PhoBERT",
+        "moTa": "Ứng dụng mô hình ngôn ngữ PhoBERT phân tích bình luận sản phẩm thành tích cực, trung tính và tiêu cực.",
+        "tuKhoa": "phân tích cảm xúc, PhoBERT, bình luận tiếng Việt, thương mại điện tử"
+      }
+    },
+    {
+      "id": "DUP-08",
+      "label": "TRUNG",
+      "targetMaDeTai": 10,
+      "query": {
+        "tenDeTai": "Hệ thống nhận dạng biển số xe ô tô và xe máy ban đêm ứng dụng YOLOv8 và OCR",
+        "moTa": "Phát hiện vùng biển số xe trong điều kiện ánh sáng yếu bằng YOLOv8 và đọc ký tự tự động cho bãi giữ xe thông minh.",
+        "tuKhoa": "nhận dạng biển số, YOLOv8, PaddleOCR, bãi giữ xe thông minh"
+      }
+    },
+    {
+      "id": "DUP-09",
+      "label": "TRUNG",
+      "targetMaDeTai": 12,
+      "query": {
+        "tenDeTai": "Ứng dụng xử lý ngôn ngữ tự nhiên nhận diện thư điện tử lừa đảo (Phishing Email)",
+        "moTa": "Phân tích nội dung văn bản, tiêu đề và đường dẫn URL trong email bằng học máy nhằm ngăn chặn tấn công lừa đảo.",
+        "tuKhoa": "email lừa đảo, phishing, NLP, học máy, an toàn thông tin"
+      }
+    },
+    {
+      "id": "DUP-10",
+      "label": "TRUNG",
+      "targetMaDeTai": 16,
+      "query": {
+        "tenDeTai": "Nhận diện sâu bệnh trên lá lúa từ hình ảnh chụp thực tế sử dụng mạng học sâu EfficientNet",
+        "moTa": "Xây dựng mô hình CNN phân biệt bệnh đạo ôn, bạc lá, khô vằn trên cây lúa và triển khai ứng dụng di động hỗ trợ nông dân.",
+        "tuKhoa": "bệnh lá lúa, EfficientNet, CNN, phân loại ảnh nông nghiệp"
+      }
+    },
+    {
+      "id": "DUP-11",
+      "label": "TRUNG",
+      "targetMaDeTai": 21,
+      "query": {
+        "tenDeTai": "Xây dựng hệ thống tóm tắt tự động bài báo tiếng Việt ứng dụng mô hình ngôn ngữ ViT5",
+        "moTa": "Huấn luyện và tinh chỉnh ViT5 để rút gọn nội dung tin tức báo chí tiếng Việt thành đoạn tóm tắt giữ trọn ý chính.",
+        "tuKhoa": "tóm tắt tin tức, ViT5, xử lý ngôn ngữ tự nhiên, tiếng Việt"
+      }
+    },
+    {
+      "id": "DUP-12",
+      "label": "TRUNG",
+      "targetMaDeTai": 24,
+      "query": {
+        "tenDeTai": "Nhận diện giao dịch thẻ tín dụng gian lận trên dữ liệu mất cân bằng sử dụng SMOTE và LightGBM",
+        "moTa": "Áp dụng kỹ thuật cân bằng mẫu SMOTE kết hợp thuật toán LightGBM phát hiện giao dịch bất thường trong thanh toán thẻ.",
+        "tuKhoa": "phát hiện gian lận, thẻ tín dụng, SMOTE, LightGBM, mất cân bằng dữ liệu"
+      }
+    },
+    {
+      "id": "DUP-13",
+      "label": "TRUNG",
+      "targetMaDeTai": 34,
+      "query": {
+        "tenDeTai": "Hệ thống cảnh báo tài xế ngủ gật thời gian thực dựa trên nhận diện trạng thái mắt và miệng",
+        "moTa": "Sử dụng thị giác máy tính tính chỉ số nhắm mắt EAR và ngáp để phát cảnh báo sớm khi lái xe buồn ngủ.",
+        "tuKhoa": "cảnh báo buồn ngủ, tài xế, thị giác máy tính, OpenCV, EAR"
+      }
+    },
+    {
+      "id": "DUP-14",
+      "label": "TRUNG",
+      "targetMaDeTai": 37,
+      "query": {
+        "tenDeTai": "Hỗ trợ phát hiện bệnh viêm phổi trên ảnh chụp X-quang lồng ngực bằng DenseNet và Grad-CAM",
+        "moTa": "Xây dựng mô hình học sâu chẩn đoán viêm phổi từ ảnh X-quang kèm bản đồ nhiệt giải thích vùng tổn thương cho bác sĩ.",
+        "tuKhoa": "chẩn đoán viêm phổi, X-quang ngực, DenseNet121, Grad-CAM, AI y tế"
+      }
+    },
+    {
+      "id": "DUP-15",
+      "label": "TRUNG",
+      "targetMaDeTai": 52,
+      "query": {
+        "tenDeTai": "Ứng dụng Blockchain xác thực và lưu trữ văn bằng chứng chỉ đại học chống giả mạo",
+        "moTa": "Ghi nhận mã băm bằng tốt nghiệp lên mạng Ethereum giúp cơ quan tuyển dụng tra cứu và kiểm chứng văn bằng nhanh chóng.",
+        "tuKhoa": "xác thực văn bằng, blockchain, Ethereum, chứng chỉ đại học"
+      }
+    },
+    {
+      "id": "SIM-01",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 2,
+      "query": {
+        "tenDeTai": "Phát hiện hành vi gian lận trong kỳ thi trực tuyến bằng thị giác máy tính và theo dõi ánh mắt",
+        "moTa": "Phân tích hướng nhìn, số lượng người trong khung hình và cử động đầu của thí sinh qua webcam để cảnh báo giám thị.",
+        "tuKhoa": "giám sát thi trực tuyến, theo dõi ánh mắt, thị giác máy tính, webcam"
+      }
+    },
+    {
+      "id": "SIM-02",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 3,
+      "query": {
+        "tenDeTai": "Xây dựng trợ lý ảo chăm sóc khách hàng và tra cứu đơn hàng cho cửa hàng bán lẻ",
+        "moTa": "Tích hợp chatbot trên Facebook Messenger và website giúp khách hỏi giá sản phẩm, kiểm tra trạng thái vận chuyển và đổi trả.",
+        "tuKhoa": "chatbot bán hàng, chăm sóc khách hàng, tra cứu đơn hàng, Messenger"
+      }
+    },
+    {
+      "id": "SIM-03",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 5,
+      "query": {
+        "tenDeTai": "Hệ thống giám sát chất lượng nước nuôi trồng thủy sản bằng cảm biến IoT",
+        "moTa": "Đo độ pH, nhiệt độ nước và hàm lượng oxy hòa tan trong ao nuôi tôm truyền dữ liệu về ứng dụng cảnh báo người nuôi.",
+        "tuKhoa": "IoT, thủy sản, độ pH, oxy hòa tan, giám sát ao nuôi"
+      }
+    },
+    {
+      "id": "SIM-04",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 8,
+      "query": {
+        "tenDeTai": "Phân loại chủ đề tin tức báo chí tiếng Việt tự động sử dụng học máy",
+        "moTa": "Thu thập bài báo từ các trang tin điện tử và phân nhóm vào các chuyên mục kinh tế, thể thao, giáo dục, công nghệ.",
+        "tuKhoa": "phân loại văn bản, tin tức tiếng Việt, NLP, học máy"
+      }
+    },
+    {
+      "id": "SIM-05",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 10,
+      "query": {
+        "tenDeTai": "Phát hiện người đi xe máy không đội mũ bảo hiểm từ camera giao thông bằng YOLO",
+        "moTa": "Sử dụng mạng phát hiện đối tượng nhận diện người điều khiển mô tô vi phạm quy định đội mũ bảo hiểm tại các nút giao.",
+        "tuKhoa": "YOLO, mũ bảo hiểm, camera giao thông, phát hiện vi phạm"
+      }
+    },
+    {
+      "id": "SIM-06",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 13,
+      "query": {
+        "tenDeTai": "Xây dựng hệ thống quản lý nhà thuốc bán lẻ và cảnh báo thuốc sắp hết hạn",
+        "moTa": "Quản lý danh mục dược phẩm, bán thuốc theo đơn, kiểm soát lô nhập và cảnh báo tồn kho cận date.",
+        "tuKhoa": "quản lý nhà thuốc, dược phẩm, hạn sử dụng, y tế, bán hàng"
+      }
+    },
+    {
+      "id": "SIM-07",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 14,
+      "query": {
+        "tenDeTai": "Dự báo xu hướng giá cổ phiếu ngắn hạn dựa trên chuỗi thời gian và tin tức tài chính",
+        "moTa": "Kết hợp dữ liệu lịch sử giao dịch chứng khoán và phân tích tiêu đề tin tức để dự đoán biến động giá phiên kế tiếp.",
+        "tuKhoa": "dự báo chứng khoán, chuỗi thời gian, tài chính, học sâu"
+      }
+    },
+    {
+      "id": "SIM-08",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 15,
+      "query": {
+        "tenDeTai": "Xây dựng hệ thống quản lý học tập trực tuyến (LMS) hỗ trợ nộp bài tập và diễn đàn thảo luận",
+        "moTa": "Cho phép giảng viên đăng bài giảng video, giao bài tập về nhà, chấm điểm và trao đổi trực tuyến với sinh viên.",
+        "tuKhoa": "LMS, học trực tuyến, nộp bài tập, quản lý lớp học"
+      }
+    },
+    {
+      "id": "SIM-09",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 17,
+      "query": {
+        "tenDeTai": "Phân khúc khách hàng thương mại điện tử bằng mô hình RFM và thuật toán phân cụm K-Means",
+        "moTa": "Phân tích hành vi mua sắm để nhóm khách hàng thân thiết, tiềm năng và có nguy cơ rời bỏ phục vụ chiến dịch marketing.",
+        "tuKhoa": "phân khúc khách hàng, RFM, K-Means, phân tích bán lẻ"
+      }
+    },
+    {
+      "id": "SIM-10",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 26,
+      "query": {
+        "tenDeTai": "Nghiên cứu bảo mật API RESTful và triển khai kiểm soát truy cập theo vai trò với OAuth2/JWT",
+        "moTa": "Phân tích các rủi ro bảo mật API phổ biến (BOLA, rate limit) và xây dựng cơ chế xác thực, phân quyền chuẩn OAuth2.",
+        "tuKhoa": "bảo mật API, OAuth2, JWT, phân quyền, an toàn ứng dụng web"
+      }
+    },
+    {
+      "id": "SIM-11",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 30,
+      "query": {
+        "tenDeTai": "Phát triển ứng dụng đặt đồ ăn trực tuyến và điều phối tài xế giao hàng trong khu vực nội thành",
+        "moTa": "Kết nối quán ăn, khách đặt món và người giao hàng kèm theo dõi lộ trình đơn hàng trên bản đồ.",
+        "tuKhoa": "đặt đồ ăn, giao hàng, ứng dụng di động, nhà hàng"
+      }
+    },
+    {
+      "id": "SIM-12",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 37,
+      "query": {
+        "tenDeTai": "Phân đoạn khối u não trên ảnh cộng hưởng từ MRI bằng kiến trúc U-Net",
+        "moTa": "Huấn luyện mô hình học sâu khoanh vùng chính xác biên giới khối u não trên lát cắt MRI hỗ trợ lập kế hoạch điều trị.",
+        "tuKhoa": "U-Net, ảnh MRI, khối u não, phân đoạn ảnh y khoa, deep learning"
+      }
+    },
+    {
+      "id": "SIM-13",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 45,
+      "query": {
+        "tenDeTai": "Xây dựng hệ thống đánh giá năng lực nhân viên và lập kế hoạch đào tạo nội bộ doanh nghiệp",
+        "moTa": "Theo dõi khung năng lực theo vị trí công việc, đánh giá KPI định kỳ và đề xuất khóa học nâng cao tay nghề.",
+        "tuKhoa": "đánh giá năng lực, KPI, đào tạo nội bộ, quản trị nhân sự"
+      }
+    },
+    {
+      "id": "SIM-14",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 56,
+      "query": {
+        "tenDeTai": "Ứng dụng thực tế tăng cường (AR) hỗ trợ thử đồ nội thất trong không gian phòng qua điện thoại",
+        "moTa": "Cho phép người mua đặt mô hình 3D bàn ghế, tủ kệ trực tiếp vào không gian nhà thật qua camera điện thoại trước khi đặt mua.",
+        "tuKhoa": "AR, thực tế tăng cường, nội thất 3D, thương mại điện tử"
+      }
+    },
+    {
+      "id": "SIM-15",
+      "label": "GAN_GIONG",
+      "targetMaDeTai": 60,
+      "query": {
+        "tenDeTai": "Hệ thống kiểm tra lỗi sản phẩm trên dây chuyền đóng gói công nghiệp bằng camera AI",
+        "moTa": "Phát hiện sản phẩm nứt vỡ, thiếu nhãn mác trên băng chuyền tốc độ cao và kích hoạt cơ cấu đẩy loại bỏ tự động.",
+        "tuKhoa": "kiểm tra lỗi sản phẩm, thị giác máy tính, dây chuyền công nghiệp, AI"
+      }
+    },
+    {
+      "id": "DIFF-01",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 11,
+      "query": {
+        "tenDeTai": "Tối ưu hóa giao thức định tuyến mạng cảm biến không dây công suất thấp trong rừng phòng hộ",
+        "moTa": "Cải thiện thuật toán phân cụm nút cảm biến nhằm giảm tiêu hao pin khi truyền dữ liệu cảnh báo cháy rừng.",
+        "tuKhoa": "WSN, định tuyến, tiết kiệm năng lượng, cảm biến không dây"
+      }
+    },
+    {
+      "id": "DIFF-02",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 1,
+      "query": {
+        "tenDeTai": "Nghiên cứu thuật toán nén ảnh y khoa không mất dữ liệu bằng biến đổi Wavelet",
+        "moTa": "Đánh giá tỷ lệ nén và tốc độ giải mã ảnh DICOM nhằm tối ưu dung lượng lưu trữ tại bệnh viện.",
+        "tuKhoa": "nén ảnh, Wavelet, DICOM, xử lý ảnh"
+      }
+    },
+    {
+      "id": "DIFF-03",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 9,
+      "query": {
+        "tenDeTai": "Phân tích và phòng chống tấn công tiêm mã độc vào chuỗi cung ứng phần mềm mã nguồn mở",
+        "moTa": "Kiểm tra tính toàn vẹn gói thư viện npm/PyPI, chữ ký số và phát hiện dependency độc hại trong quá trình build.",
+        "tuKhoa": "supply chain security, SBOM, chữ ký số, bảo mật phần mềm"
+      }
+    },
+    {
+      "id": "DIFF-04",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 20,
+      "query": {
+        "tenDeTai": "Xây dựng trò chơi giáo dục 2D dạy lịch sử Việt Nam cho học sinh tiểu học bằng Unity",
+        "moTa": "Thiết kế màn chơi tương tác, câu đố sự kiện lịch sử và hệ thống huy hiệu khuyến khích học sinh ôn bài.",
+        "tuKhoa": "game 2D, Unity, lịch sử Việt Nam, giáo dục tiểu học"
+      }
+    },
+    {
+      "id": "DIFF-05",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 23,
+      "query": {
+        "tenDeTai": "Mô phỏng lan truyền sóng vô tuyến 5G trong môi trường đô thị nhiều vật cản",
+        "moTa": "Sử dụng phương pháp dò tia để tính toán suy hao tín hiệu và đề xuất vị trí đặt trạm phát sóng tối ưu.",
+        "tuKhoa": "5G, truyền sóng vô tuyến, dò tia, mạng viễn thông"
+      }
+    },
+    {
+      "id": "DIFF-06",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 28,
+      "query": {
+        "tenDeTai": "Tổng hợp giọng nói tiếng Việt đa cảm xúc sử dụng mô hình khuếch tán (Diffusion TTS)",
+        "moTa": "Nghiên cứu kiến trúc sinh âm thanh tự nhiên cho sách nói và trợ lý ảo tiếng Việt với ngữ điệu biểu cảm.",
+        "tuKhoa": "TTS, tổng hợp giọng nói, diffusion, âm thanh tiếng Việt"
+      }
+    },
+    {
+      "id": "DIFF-07",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 32,
+      "query": {
+        "tenDeTai": "Xây dựng ứng dụng quản lý lịch chăm sóc thú cưng và đặt lịch spa tại phòng khám thú y",
+        "moTa": "Ghi nhận sổ tiêm phòng cho chó mèo, nhắc lịch tẩy giun và đặt dịch vụ cắt tỉa lông trực tuyến.",
+        "tuKhoa": "thú cưng, phòng khám thú y, đặt lịch chăm sóc, ứng dụng di động"
+      }
+    },
+    {
+      "id": "DIFF-08",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 36,
+      "query": {
+        "tenDeTai": "Phát triển công cụ dịch tự động chữ Hán-Nôm cổ sang tiếng Việt hiện đại bằng Transformer",
+        "moTa": "Xây dựng bộ dữ liệu song ngữ Hán-Nôm và huấn luyện mô hình dịch máy hỗ trợ nghiên cứu di sản văn hóa.",
+        "tuKhoa": "Hán-Nôm, dịch máy, Transformer, di sản văn hóa, NLP"
+      }
+    },
+    {
+      "id": "DIFF-09",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 40,
+      "query": {
+        "tenDeTai": "Thiết kế hệ thống đặt tour du lịch sinh thái và đánh giá điểm đến cộng đồng",
+        "moTa": "Giới thiệu lịch trình du lịch địa phương, đặt homestay, hướng dẫn viên bản địa và chia sẻ nhật ký hành trình.",
+        "tuKhoa": "du lịch sinh thái, đặt tour, homestay, nền tảng web"
+      }
+    },
+    {
+      "id": "DIFF-10",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 44,
+      "query": {
+        "tenDeTai": "Nghiên cứu thuật toán lập lịch thời khóa biểu đại học tự động bằng thuật toán đàn kiến",
+        "moTa": "Tối ưu phân bổ phòng học, giảng viên và khung giờ không trùng lịch cho hàng nghìn lớp học phần.",
+        "tuKhoa": "lập thời khóa biểu, thuật toán đàn kiến, tối ưu hóa tổ hợp"
+      }
+    },
+    {
+      "id": "DIFF-11",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 46,
+      "query": {
+        "tenDeTai": "Xây dựng hệ thống quản lý hiến máu tình nguyện và kết nối ngân hàng máu theo nhóm máu",
+        "moTa": "Đăng ký lịch hiến máu, nhắc mốc đủ điều kiện hiến lại và gửi thông báo kêu gọi khi thiếu nhóm máu hiếm.",
+        "tuKhoa": "hiến máu tình nguyện, ngân hàng máu, y tế cộng đồng"
+      }
+    },
+    {
+      "id": "DIFF-12",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 50,
+      "query": {
+        "tenDeTai": "Phát triển trình biên dịch ngôn ngữ lập trình giáo dục đơn giản sang mã WebAssembly",
+        "moTa": "Xây dựng bộ phân tích từ vựng, cú pháp, cây AST và sinh mã chạy trực tiếp trên trình duyệt web.",
+        "tuKhoa": "trình biên dịch, compiler, AST, WebAssembly"
+      }
+    },
+    {
+      "id": "DIFF-13",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 53,
+      "query": {
+        "tenDeTai": "Nghiên cứu cơ chế đồng thuận Proof-of-Stake và mô phỏng độ trễ khối trong mạng Blockchain",
+        "moTa": "Đánh giá thông lượng giao dịch, khả năng chống tấn công 51% và phân phối phần thưởng giữa các validator.",
+        "tuKhoa": "Proof-of-Stake, đồng thuận, blockchain, mô phỏng mạng"
+      }
+    },
+    {
+      "id": "DIFF-14",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 55,
+      "query": {
+        "tenDeTai": "Ứng dụng học tăng cường sâu (Deep RL) điều khiển robot tự hành tránh vật cản trong nhà kho",
+        "moTa": "Huấn luyện tác tử PPO trong môi trường mô phỏng Gazebo giúp robot tìm đường ngắn nhất không va chạm.",
+        "tuKhoa": "học tăng cường, Deep RL, robot tự hành, Gazebo, PPO"
+      }
+    },
+    {
+      "id": "DIFF-15",
+      "label": "KHAC_HAN",
+      "targetMaDeTai": 58,
+      "query": {
+        "tenDeTai": "Xây dựng ứng dụng hỗ trợ luyện tập Yoga tại nhà có chấm điểm tư thế bằng khung xương",
+        "moTa": "Ước lượng tư thế cơ thể từ camera điện thoại và so sánh góc khớp với động tác chuẩn để hướng dẫn chỉnh dáng.",
+        "tuKhoa": "Yoga, ước lượng tư thế, pose estimation, sức khỏe"
+      }
+    }
+  ]
+}

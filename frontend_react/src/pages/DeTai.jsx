@@ -13,6 +13,9 @@ import {
   Send,
   Eye,
   Download,
+  Sparkles,
+  RefreshCw,
+  AlertTriangle,
 } from "lucide-react";
 import mammoth from "mammoth";
 import { api, auth } from "../api";
@@ -106,6 +109,18 @@ export default function DeTai() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
 
+  // D8: Kiểm tra trùng AI (xem trước khi đề xuất, cảnh báo khi QTV duyệt, đồng bộ kho)
+  const [syncingAi, setSyncingAi] = useState(false);
+  const [formAiLoading, setFormAiLoading] = useState(false);
+  const [formAiResult, setFormAiResult] = useState(null);
+  const [formAiError, setFormAiError] = useState("");
+
+  const [approveTarget, setApproveTarget] = useState(null);
+  const [approveAiLoading, setApproveAiLoading] = useState(false);
+  const [approveAiResult, setApproveAiResult] = useState(null);
+  const [approveAiError, setApproveAiError] = useState("");
+  const [approveMode, setApproveMode] = useState("approve"); // "approve" | "inspect"
+
   const fetchList = useCallback(async () => {
     try {
       setLoading(true);
@@ -194,6 +209,8 @@ export default function DeTai() {
     });
     setGvSearch("");
     setEditingId(null);
+    setFormAiResult(null);
+    setFormAiError("");
     setModalOpen(true);
   };
 
@@ -210,7 +227,150 @@ export default function DeTai() {
     });
     setGvSearch("");
     setEditingId(item.maDeTai);
+    setFormAiResult(null);
+    setFormAiError("");
     setModalOpen(true);
+  };
+
+  const handleSyncAiKho = async () => {
+    try {
+      setSyncingAi(true);
+      const res = await api.post("/ai/nap-kho", {
+        lamSachTruoc: true,
+        napGiangVien: true,
+      });
+      toast.success(
+        `Đã đồng bộ kho AI: ${res.soDeTaiDaNap ?? 0} đề tài, ${res.soGiangVienDaNap ?? 0} giảng viên (${res.thoiGianGiay ?? 0}s)`,
+      );
+    } catch (e) {
+      toast.error(e.message || "Không thể đồng bộ kho AI");
+    } finally {
+      setSyncingAi(false);
+    }
+  };
+
+  const handleCheckFormDuplicate = async () => {
+    if (!form.tenDeTai.trim() || form.tenDeTai.trim().length < 3) {
+      toast.error("Nhập tên đề tài (ít nhất 3 ký tự) trước khi kiểm tra trùng AI");
+      return;
+    }
+    try {
+      setFormAiLoading(true);
+      setFormAiError("");
+      const res = await api.post("/ai/kiem-tra-trung", {
+        tenDeTai: form.tenDeTai.trim(),
+        moTa: form.moTa || undefined,
+        tuKhoa: form.tuKhoa || undefined,
+        maDeTai: editingId || undefined,
+        maNganh: form.maNganh || undefined,
+        luuKetQua: false,
+      });
+      setFormAiResult(res);
+    } catch (e) {
+      setFormAiResult(null);
+      setFormAiError(
+        e.message || "AI Service hiện không phản hồi. Bạn vẫn có thể lưu đề tài bình thường.",
+      );
+    } finally {
+      setFormAiLoading(false);
+    }
+  };
+
+  const openApproveOrInspectAi = async (item, mode = "approve") => {
+    setApproveTarget(item);
+    setApproveMode(mode);
+    setApproveAiResult(null);
+    setApproveAiError("");
+    setApproveAiLoading(true);
+    try {
+      let result = null;
+      try {
+        result = await api.get(`/ai/ket-qua-trung/${item.maDeTai}`);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+      if (!result) {
+        result = await api.post("/ai/kiem-tra-trung", {
+          maDeTai: item.maDeTai,
+          tenDeTai: item.tenDeTai,
+          moTa: item.moTa || undefined,
+          tuKhoa: item.tuKhoa || undefined,
+          maNganh: item.maNganh || undefined,
+          maGV: item.maGV || undefined,
+          trangThai: item.trangThai || "CHO_DUYET",
+          luuKetQua: false,
+        });
+      }
+      setApproveAiResult(result);
+    } catch (e) {
+      setApproveAiError(
+        e.message ||
+          "AI Service hiện không phản hồi (503). Bạn vẫn có thể tự xem xét và quyết định duyệt hoặc từ chối.",
+      );
+    } finally {
+      setApproveAiLoading(false);
+    }
+  };
+
+  const renderAiResultCard = (res, errText, isLoading) => {
+    if (isLoading) {
+      return <div className="ai-box info">Đang phân tích độ tương đồng bằng AI (RAG)...</div>;
+    }
+    if (errText) {
+      return (
+        <div className="ai-box warning">
+          <div className="ai-box-head">
+            <AlertTriangle size={16} />
+            <strong>Không thể kiểm tra bằng AI</strong>
+          </div>
+          <p className="ai-comment">{errText}</p>
+        </div>
+      );
+    }
+    if (!res) return null;
+    const mt = MUC_TRUNG_MAP[res.mucTrung] || {
+      label: res.mucTrung || "Chưa rõ",
+      cls: "info",
+    };
+    const pct = `${(Number(res.diemCaoNhat || 0) * 100).toFixed(1)}%`;
+    const matches = res.danhSachTuongDong || [];
+    return (
+      <div className={`ai-box ${mt.cls}`}>
+        <div className="ai-box-head">
+          <div className="ai-box-title">
+            <Sparkles size={16} />
+            <strong>Mức trùng AI: {mt.label}</strong>
+            <span className={`badge ${mt.cls}`}>{pct}</span>
+          </div>
+          {res.nguonNhanXet && (
+            <span className="ai-source">
+              Nguồn: {res.nguonNhanXet === "LLM" ? "LLM" : "Mẫu phân tích"}
+            </span>
+          )}
+        </div>
+        <p className="ai-comment">{res.nhanXet}</p>
+        {matches.length > 0 && (
+          <div className="ai-match-list">
+            <div className="ai-match-heading">Top đề tài tương đồng trong kho:</div>
+            {matches.slice(0, 5).map((m) => (
+              <div key={m.maDeTai} className="ai-match-item">
+                <span>
+                  <strong>#{m.maDeTai}</strong> {m.tenDeTai}
+                  {m.maNganh ? ` (${m.maNganh})` : ""}
+                </span>
+                <span className="ai-match-score">
+                  {(Number(m.diem || 0) * 100).toFixed(1)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="ai-disclaimer">
+          {res.luuY ||
+            "Kết quả kiểm tra trùng lặp từ AI chỉ mang tính tham khảo, không tự động duyệt hay từ chối đề tài (BR-22)."}
+        </div>
+      </div>
+    );
   };
 
   const handleSave = async () => {
@@ -400,10 +560,24 @@ export default function DeTai() {
       <div className="page-header">
         <h2>{role === "SV" ? "Đề tài đang mở" : "Quản lý đề tài"}</h2>
         {canManage && (
-          <button onClick={openAdd}>
-            <Plus size={18} />
-            Đề xuất đề tài
-          </button>
+          <div className="dt-header-actions">
+            {isQTV && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={handleSyncAiKho}
+                disabled={syncingAi}
+                title="Đồng bộ toàn bộ đề tài và hồ sơ giảng viên vào kho vector Chroma (POST /ai/nap-kho)"
+              >
+                <RefreshCw size={16} className={syncingAi ? "dt-spin" : ""} />
+                {syncingAi ? "Đang đồng bộ AI..." : "Đồng bộ kho AI"}
+              </button>
+            )}
+            <button onClick={openAdd}>
+              <Plus size={18} />
+              Đề xuất đề tài
+            </button>
+          </div>
         )}
       </div>
 
@@ -526,7 +700,23 @@ export default function DeTai() {
                         </div>
                       </td>
                       <td className="dt-nowrap">
-                        <span className={`badge ${mt.cls}`}>{mt.label}</span>
+                        {canManage ? (
+                          <button
+                            type="button"
+                            className="dt-badge-btn"
+                            title="Bấm để xem phân tích độ tương đồng AI"
+                            onClick={() => openApproveOrInspectAi(item, "inspect")}
+                          >
+                            <span className={`badge ${mt.cls}`}>
+                              {mt.label}
+                              {item.diemTuongDongMax != null
+                                ? ` (${Math.round(Number(item.diemTuongDongMax) * 100)}%)`
+                                : ""}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className={`badge ${mt.cls}`}>{mt.label}</span>
+                        )}
                       </td>
                       <td className="dt-nowrap">
                         <span className={`badge ${tt.cls}`}>{tt.label}</span>
@@ -587,15 +777,9 @@ export default function DeTai() {
                             <>
                               <button
                                 className="btn-edit dt-icon-btn"
-                                title="Duyệt đề tài"
+                                title="Xem cảnh báo trùng AI & duyệt đề tài"
                                 aria-label="Duyệt đề tài"
-                                onClick={() =>
-                                  runAction(
-                                    () =>
-                                      api.patch(`/de-tai/${item.maDeTai}/duyet`),
-                                    "Đã duyệt đề tài",
-                                  )
-                                }
+                                onClick={() => openApproveOrInspectAi(item, "approve")}
                               >
                                 <Check size={15} />
                               </button>
@@ -769,6 +953,21 @@ export default function DeTai() {
             placeholder="RAG, LLM, NestJS"
           />
         </div>
+        <div className="ai-check-row">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleCheckFormDuplicate}
+            disabled={formAiLoading}
+          >
+            <Sparkles size={15} />
+            {formAiLoading ? "Đang kiểm tra trùng..." : "Kiểm tra trùng AI (xem trước)"}
+          </button>
+          <span className="dt-hint">
+            So khớp ý nghĩa với kho đề tài cũ bằng RAG trước khi nộp.
+          </span>
+        </div>
+        {renderAiResultCard(formAiResult, formAiError, formAiLoading)}
         <div className="dt-grid-2">
           <div className="form-group">
             <label>Ngành *</label>
@@ -850,6 +1049,88 @@ export default function DeTai() {
               ))}
             </select>
           </div>
+        )}
+      </Modal>
+
+      {/* Modal cảnh báo trùng AI & duyệt đề tài (D8) */}
+      <Modal
+        open={!!approveTarget}
+        title={
+          approveMode === "approve"
+            ? `Cảnh báo trùng AI & Duyệt đề tài #${approveTarget?.maDeTai || ""}`
+            : `Phân tích trùng lặp AI — Đề tài #${approveTarget?.maDeTai || ""}`
+        }
+        onClose={() => setApproveTarget(null)}
+        footer={
+          approveMode === "approve" ? (
+            <>
+              <button
+                className="btn-secondary"
+                onClick={() => setApproveTarget(null)}
+                disabled={actionBusy}
+              >
+                Đóng
+              </button>
+              <button
+                className="btn-delete-solid"
+                disabled={actionBusy}
+                onClick={() => {
+                  const t = approveTarget;
+                  setApproveTarget(null);
+                  setRejectTarget(t);
+                  setRejectReason("");
+                }}
+              >
+                <X size={15} />
+                Từ chối
+              </button>
+              <button
+                disabled={actionBusy}
+                onClick={() =>
+                  runAction(
+                    () => api.patch(`/de-tai/${approveTarget.maDeTai}/duyet`),
+                    "Đã duyệt đề tài",
+                    () => setApproveTarget(null),
+                  )
+                }
+              >
+                <Check size={15} />
+                {actionBusy ? "Đang duyệt..." : "Xác nhận duyệt"}
+              </button>
+            </>
+          ) : (
+            <button
+              className="btn-secondary"
+              onClick={() => setApproveTarget(null)}
+            >
+              Đóng
+            </button>
+          )
+        }
+      >
+        {approveTarget && (
+          <>
+            <div className="dt-detail-box">
+              <div>
+                <strong>Tên đề tài:</strong> {approveTarget.tenDeTai}
+              </div>
+              <div>
+                <strong>Giảng viên:</strong> {approveTarget.giangVienHuongDan || approveTarget.maGV || "—"} |{" "}
+                <strong>Ngành:</strong> {approveTarget.maNganh || "—"}
+              </div>
+              {approveTarget.moTa && (
+                <div>
+                  <strong>Mô tả:</strong> {approveTarget.moTa}
+                </div>
+              )}
+              {approveTarget.tuKhoa && (
+                <div>
+                  <strong>Từ khóa:</strong> {approveTarget.tuKhoa}
+                </div>
+              )}
+            </div>
+            {renderAiResultCard(approveAiResult, approveAiError, approveAiLoading)}
+          </>
         )}
       </Modal>
 

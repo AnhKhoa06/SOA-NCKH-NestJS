@@ -249,9 +249,9 @@ Trạng thái: đã hoàn thành (CSDL `qldatn_auth`, vai trò trong token, qu�
 
 Đây là phần cốt lõi do Khoa đảm nhận. Không nằm trong build NestJS: có `requirements.txt`, `.env.example`, `README.md` và lệnh chạy riêng (`uvicorn`). Kết quả AI **chỉ để tham khảo**, không tự duyệt hay từ chối (BR-22).
 
-- [ ] **D1. Nghiên cứu và chọn mô hình embedding (OI-07):** dựng bộ 50 đến 100 đề tài mẫu (có cặp cố ý trùng, gần giống, khác hẳn), thử vài mô hình đa ngôn ngữ chạy cục bộ (ví dụ `paraphrase-multilingual-MiniLM-L12-v2`, `intfloat/multilingual-e5-base`, `BAAI/bge-m3`, hoặc một mô hình sinh vector tiếng Việt), đo độ chính xác, **chọn mô hình và chỉnh ngưỡng** `DUP_HIGH` (0,85) và `DUP_MEDIUM` (0,70). Ghi kết quả vào `apps/ai-service/README.md`.
-- [ ] **D2. Kho vector Chroma:** hai collection `de_tai` và `chuyen_mon_giang_vien`; lưu cùng `maDeTai`, `maNganh`, `trangThai`.
-- [ ] **D3. Kiểm tra trùng (RAG), FR-32:**
+- [x] **D1. Nghiên cứu và chọn mô hình embedding (OI-07):** dựng bộ 50 đến 100 đề tài mẫu (có cặp cố ý trùng, gần giống, khác hẳn), thử vài mô hình đa ngôn ngữ chạy cục bộ (ví dụ `paraphrase-multilingual-MiniLM-L12-v2`, `intfloat/multilingual-e5-base`, `BAAI/bge-m3`, hoặc một mô hình sinh vector tiếng Việt), đo độ chính xác, **chọn mô hình và chỉnh ngưỡng** `DUP_HIGH` (0,85) và `DUP_MEDIUM` (0,70). Ghi kết quả vào `apps/ai-service/README.md`.
+- [x] **D2. Kho vector Chroma:** hai collection `de_tai` và `chuyen_mon_giang_vien`; lưu cùng `maDeTai`, `maNganh`, `trangThai`.
+- [x] **D3. Kiểm tra trùng (RAG), FR-32:**
   1. Nhận EV-12 (`q.ai`) hoặc `POST /ai/kiem-tra-trung` (xem trước, GV/QTV).
   2. Chuyển tên, mô tả, từ khóa thành vector; tìm `AI_TOP_K` (5) đề tài gần nhất, **loại chính đề tài đang xét và đề tài `BI_TU_CHOI`, `DA_HUY`**.
   3. Mức: `CAO` từ 0,85; `TRUNG_BINH` từ 0,70; còn lại `THAP` (kho trống thì `THAP` kèm ghi chú).
@@ -259,11 +259,11 @@ Trạng thái: đã hoàn thành (CSDL `qldatn_auth`, vai trò trong token, qu�
   5. Mô hình ngôn ngữ tắt (`AI_LLM_ENABLED=false` mặc định), lỗi hoặc quá `AI_LLM_TIMEOUT_SEC` giây thì dùng **nhận xét theo mẫu** dựng từ điểm và danh sách đề tài gần giống (NFR-16).
   6. Lưu bảng `KetQuaTuongDong` (CSDL `qldatn_ai`), thêm đề tài vào kho vector, phát EV-13.
   7. Đầu ra: mức, điểm cao nhất, danh sách (mã, tên, điểm), nhận xét, nguồn nhận xét (`LLM` hoặc `MAU`).
-- [ ] **D4. Gợi ý thành viên hội đồng, FR-33 (QTV):** `GET /ai/goi-y-hoi-dong?maDeTai=&soNguoi=8`. Lấy đề tài (Topic) và giảng viên (Academic); loại giảng viên hướng dẫn và người cùng khoa (BR-20); hồ sơ chuyên môn của mỗi giảng viên = từ khóa và tên các đề tài đã hướng dẫn (Topic: `GET /de-tai?maGV=`) chuyển thành vector; xếp hạng theo độ tương đồng; trả mã, tên, khoa, điểm, lý do ngắn. Giảng viên ít dữ liệu thì xếp thấp kèm ghi chú. Đề tài không tồn tại: 404; dịch vụ khác lỗi: 503.
-- [ ] **D5. Nạp kho vector:** `POST /ai/nap-kho` (QTV) đưa các đề tài đã có vào kho; chạy được lại nhiều lần.
-- [ ] **D6. Chịu lỗi:** AI Service tắt thì Topic vẫn nhận đề tài với mức `CHUA_KIEM_TRA` và kiểm tra bù khi AI chạy lại (sự kiện nằm sẵn trong hàng đợi); gợi ý hội đồng khi lỗi trả 503.
-- [ ] **D7. Kiểm thử:** bộ ca thử cho D1 và D3 (đề tài trùng hẳn, gần giống, khác hẳn, kho trống, LLM tắt).
-- [ ] **D8. Frontend:** hiển thị cảnh báo mức trùng khi QTV duyệt đề tài; nút "Gợi ý thành viên" khi lập hội đồng.
+- [x] **D4. Gợi ý thành viên hội đồng, FR-33 (QTV):** `GET /ai/goi-y-hoi-dong?maDeTai=&soNguoi=8`. Lấy đề tài (Topic) và giảng viên (Academic); loại giảng viên hướng dẫn và người cùng khoa (BR-20); hồ sơ chuyên môn của mỗi giảng viên = từ khóa và tên các đề tài đã hướng dẫn (Topic: `GET /de-tai?maGV=`) chuyển thành vector; xếp hạng theo độ tương đồng; trả mã, tên, khoa, điểm, lý do ngắn. Giảng viên ít dữ liệu thì xếp thấp kèm ghi chú. Đề tài không tồn tại: 404; dịch vụ khác lỗi: 503.
+- [x] **D5. Nạp kho vector:** `POST /ai/nap-kho` (QTV) đưa các đề tài đã có vào kho; chạy được lại nhiều lần.
+- [x] **D6. Chịu lỗi:** AI Service tắt thì Topic vẫn nhận đề tài với mức `CHUA_KIEM_TRA` và kiểm tra bù khi AI chạy lại (sự kiện nằm sẵn trong hàng đợi); gợi ý hội đồng khi lỗi trả 503.
+- [x] **D7. Kiểm thử:** bộ ca thử cho D1 và D3 (đề tài trùng hẳn, gần giống, khác hẳn, kho trống, LLM tắt).
+- [x] **D8. Frontend:** hiển thị cảnh báo mức trùng khi QTV duyệt đề tài; nút "Gợi ý thành viên" khi lập hội đồng.
 
 #### E. Hoàn thiện, tích hợp (Giai đoạn 5)
 

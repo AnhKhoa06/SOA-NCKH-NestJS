@@ -1,0 +1,132 @@
+{
+  "info": {
+    "name": "SOA-NCKH — AI Service (Khoa, D1–D8)",
+    "description": "Bộ ca thử Postman cho AI Service đi qua API Gateway (cổng 3000): đăng nhập, nạp kho Chroma (D5), kiểm tra trùng RAG (D3) và gợi ý hội đồng BR-20 (D4).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "aiDirectUrl", "value": "http://localhost:3007" },
+    { "key": "token", "value": "" },
+    { "key": "adminUser", "value": "admin" },
+    { "key": "adminPass", "value": "admin123" }
+  ],
+  "item": [
+    {
+      "name": "0. Health check AI Service",
+      "request": {
+        "method": "GET",
+        "url": "{{aiDirectUrl}}/health"
+      }
+    },
+    {
+      "name": "1. Đăng nhập QTV (tự lưu {{token}})",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "if (data.access_token) { pm.collectionVariables.set('token', data.access_token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{adminUser}}\",\n  \"password\": \"{{adminPass}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "2. [D5] Nạp đồng bộ kho vector Chroma (QTV)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lamSachTruoc\": true,\n  \"napGiangVien\": true\n}"
+        },
+        "url": "{{baseUrl}}/ai/nap-kho"
+      }
+    },
+    {
+      "name": "3. [D3] Kiểm tra trùng — Mức CAO (xem trước)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenDeTai\": \"Phát triển trợ lý ảo hỏi đáp tuyển sinh đại học ứng dụng RAG và LLM\",\n  \"moTa\": \"Chatbot giải đáp quy chế tuyển sinh dựa trên kho vector và mô hình ngôn ngữ lớn.\",\n  \"tuKhoa\": \"chatbot, RAG, LLM, tuyển sinh\"\n}"
+        },
+        "url": "{{baseUrl}}/ai/kiem-tra-trung"
+      }
+    },
+    {
+      "name": "4. [D3] Kiểm tra trùng — Mức THAP (khác hẳn)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenDeTai\": \"Phát triển trình biên dịch ngôn ngữ lập trình giáo dục sang WebAssembly\",\n  \"moTa\": \"Xây dựng bộ phân tích từ vựng, cú pháp, cây AST và sinh mã chạy trên trình duyệt.\",\n  \"tuKhoa\": \"compiler, AST, WebAssembly\"\n}"
+        },
+        "url": "{{baseUrl}}/ai/kiem-tra-trung"
+      }
+    },
+    {
+      "name": "5. [D3] Kiểm tra trùng & lưu qldatn_ai (maDeTai=888)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"maDeTai\": 888,\n  \"tenDeTai\": \"Hệ thống điểm danh lớp học tự động bằng nhận dạng khuôn mặt dùng Deep Learning\",\n  \"moTa\": \"Nhận diện khuôn mặt sinh viên qua camera lớp học theo thời gian thực.\",\n  \"tuKhoa\": \"nhận dạng khuôn mặt, điểm danh, học sâu\",\n  \"maNganh\": \"KHMT\",\n  \"luuKetQua\": true\n}"
+        },
+        "url": "{{baseUrl}}/ai/kiem-tra-trung"
+      }
+    },
+    {
+      "name": "6. [D3] Tra cứu kết quả trùng đã lưu (maDeTai=888)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/ai/ket-qua-trung/888"
+      }
+    },
+    {
+      "name": "7. [D4] Gợi ý thành viên hội đồng (QTV, lọc BR-20)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/ai/goi-y-hoi-dong?maDeTai=1&soNguoi=8"
+      }
+    },
+    {
+      "name": "8. [D4] Gợi ý hội đồng — Đề tài không tồn tại (404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/ai/goi-y-hoi-dong?maDeTai=99999&soNguoi=8"
+      }
+    }
+  ]
+}

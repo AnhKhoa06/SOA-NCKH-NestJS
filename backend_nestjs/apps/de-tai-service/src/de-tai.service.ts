@@ -3,7 +3,10 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
+  Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -11,6 +14,12 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Not, Repository } from 'typeorm';
 import type { CurrentUserPayload } from '@app/common';
+import {
+  buildEventEnvelope,
+  EVENT_CATALOG,
+  QUEUES,
+  RabbitMqService,
+} from '@app/events';
 import { DeTai } from './de-tai.entity';
 import { DotDeTai } from './dot-de-tai.entity';
 import { HoSoDeTai } from './ho-so-de-tai.entity';
@@ -47,8 +56,16 @@ const TRANG_THAI_DA_DUYET = [
   'DA_NGHIEM_THU',
 ];
 
+const EVENT_ROUTING_KEYS: Record<string, string> = Object.values(
+  EVENT_CATALOG,
+).reduce<Record<string, string>>((acc, item) => {
+  acc[item.eventType] = item.routingKey;
+  return acc;
+}, {});
+
 @Injectable()
-export class DeTaiService {
+export class DeTaiService implements OnModuleInit {
+  private readonly logger = new Logger(DeTaiService.name);
   private readonly academicUrl: string;
   private readonly registrationUrl: string;
   private readonly topicMaxPerGv: number;
@@ -61,10 +78,47 @@ export class DeTaiService {
     @InjectRepository(HoSoDeTai)
     private readonly hoSoRepository: Repository<HoSoDeTai>,
     config: ConfigService,
+    @Optional()
+    private readonly rabbitmq?: RabbitMqService,
   ) {
     this.academicUrl = config.get<string>('ACADEMIC_URL', 'http://localhost:3001');
     this.registrationUrl = config.get<string>('REGISTRATION_URL', 'http://localhost:3003');
     this.topicMaxPerGv = Number(config.get('TOPIC_MAX_PER_GV', 5));
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (!this.rabbitmq) return;
+    try {
+      await this.rabbitmq.consume(
+        QUEUES.TOPIC,
+        [EVENT_CATALOG.EV_13.routingKey],
+        async (envelope) => {
+          if (envelope.eventType !== EVENT_CATALOG.EV_13.eventType) return;
+          const maDeTai = Number(envelope.data?.maDeTai);
+          const mucTrung = String(envelope.data?.mucTrung ?? '').trim().toUpperCase();
+          const diemRaw = envelope.data?.diemCaoNhat;
+          if (!Number.isInteger(maDeTai) || maDeTai <= 0) return;
+          if (!['THAP', 'TRUNG_BINH', 'CAO'].includes(mucTrung)) return;
+
+          const diemMax =
+            diemRaw !== undefined && diemRaw !== null && Number.isFinite(Number(diemRaw))
+              ? Math.round(Number(diemRaw) * 1000) / 1000
+              : null;
+
+          await this.deTaiRepository.update(
+            { maDeTai },
+            { mucTrung, diemTuongDongMax: diemMax },
+          );
+          this.logger.log(
+            `Đã cập nhật kết quả kiểm tra trùng AI cho đề tài #${maDeTai}: ${mucTrung} (${diemMax ?? 'N/A'})`,
+          );
+        },
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Không thể đăng ký nghe ${QUEUES.TOPIC} (EV-13): ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   private chuanHoaMa(ma?: string | null): string {
@@ -278,13 +332,21 @@ export class DeTaiService {
     }
   }
 
-  /** Hook phát sự kiện qua libs/events (chờ Khoa hoàn thiện; lỗi kênh sự kiện không chặn thao tác chính) */
-  private phatSuKien(_eventType: string, _payload: Record<string, unknown>): void {
-    try {
-      // TODO (A6 / sau khi Khoa hoàn thành libs/events): gửi _eventType với _payload lên datn.events
-    } catch {
-      // Đảm bảo dịch vụ phụ thuộc hoặc kênh sự kiện lỗi không làm hỏng thao tác chính
-    }
+  /** Phát sự kiện qua RabbitMQ (`datn.events`); lỗi kênh sự kiện không bao giờ chặn thao tác chính (D6) */
+  private phatSuKien(eventType: string, payload: Record<string, unknown>): void {
+    if (!this.rabbitmq) return;
+    const routingKey = EVENT_ROUTING_KEYS[eventType];
+    if (!routingKey) return;
+    const envelope = buildEventEnvelope({
+      eventType,
+      producer: 'topic-service',
+      data: payload,
+    });
+    void this.rabbitmq.publish(routingKey, envelope).catch((err) => {
+      this.logger.warn(
+        `Phát sự kiện ${eventType} (${routingKey}) thất bại: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
   }
 
   private kiemTraQuyenSoHuu(deTai: DeTai, user: CurrentUserPayload) {
@@ -341,7 +403,15 @@ export class DeTaiService {
 
     const saved = await this.deTaiRepository.save(newDeTai);
     this.phatSuKien('DeTaiDuocDeXuat', { maDeTai: saved.maDeTai, maGV: saved.maGV });
-    this.phatSuKien('DeTaiCanKiemTraTrung', { maDeTai: saved.maDeTai });
+    this.phatSuKien('DeTaiCanKiemTraTrung', {
+      maDeTai: saved.maDeTai,
+      tenDeTai: saved.tenDeTai,
+      moTa: saved.moTa,
+      tuKhoa: saved.tuKhoa,
+      maNganh: saved.maNganh,
+      maGV: saved.maGV,
+      trangThai: saved.trangThai,
+    });
     return saved;
   }
 
