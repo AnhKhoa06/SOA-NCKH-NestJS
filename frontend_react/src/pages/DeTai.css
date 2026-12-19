@@ -305,6 +305,23 @@ button.dt-badge-btn:hover .badge {
   filter: brightness(0.95);
 }
 
+button.dt-ai-trigger-btn {
+  padding: 4px 10px;
+  font-size: 12.5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #2563eb;
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+
+button.dt-ai-trigger-btn:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
 .ai-check-row {
   display: flex;
   align-items: center;

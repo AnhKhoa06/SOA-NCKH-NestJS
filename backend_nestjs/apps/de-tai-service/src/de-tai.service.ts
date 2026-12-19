@@ -634,6 +634,31 @@ export class DeTaiService implements OnModuleInit {
     return await this.deTaiRepository.save(deTai);
   }
 
+  /** Cập nhật mức trùng AI cho đề tài sau khi kiểm tra trực tiếp trên giao diện (D8) */
+  async capNhatMucTrung(
+    maDeTai: number,
+    mucTrung?: string,
+    diemTuongDongMax?: number | null,
+  ): Promise<DeTai> {
+    const deTai = await this.findOne(maDeTai);
+    const level = (mucTrung ?? '').trim().toUpperCase();
+    if (!['CHUA_KIEM_TRA', 'THAP', 'TRUNG_BINH', 'CAO'].includes(level)) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'DU_LIEU_KHONG_HOP_LE',
+        message: 'mucTrung phải là CHUA_KIEM_TRA, THAP, TRUNG_BINH hoặc CAO',
+      });
+    }
+    deTai.mucTrung = level;
+    deTai.diemTuongDongMax =
+      diemTuongDongMax !== undefined &&
+      diemTuongDongMax !== null &&
+      Number.isFinite(Number(diemTuongDongMax))
+        ? Math.round(Number(diemTuongDongMax) * 1000) / 1000
+        : null;
+    return this.deTaiRepository.save(deTai);
+  }
+
   /** FR-08 (A4): QTV duyệt đề tài (CHO_DUYET -> DANG_MO), phát EV-03 */
   async duyet(id: number): Promise<DeTai> {
     const saved = await this.chuyenTrangThaiDuyetMo(id, ['CHO_DUYET'], 'DANG_MO', null);

@@ -527,21 +527,12 @@ function TaiKhoan() {
       >
         <div className="form-group">
           <label>Mật khẩu mới (để trống để tự sinh mật khẩu tạm)</label>
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              type="text"
-              placeholder="Tối thiểu 8 ký tự"
-              value={newPass}
-              onChange={(e) => setNewPass(e.target.value)}
-            />
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setNewPass(sinhMatKhauTam())}
-            >
-              Sinh ngẫu nhiên
-            </button>
-          </div>
+          <input
+            type="text"
+            placeholder="Tối thiểu 8 ký tự"
+            value={newPass}
+            onChange={(e) => setNewPass(e.target.value)}
+          />
         </div>
       </Modal>
 

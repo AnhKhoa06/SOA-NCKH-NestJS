@@ -121,6 +121,20 @@ export class DeTaiController {
     return this.deTaiService.chuyenTrangThaiQuaApi(id, body, user, auth);
   }
 
+  // D8: Cập nhật mức trùng AI cho đề tài sau khi kiểm tra trực tiếp trên giao diện
+  @Roles('GV', 'QTV')
+  @Patch(':id/muc-trung')
+  capNhatMucTrung(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { mucTrung?: string; diemTuongDongMax?: number | null },
+  ) {
+    return this.deTaiService.capNhatMucTrung(
+      id,
+      body?.mucTrung,
+      body?.diemTuongDongMax,
+    );
+  }
+
   // DELETE /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV
   @Roles('GV', 'QTV')
   @Delete(':id')

@@ -276,7 +276,34 @@ export default function DeTai() {
     }
   };
 
-  const openApproveOrInspectAi = async (item, mode = "approve") => {
+  const syncTopicMucTrung = async (maDeTai, aiRes) => {
+    if (!aiRes?.mucTrung) return;
+    const diem =
+      aiRes.diemCaoNhat !== undefined && aiRes.diemCaoNhat !== null
+        ? Number(aiRes.diemCaoNhat)
+        : null;
+    try {
+      await api.patch(`/de-tai/${maDeTai}/muc-trung`, {
+        mucTrung: aiRes.mucTrung,
+        diemTuongDongMax: diem,
+      });
+    } catch {
+      // Không chặn giao diện nếu đồng bộ trạng thái phụ gặp lỗi
+    }
+    setList((prev) =>
+      prev.map((row) =>
+        Number(row.maDeTai) === Number(maDeTai)
+          ? { ...row, mucTrung: aiRes.mucTrung, diemTuongDongMax: diem }
+          : row,
+      ),
+    );
+  };
+
+  const openApproveOrInspectAi = async (
+    item,
+    mode = "approve",
+    forceRecheck = false,
+  ) => {
     setApproveTarget(item);
     setApproveMode(mode);
     setApproveAiResult(null);
@@ -284,10 +311,12 @@ export default function DeTai() {
     setApproveAiLoading(true);
     try {
       let result = null;
-      try {
-        result = await api.get(`/ai/ket-qua-trung/${item.maDeTai}`);
-      } catch (err) {
-        if (err.status !== 404) throw err;
+      if (!forceRecheck) {
+        try {
+          result = await api.get(`/ai/ket-qua-trung/${item.maDeTai}`);
+        } catch (err) {
+          if (err.status !== 404) throw err;
+        }
       }
       if (!result) {
         result = await api.post("/ai/kiem-tra-trung", {
@@ -298,10 +327,11 @@ export default function DeTai() {
           maNganh: item.maNganh || undefined,
           maGV: item.maGV || undefined,
           trangThai: item.trangThai || "CHO_DUYET",
-          luuKetQua: false,
+          luuKetQua: true,
         });
       }
       setApproveAiResult(result);
+      await syncTopicMucTrung(item.maDeTai, result);
     } catch (e) {
       setApproveAiError(
         e.message ||
@@ -701,19 +731,31 @@ export default function DeTai() {
                       </td>
                       <td className="dt-nowrap">
                         {canManage ? (
-                          <button
-                            type="button"
-                            className="dt-badge-btn"
-                            title="Bấm để xem phân tích độ tương đồng AI"
-                            onClick={() => openApproveOrInspectAi(item, "inspect")}
-                          >
-                            <span className={`badge ${mt.cls}`}>
-                              {mt.label}
-                              {item.diemTuongDongMax != null
-                                ? ` (${Math.round(Number(item.diemTuongDongMax) * 100)}%)`
-                                : ""}
-                            </span>
-                          </button>
+                          item.mucTrung === "CHUA_KIEM_TRA" || !item.mucTrung ? (
+                            <button
+                              type="button"
+                              className="btn-secondary dt-ai-trigger-btn"
+                              title="Bấm để chạy kiểm tra trùng lặp bằng AI (RAG)"
+                              onClick={() => openApproveOrInspectAi(item, "inspect", true)}
+                            >
+                              <Sparkles size={13} />
+                              Kiểm tra AI
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="dt-badge-btn"
+                              title="Bấm để xem chi tiết kết quả kiểm tra trùng AI"
+                              onClick={() => openApproveOrInspectAi(item, "inspect")}
+                            >
+                              <span className={`badge ${mt.cls}`}>
+                                {mt.label}
+                                {item.diemTuongDongMax != null
+                                  ? ` (${Math.round(Number(item.diemTuongDongMax) * 100)}%)`
+                                  : ""}
+                              </span>
+                            </button>
+                          )
                         ) : (
                           <span className={`badge ${mt.cls}`}>{mt.label}</span>
                         )}
@@ -1099,12 +1141,25 @@ export default function DeTai() {
               </button>
             </>
           ) : (
-            <button
-              className="btn-secondary"
-              onClick={() => setApproveTarget(null)}
-            >
-              Đóng
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={approveAiLoading}
+                onClick={() =>
+                  approveTarget && openApproveOrInspectAi(approveTarget, "inspect", true)
+                }
+              >
+                <RefreshCw size={14} className={approveAiLoading ? "dt-spin" : ""} />
+                Kiểm tra lại
+              </button>
+              <button
+                className="btn-secondary"
+                onClick={() => setApproveTarget(null)}
+              >
+                Đóng
+              </button>
+            </>
           )
         }
       >
