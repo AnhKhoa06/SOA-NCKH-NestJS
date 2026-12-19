@@ -53,21 +53,102 @@
   gap: 8px;
 }
 
+.dt-hoso-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dt-hoso-swipe-hint {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+}
+
+.dt-hoso-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  user-select: none;
+  touch-action: pan-y;
+  transition: border-color 0.15s ease;
+}
+
+.dt-hoso-swipe-wrap.can-swipe {
+  background: #dc2626;
+}
+
+.dt-hoso-swipe-wrap.is-open {
+  border-color: #f87171;
+}
+
+button.dt-hoso-swipe-delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 30%;
+  margin: 0;
+  padding: 0 8px;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.15s ease, filter 0.15s ease;
+}
+
+button.dt-hoso-swipe-delete:hover {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  filter: brightness(1.03);
+}
+
+button.dt-hoso-swipe-delete:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
 .dt-hoso-item {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border: none;
+  border-radius: 0;
   font-size: 13px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.15s ease;
+  will-change: transform;
 }
 
-.dt-hoso-item:hover {
-  border-color: #cbd5e1;
+.dt-hoso-swipe-wrap.can-swipe .dt-hoso-item {
+  cursor: grab;
+}
+
+.dt-hoso-item.is-dragging {
+  cursor: grabbing !important;
+  box-shadow: 4px 0 12px rgba(15, 23, 42, 0.12);
+}
+
+.dt-hoso-swipe-wrap:hover .dt-hoso-item {
   background: #f1f5f9;
 }
 

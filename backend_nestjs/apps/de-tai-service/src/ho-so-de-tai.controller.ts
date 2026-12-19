@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   Param,
@@ -79,5 +80,15 @@ export class HoSoDeTaiController {
       `${disposition}; filename*=UTF-8''${encodeURIComponent(tenTep)}`,
     );
     res.send(buffer);
+  }
+
+  @Roles('GV', 'SV', 'QTV')
+  @Delete(':maHoSo')
+  xoaHoSo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('maHoSo', ParseIntPipe) maHoSo: number,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.hoSoService.xoaHoSo(id, maHoSo, user);
   }
 }

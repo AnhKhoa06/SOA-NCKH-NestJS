@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
   Pencil,
@@ -62,6 +62,173 @@ const EMPTY_FORM = {
   chiTieu: "1",
 };
 
+function SwipeableHoSoItem({
+  hoSo,
+  canDelete,
+  isOpen,
+  deleting,
+  onOpenChange,
+  onPreview,
+  onDelete,
+}) {
+  const wrapRef = useRef(null);
+  const dragRef = useRef(null);
+  const suppressClickRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+
+  const getMaxReveal = () => {
+    const w = wrapRef.current?.offsetWidth || 400;
+    return Math.round(w * 0.3);
+  };
+
+  const handlePointerDown = (e) => {
+    if (!canDelete || deleting) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const maxReveal = getMaxReveal();
+    const baseOffset = isOpen ? -maxReveal : 0;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      baseOffset,
+      maxReveal,
+      active: false,
+      currentOffset: baseOffset,
+    };
+    suppressClickRef.current = false;
+  };
+
+  const handlePointerMove = (e) => {
+    const st = dragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    const dx = e.clientX - st.startX;
+    const dy = e.clientY - st.startY;
+
+    if (!st.active) {
+      if (Math.abs(dx) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        dragRef.current = null;
+        return;
+      }
+      st.active = true;
+      suppressClickRef.current = true;
+      setDragging(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // bỏ qua nếu trình duyệt không hỗ trợ capture
+      }
+    }
+
+    const next = Math.max(-st.maxReveal, Math.min(0, st.baseOffset + dx));
+    st.currentOffset = next;
+    setDragOffset(next);
+  };
+
+  const finishDrag = (e) => {
+    const st = dragRef.current;
+    if (!st || st.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+
+    if (!st.active) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // bỏ qua
+    }
+
+    const shouldOpen = st.currentOffset <= -st.maxReveal * 0.42;
+    setDragging(false);
+    setDragOffset(0);
+    onOpenChange(shouldOpen ? hoSo.maHoSo : null);
+
+    setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 50);
+  };
+
+  const handleCardClickCapture = (e) => {
+    if (suppressClickRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (isOpen) {
+      e.preventDefault();
+      e.stopPropagation();
+      onOpenChange(null);
+    }
+  };
+
+  const cardStyle = dragging
+    ? { transform: `translateX(${dragOffset}px)`, transition: "none" }
+    : {
+        transform: isOpen ? "translateX(-30%)" : "translateX(0%)",
+      };
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`dt-hoso-swipe-wrap ${canDelete ? "can-swipe" : ""} ${isOpen ? "is-open" : ""}`}
+    >
+      {canDelete && (
+        <button
+          type="button"
+          className="dt-hoso-swipe-delete"
+          disabled={deleting}
+          title="Xóa hồ sơ này"
+          aria-label="Xóa hồ sơ"
+          onClick={() => onDelete(hoSo)}
+        >
+          <Trash2 size={20} strokeWidth={2.2} />
+          <span>{deleting ? "Đang xóa..." : "Xóa"}</span>
+        </button>
+      )}
+      <div
+        className={`dt-hoso-item ${dragging ? "is-dragging" : ""}`}
+        style={cardStyle}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onClickCapture={handleCardClickCapture}
+      >
+        <div className="dt-hoso-info">
+          <div className="dt-hoso-head">
+            <strong>{LOAI_HO_SO_LABEL[hoSo.loai] || hoSo.loai}</strong>
+            <span className="dt-hoso-ver">v{hoSo.phienBan}</span>
+          </div>
+          <button
+            type="button"
+            className="dt-hoso-link"
+            title={hoSo.tenTep}
+            onClick={() => onPreview(hoSo)}
+          >
+            {hoSo.tenTep}
+          </button>
+          <div className="dt-hoso-meta">
+            {hoSo.nguoiNop} •{" "}
+            {hoSo.ngayNop
+              ? new Date(hoSo.ngayNop).toLocaleString("vi-VN")
+              : ""}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn-secondary dt-hoso-preview-btn"
+          onClick={() => onPreview(hoSo)}
+        >
+          <Eye size={15} />
+          Xem
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function DeTai() {
   const user = auth.getUser() || {};
   const role = user.role || "SV";
@@ -105,6 +272,8 @@ export default function DeTai() {
   const [hoSoFile, setHoSoFile] = useState(null);
   const [hoSoInputKey, setHoSoInputKey] = useState(0);
   const [uploading, setUploading] = useState(false);
+  const [openSwipeHoSoId, setOpenSwipeHoSoId] = useState(null);
+  const [deletingHoSoId, setDeletingHoSoId] = useState(null);
 
   const [previewTarget, setPreviewTarget] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -503,6 +672,7 @@ export default function DeTai() {
   const openDetailAndHoSo = async (item) => {
     setDetailTarget(item);
     setHoSoFile(null);
+    setOpenSwipeHoSoId(null);
     setHoSoList([]);
     setHoSoLoading(true);
     try {
@@ -551,6 +721,35 @@ export default function DeTai() {
       toast.error(e.message);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const canDeleteHoSoItem = (hoSo) => {
+    if (!detailTarget || !hoSo) return false;
+    if (isQTV) return true;
+    const nguoiNop = String(hoSo.nguoiNop || "").trim().toUpperCase();
+    const maGvDeTai = String(detailTarget.maGV || "").trim().toUpperCase();
+    if (role === "GV") {
+      return Boolean(myMaGV) && (myMaGV === maGvDeTai || myMaGV === nguoiNop);
+    }
+    if (role === "SV") {
+      return Boolean(myMaGV) && myMaGV === nguoiNop;
+    }
+    return false;
+  };
+
+  const handleDeleteHoSo = async (hoSo) => {
+    if (!detailTarget || !hoSo) return;
+    try {
+      setDeletingHoSoId(hoSo.maHoSo);
+      await api.delete(`/de-tai/${detailTarget.maDeTai}/ho-so/${hoSo.maHoSo}`);
+      toast.success("Đã xóa tệp hồ sơ thành công");
+      setOpenSwipeHoSoId(null);
+      setHoSoList((prev) => prev.filter((item) => item.maHoSo !== hoSo.maHoSo));
+    } catch (e) {
+      toast.error(e.message || "Không thể xóa hồ sơ");
+    } finally {
+      setDeletingHoSoId(null);
     }
   };
 
@@ -1347,43 +1546,30 @@ export default function DeTai() {
             )}
 
             <div className="dt-hoso-list">
-              <strong>Các phiên bản đã nộp</strong>
+              <div className="dt-hoso-list-head">
+                <strong>Các phiên bản đã nộp</strong>
+                {hoSoList.some((h) => canDeleteHoSoItem(h)) && (
+                  <span className="dt-hoso-swipe-hint">
+                    Giữ chuột kéo sang trái để xóa
+                  </span>
+                )}
+              </div>
               {hoSoLoading ? (
                 <div className="loading-state">Đang tải hồ sơ...</div>
               ) : hoSoList.length === 0 ? (
                 <div className="empty-state">Chưa có hồ sơ nào.</div>
               ) : (
                 hoSoList.map((h) => (
-                  <div key={h.maHoSo} className="dt-hoso-item">
-                    <div className="dt-hoso-info">
-                      <div className="dt-hoso-head">
-                        <strong>{LOAI_HO_SO_LABEL[h.loai] || h.loai}</strong>
-                        <span className="dt-hoso-ver">v{h.phienBan}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="dt-hoso-link"
-                        title={h.tenTep}
-                        onClick={() => openPreview(h)}
-                      >
-                        {h.tenTep}
-                      </button>
-                      <div className="dt-hoso-meta">
-                        {h.nguoiNop} •{" "}
-                        {h.ngayNop
-                          ? new Date(h.ngayNop).toLocaleString("vi-VN")
-                          : ""}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-secondary dt-hoso-preview-btn"
-                      onClick={() => openPreview(h)}
-                    >
-                      <Eye size={15} />
-                      Xem
-                    </button>
-                  </div>
+                  <SwipeableHoSoItem
+                    key={h.maHoSo}
+                    hoSo={h}
+                    canDelete={canDeleteHoSoItem(h)}
+                    isOpen={openSwipeHoSoId === h.maHoSo}
+                    deleting={deletingHoSoId === h.maHoSo}
+                    onOpenChange={setOpenSwipeHoSoId}
+                    onPreview={openPreview}
+                    onDelete={handleDeleteHoSo}
+                  />
                 ))
               )}
             </div>

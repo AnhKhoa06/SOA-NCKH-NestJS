@@ -341,4 +341,53 @@ export class HoSoDeTaiService {
       contentType,
     };
   }
+
+  /** Xóa tệp hồ sơ: QTV xóa mọi hồ sơ; GV xóa hồ sơ đề tài mình hướng dẫn/tự nộp; SV xóa hồ sơ do chính mình nộp */
+  async xoaHoSo(
+    maDeTai: number,
+    maHoSo: number,
+    user: CurrentUserPayload,
+  ): Promise<{ message: string; maHoSo: number }> {
+    const deTai = await this.timDeTai(maDeTai);
+    const hoSo = await this.hoSoRepository.findOneBy({ maHoSo, maDeTai });
+    if (!hoSo) {
+      throw new NotFoundException(`Không tìm thấy hồ sơ với ID: ${maHoSo}`);
+    }
+
+    const maNguoiDung = this.chuanHoaMa(user.maDinhDanh);
+    const nguoiNop = this.chuanHoaMa(hoSo.nguoiNop);
+    const maGvDeTai = this.chuanHoaMa(deTai.maGV);
+
+    let allowed = false;
+    if (user.role === 'QTV') {
+      allowed = true;
+    } else if (user.role === 'GV') {
+      allowed =
+        Boolean(maNguoiDung) &&
+        (maNguoiDung === maGvDeTai || maNguoiDung === nguoiNop);
+    } else if (user.role === 'SV') {
+      allowed = Boolean(maNguoiDung) && maNguoiDung === nguoiNop;
+    }
+
+    if (!allowed) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'KHONG_DU_QUYEN',
+        message: 'Bạn chỉ được xóa hồ sơ do chính mình nộp hoặc thuộc đề tài bạn hướng dẫn',
+      });
+    }
+
+    await this.hoSoRepository.delete({ maHoSo, maDeTai });
+
+    // Xóa tệp vật lý trên ổ đĩa (nếu còn tồn tại)
+    const rel = (hoSo.duongDan || '').replace(/^uploads[/\\]/, '');
+    if (rel) {
+      const fullPath = path.resolve(this.uploadRoot, rel);
+      if (fullPath.startsWith(this.uploadRoot + path.sep)) {
+        await fs.unlink(fullPath).catch(() => {});
+      }
+    }
+
+    return { message: 'Đã xóa hồ sơ thành công', maHoSo };
+  }
 }
