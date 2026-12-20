@@ -45,6 +45,27 @@ export class ReportService {
     }
   }
 
+  /** Kéo đủ tất cả các trang (size=100) thay vì chỉ lấy mặc định 20 dòng của trang 1 */
+  private async fetchAllPages(baseUrl: string, auth?: string): Promise<any[]> {
+    const items: any[] = [];
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    let page = 1;
+    while (page <= 50) {
+      const res = await this.fetchJson<any>(`${baseUrl}${sep}page=${page}&size=100`, auth);
+      if (!res) break;
+      if (Array.isArray(res)) {
+        items.push(...res);
+        break;
+      }
+      const batch: any[] = res.data ?? [];
+      items.push(...batch);
+      const totalPages = Number(res.totalPages ?? 1);
+      if (page >= totalPages || batch.length === 0) break;
+      page += 1;
+    }
+    return items;
+  }
+
   // =========================================================================
   // 1. TỔNG QUAN (FR-16)
   // =========================================================================
@@ -66,14 +87,12 @@ export class ReportService {
 
         // Nếu bản sao đọc chưa có dữ liệu sự kiện, lấy trực tiếp từ các dịch vụ nguồn
         if (tongSinhVien === 0 && tongDeTai === 0 && dangKyList.length === 0) {
-          const [svRes, gvRes, dtRes, dkRes] = await Promise.all([
+          const [svRes, gvRes, topics, regs] = await Promise.all([
             this.fetchJson<any>(`${academicUrl}/sinh-vien?size=1`, auth),
             this.fetchJson<any>(`${academicUrl}/giang-vien?size=1`, auth),
-            this.fetchJson<any>(deTaiUrl, auth),
-            this.fetchJson<any>(`${dangKyUrl}?size=100`, auth),
+            this.fetchAllPages(deTaiUrl, auth),
+            this.fetchAllPages(dangKyUrl, auth),
           ]);
-          const topics: any[] = Array.isArray(dtRes) ? dtRes : (dtRes?.data ?? []);
-          const regs: any[] = Array.isArray(dkRes) ? dkRes : (dkRes?.data ?? []);
           const deTaiTheoTrangThai: Record<string, number> = {};
           let tongChiTieu = 0;
           for (const dt of topics) {
@@ -149,12 +168,10 @@ export class ReportService {
         const deTaiCuaToi = await this.dtRepo.find({ where: { MaGV: maGV } });
 
         if (deTaiCuaToi.length === 0 && maGV) {
-          const [dtRes, dkRes] = await Promise.all([
-            this.fetchJson<any>(`${deTaiUrl}?maGV=${encodeURIComponent(maGV)}`, auth),
-            this.fetchJson<any>(`${dangKyUrl}?size=100`, auth),
+          const [topics, regs] = await Promise.all([
+            this.fetchAllPages(`${deTaiUrl}?maGV=${encodeURIComponent(maGV)}`, auth),
+            this.fetchAllPages(dangKyUrl, auth),
           ]);
-          const topics: any[] = Array.isArray(dtRes) ? dtRes : (dtRes?.data ?? []);
-          const regs: any[] = Array.isArray(dkRes) ? dkRes : (dkRes?.data ?? []);
           const deTaiTheoTrangThai: Record<string, number> = {};
           let tongChiTieu = 0;
           for (const dt of topics) {
@@ -246,13 +263,12 @@ export class ReportService {
           : null;
 
         if (!sv && !dangKy && maSV) {
-          const [svLive, dkRes, dtRes] = await Promise.all([
+          const [svLive, dkRes, topics] = await Promise.all([
             this.fetchJson<any>(`${academicUrl}/sinh-vien/${encodeURIComponent(maSV)}`, auth),
             this.fetchJson<any>(`${dangKyUrl}?size=10`, auth),
-            this.fetchJson<any>(`${deTaiUrl}?size=100`, auth),
+            this.fetchAllPages(deTaiUrl, auth),
           ]);
           const regs: any[] = Array.isArray(dkRes) ? dkRes : (dkRes?.data ?? []);
-          const topics: any[] = Array.isArray(dtRes) ? dtRes : (dtRes?.data ?? []);
           const latest = regs[0] || null;
           const matchedTopic = latest
             ? topics.find((t) => Number(t.maDeTai) === Number(latest.maDeTai))
@@ -416,12 +432,10 @@ export class ReportService {
         user.role === 'GV' && user.maDinhDanh
           ? `${deTaiUrl}?maGV=${encodeURIComponent(user.maDinhDanh)}`
           : deTaiUrl;
-      const [dtRes, dkRes] = await Promise.all([
-        this.fetchJson<any>(topicQuery, auth),
-        this.fetchJson<any>(`${dangKyUrl}?size=100`, auth),
+      const [topics, regs] = await Promise.all([
+        this.fetchAllPages(topicQuery, auth),
+        this.fetchAllPages(dangKyUrl, auth),
       ]);
-      const topics: any[] = Array.isArray(dtRes) ? dtRes : (dtRes?.data ?? []);
-      const regs: any[] = Array.isArray(dkRes) ? dkRes : (dkRes?.data ?? []);
       const approvedByTopic = new Map<number, number>();
       for (const dk of regs) {
         if (dk.trangThai === 'DA_DUYET') {
@@ -566,12 +580,10 @@ export class ReportService {
     if (allStudents.length === 0 && (await this.svRepo.count()) === 0) {
       const academicUrl = this.config.get<string>('ACADEMIC_URL', 'http://localhost:3001');
       const dangKyUrl = this.config.get<string>('DANGKY_URL', 'http://localhost:3003/dang-ky');
-      const [svRes, dkRes] = await Promise.all([
-        this.fetchJson<any>(`${academicUrl}/sinh-vien?size=100`, auth),
-        this.fetchJson<any>(`${dangKyUrl}?size=100`, auth),
+      const [svList, dkList] = await Promise.all([
+        this.fetchAllPages(`${academicUrl}/sinh-vien`, auth),
+        this.fetchAllPages(dangKyUrl, auth),
       ]);
-      const svList: any[] = Array.isArray(svRes) ? svRes : (svRes?.data ?? []);
-      const dkList: any[] = Array.isArray(dkRes) ? dkRes : (dkRes?.data ?? []);
       allStudents = svList
         .filter((sv) => {
           if (filter.maNganh && sv.maNganh !== filter.maNganh) return false;
