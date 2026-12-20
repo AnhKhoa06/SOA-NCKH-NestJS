@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CommonModule } from '@app/common';
+import { AcademicEventsModule } from './academic-events.module';
 import { SinhVienModule } from './sinh-vien.module';
 import { NganhModule } from './nganh.module';
 import { GiangVienModule } from './giang-vien.module';
@@ -32,6 +33,7 @@ import { LopModule } from './lop.module';
     GiangVienModule,
     KhoaModule,
     LopModule,
+    AcademicEventsModule,
     CommonModule,
   ],
 })

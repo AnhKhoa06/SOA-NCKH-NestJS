@@ -2,12 +2,14 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Like, Repository } from 'typeorm';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import 'multer';
+import type { CurrentUserPayload } from '@app/common';
 import { Khoa } from './khoa.entity';
 import { Nganh } from './nganh.entity';
 import { GiangVien } from './giang-vien.entity';
@@ -15,6 +17,7 @@ import { CreateKhoaDto } from './dto/create-khoa.dto';
 import { UpdateKhoaDto } from './dto/update-khoa.dto';
 import { QueryKhoaDto } from './dto/query-khoa.dto';
 import { chayImportDong, docBangImport, layGiaTriCot } from './import.util';
+import { AcademicEventsService } from './academic-events.service';
 
 @Injectable()
 export class KhoaService {
@@ -23,10 +26,16 @@ export class KhoaService {
     @InjectRepository(Nganh) private readonly nganhRepo: Repository<Nganh>,
     @InjectRepository(GiangVien)
     private readonly gvRepo: Repository<GiangVien>,
+    @Optional() private readonly events?: AcademicEventsService,
   ) {}
 
-  async create(dto: CreateKhoaDto): Promise<Khoa> {
+  async create(
+    dto: CreateKhoaDto,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ): Promise<Khoa> {
     const existing = await this.repo.findOne({ where: { maKhoa: dto.maKhoa } });
+    let saved: Khoa;
     if (existing) {
       if (existing.trangThai === 'HOAT_DONG') {
         throw new ConflictException({
@@ -37,14 +46,26 @@ export class KhoaService {
       }
       // Nếu khoa đã bị xóa mềm (NGUNG_HOAT_DONG), khôi phục và cập nhật lại thông tin mới
       Object.assign(existing, dto, { trangThai: 'HOAT_DONG' });
-      return this.repo.save(existing);
+      saved = await this.repo.save(existing);
+    } else {
+      saved = await this.repo.save(this.repo.create(dto));
     }
-    return this.repo.save(this.repo.create(dto));
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'THEM_KHOA',
+      doiTuong: `Khoa:${saved.maKhoa}`,
+      correlationId,
+    });
+    return saved;
   }
 
-  async importFromFile(file: Express.Multer.File) {
+  async importFromFile(
+    file: Express.Multer.File,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ) {
     const rows = await docBangImport(file);
-    return chayImportDong(rows, async (row) => {
+    const result = await chayImportDong(rows, async (row) => {
       const dto = plainToInstance(CreateKhoaDto, {
         maKhoa: layGiaTriCot(row, ['makhoa'], 0),
         tenKhoa: layGiaTriCot(row, ['tenkhoa'], 1),
@@ -54,8 +75,15 @@ export class KhoaService {
         const msgs = errs.flatMap((e) => Object.values(e.constraints || {}));
         throw new Error(msgs.join('; ') || 'Dữ liệu khoa không hợp lệ');
       }
-      await this.create(dto);
+      await this.create(dto, user, correlationId);
     });
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'IMPORT_KHOA',
+      doiTuong: `Khoa:import(${result.success}/${result.success + result.failed})`,
+      correlationId,
+    });
+    return result;
   }
 
   async findAll(q: QueryKhoaDto) {
@@ -89,13 +117,29 @@ export class KhoaService {
     return khoa;
   }
 
-  async update(maKhoa: string, dto: UpdateKhoaDto): Promise<Khoa> {
+  async update(
+    maKhoa: string,
+    dto: UpdateKhoaDto,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ): Promise<Khoa> {
     const khoa = await this.findOne(maKhoa);
     Object.assign(khoa, dto);
-    return this.repo.save(khoa);
+    const saved = await this.repo.save(khoa);
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'SUA_KHOA',
+      doiTuong: `Khoa:${saved.maKhoa}`,
+      correlationId,
+    });
+    return saved;
   }
 
-  async remove(maKhoa: string): Promise<{ message: string }> {
+  async remove(
+    maKhoa: string,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ): Promise<{ message: string }> {
     const khoa = await this.findOne(maKhoa);
     const soNganh = await this.nganhRepo.count({
       where: { maKhoa, trangThai: 'HOAT_DONG' },
@@ -112,6 +156,12 @@ export class KhoaService {
     }
     khoa.trangThai = 'NGUNG_HOAT_DONG';
     await this.repo.save(khoa);
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'XOA_KHOA',
+      doiTuong: `Khoa:${khoa.maKhoa}`,
+      correlationId,
+    });
     return { message: `Đã xóa khoa ${maKhoa}` };
   }
 }

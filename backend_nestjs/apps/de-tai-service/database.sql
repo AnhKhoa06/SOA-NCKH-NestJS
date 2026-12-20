@@ -62,3 +62,45 @@ CREATE TABLE IF NOT EXISTS HoSoDeTai (
     UNIQUE KEY UQ_HoSo_DeTai_Loai_PhienBan (MaDeTai, Loai, PhienBan),
     CONSTRAINT fk_hoso_detai FOREIGN KEY (MaDeTai) REFERENCES DeTai(MaDeTai)
 ) CHARACTER SET utf8mb4;
+
+-- Module Hội đồng và chấm điểm nghiệm thu (Khương, FR-28, FR-29)
+CREATE TABLE IF NOT EXISTS HoiDong (
+    MaHoiDong INT PRIMARY KEY AUTO_INCREMENT,
+    TenHoiDong VARCHAR(255) NOT NULL,
+    MaDeTai INT NOT NULL,
+    NgayThanhLap DATE DEFAULT (CURRENT_DATE),
+    NgayHop DATETIME NULL,
+    DiaDiem VARCHAR(255) NULL,
+    TrangThai VARCHAR(30) NOT NULL DEFAULT 'NHAP',
+    LyDoNgoaiLe VARCHAR(500) NULL,
+    DiemTrungBinh DECIMAL(4,2) NULL,
+    KetLuan VARCHAR(30) NULL,
+    SoLanChinhSua INT NOT NULL DEFAULT 0,
+    NgayChot DATETIME NULL,
+    NgayChotDiem DATETIME NULL,
+    KEY IX_HoiDong_MaDeTai (MaDeTai),
+    KEY IX_HoiDong_TrangThai (TrangThai),
+    CONSTRAINT fk_hoidong_detai FOREIGN KEY (MaDeTai) REFERENCES DeTai(MaDeTai)
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ThanhVienHoiDong (
+    MaThanhVien INT PRIMARY KEY AUTO_INCREMENT,
+    MaHoiDong INT NOT NULL,
+    MaGV VARCHAR(20) NOT NULL,
+    VaiTro VARCHAR(50) NOT NULL DEFAULT 'UY_VIEN',
+    UNIQUE KEY UQ_ThanhVien_HoiDong_GV (MaHoiDong, MaGV),
+    CONSTRAINT fk_thanhvien_hoidong FOREIGN KEY (MaHoiDong) REFERENCES HoiDong(MaHoiDong) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS DiemNghiemThu (
+    MaDiem INT PRIMARY KEY AUTO_INCREMENT,
+    MaHoiDong INT NOT NULL,
+    MaGV VARCHAR(20) NOT NULL,
+    TieuChi VARCHAR(50) NOT NULL,
+    Diem DECIMAL(4,2) NOT NULL,
+    NhanXet VARCHAR(500) NULL,
+    NgayCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT chk_diem_nghiem_thu CHECK (Diem >= 0 AND Diem <= 10),
+    UNIQUE KEY UQ_Diem_HoiDong_GV_TieuChi (MaHoiDong, MaGV, TieuChi),
+    CONSTRAINT fk_diem_hoidong FOREIGN KEY (MaHoiDong) REFERENCES HoiDong(MaHoiDong) ON DELETE CASCADE
+) CHARACTER SET utf8mb4;

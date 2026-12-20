@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "Khương - Academic Service & Hội đồng nghiệm thu (FR-01..05, FR-28..29)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:3000" },
+    { "key": "token_admin", "value": "" },
+    { "key": "token_gv_chutich", "value": "" },
+    { "key": "token_gv_thuky", "value": "" },
+    { "key": "token_gv_phanbien", "value": "" },
+    { "key": "maDeTai", "value": "1" },
+    { "key": "maHoiDong", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "0. Đăng nhập QTV (admin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login QTV 200/201', () => pm.expect([200, 201]).to.include(pm.response.code));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('token_admin', j.access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"username\":\"admin\",\"password\":\"admin123\"}" },
+        "url": "{{base}}/auth/login"
+      }
+    },
+    {
+      "name": "1. Academic (A1/A3) - Tạo Khoa mới (phát EV-11)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"maKhoa\":\"TOAN\",\"tenKhoa\":\"Toán - Tin học\"}" },
+        "url": "{{base}}/khoa"
+      }
+    },
+    {
+      "name": "2. Academic (A1/A4) - Tra cứu Ngành theo mã",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_admin}}" }],
+        "url": "{{base}}/nganh/KTPM"
+      }
+    },
+    {
+      "name": "3. Academic (A5/A8) - Thêm Sinh viên (phát EV-01 & EV-11)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tạo SV 201 hoặc trùng 409', () => pm.expect([201, 409]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"maSV\":\"SV901\",\"hoTen\":\"Nguyễn Minh Khương\",\"email\":\"sv901@example.com\",\"lop\":\"K46D\",\"maNganh\":\"KTPM\",\"gpa\":3.6}"
+        },
+        "url": "{{base}}/sinh-vien"
+      }
+    },
+    {
+      "name": "4. Academic (A5) - Tra cứu Sinh viên theo lô",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_admin}}" }],
+        "url": "{{base}}/sinh-vien?maSV=SV001,SV002"
+      }
+    },
+    {
+      "name": "5. Academic (A8) - Cập nhật Sinh viên (phát EV-01 & EV-11)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"gpa\":3.75}" },
+        "url": "{{base}}/sinh-vien/SV901"
+      }
+    },
+    {
+      "name": "6. Hội đồng (B2/B3) - Lập hội đồng hợp lệ cho đề tài CHO_NGHIEM_THU",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lập hội đồng 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('maHoiDong', String(j.maHoiDong));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tenHoiDong\": \"Hội đồng nghiệm thu Đề tài #{{maDeTai}}\",\n  \"maDeTai\": {{maDeTai}},\n  \"ngayHop\": \"2026-12-28T09:00:00.000Z\",\n  \"diaDiem\": \"Phòng B204\",\n  \"thanhViens\": [\n    { \"maGV\": \"GV002\", \"vaiTro\": \"CHU_TICH\" },\n    { \"maGV\": \"GV003\", \"vaiTro\": \"THU_KY\" },\n    { \"maGV\": \"GV004\", \"vaiTro\": \"PHAN_BIEN\" }\n  ]\n}"
+        },
+        "url": "{{base}}/hoi-dong"
+      }
+    },
+    {
+      "name": "7. Hội đồng (B4) - QTV chốt hội đồng (phát EV-15)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Chốt hội đồng 200', () => pm.response.to.have.status(200));",
+              "pm.test('Trạng thái DA_CHOT', () => pm.expect(pm.response.json().trangThai).to.eql('DA_CHOT'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ngayHop\":\"2026-12-28T09:00:00.000Z\",\"diaDiem\":\"Phòng B204\"}"
+        },
+        "url": "{{base}}/hoi-dong/{{maHoiDong}}/chot"
+      }
+    },
+    {
+      "name": "8. Hội đồng (B7) - Tra cứu chi tiết hội đồng",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_admin}}" }],
+        "url": "{{base}}/hoi-dong/{{maHoiDong}}"
+      }
+    },
+    {
+      "name": "9. Hội đồng (B7) - Tra cứu theo mã đề tài",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token_admin}}" }],
+        "url": "{{base}}/hoi-dong?maDeTai={{maDeTai}}"
+      }
+    },
+    {
+      "name": "10. Hội đồng (B5) - Thành viên chấm điểm (PUT /hoi-dong/:id/diem)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Chấm điểm 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_gv_chutich}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"diems\": [\n    { \"tieuChi\": \"NOI_DUNG\", \"diem\": 8.5, \"nhanXet\": \"Nội dung bám sát mục tiêu\" },\n    { \"tieuChi\": \"PHUONG_PHAP\", \"diem\": 8.0, \"nhanXet\": \"Phương pháp rõ ràng\" },\n    { \"tieuChi\": \"KET_QUA\", \"diem\": 9.0, \"nhanXet\": \"Kết quả thực nghiệm tốt\" },\n    { \"tieuChi\": \"BAO_CAO\", \"diem\": 8.5, \"nhanXet\": \"Trình bày mạch lạc\" }\n  ]\n}"
+        },
+        "url": "{{base}}/hoi-dong/{{maHoiDong}}/diem"
+      }
+    },
+    {
+      "name": "11. Hội đồng (B6) - Chủ tịch chốt điểm & kết luận (phát EV-16)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Chốt điểm 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('Có kết luận DAT/CHUA_DAT', () => pm.expect(['DAT','CHUA_DAT']).to.include(j.ketLuan));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token_gv_chutich}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{base}}/hoi-dong/{{maHoiDong}}/chot-diem"
+      }
+    }
+  ]
+}
