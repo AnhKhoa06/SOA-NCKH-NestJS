@@ -30,8 +30,12 @@ export class SinhVienController {
 
   @Roles('QTV')
   @Post()
-  create(@Body() data: CreateSinhVienDto) {
-    return this.sinhVienService.create(data);
+  create(
+    @Body() data: CreateSinhVienDto,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.sinhVienService.create(data, user, correlationId);
   }
 
   @Roles('QTV')
@@ -51,11 +55,15 @@ export class SinhVienController {
       },
     }),
   )
-  importExcel(@UploadedFile() file: Express.Multer.File) {
+  importExcel(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
     if (!file) {
       throw new BadRequestException('Vui lòng tải lên tệp .csv hoặc .xlsx');
     }
-    return this.sinhVienService.importFromExcel(file);
+    return this.sinhVienService.importFromExcel(file, user, correlationId);
   }
 
   @Get()
@@ -88,6 +96,7 @@ export class SinhVienController {
     @Body() data: UpdateSinhVienDto,
     @CurrentUser() user: CurrentUserPayload,
     @Headers('authorization') auth?: string,
+    @Headers('x-correlation-id') correlationId?: string,
   ) {
     if (user.role === 'SV') {
       if (user.maDinhDanh?.toUpperCase() !== maSV.trim().toUpperCase()) {
@@ -102,9 +111,9 @@ export class SinhVienController {
         ...(data.hoTen !== undefined ? { hoTen: data.hoTen } : {}),
         ...(data.email !== undefined ? { email: data.email } : {}),
       };
-      return this.sinhVienService.update(maSV, selfData, auth);
+      return this.sinhVienService.update(maSV, selfData, auth, user, correlationId);
     }
-    return this.sinhVienService.update(maSV, data, auth);
+    return this.sinhVienService.update(maSV, data, auth, user, correlationId);
   }
 
   @Roles('QTV')
@@ -112,18 +121,24 @@ export class SinhVienController {
   doiTrangThai(
     @Param('maSV') maSV: string,
     @Body('trangThai') trangThai: 'HOAT_DONG' | 'NGUNG_HOAT_DONG',
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('x-correlation-id') correlationId?: string,
   ) {
     if (trangThai !== 'HOAT_DONG' && trangThai !== 'NGUNG_HOAT_DONG') {
       throw new BadRequestException(
         'trangThai phải là HOAT_DONG hoặc NGUNG_HOAT_DONG',
       );
     }
-    return this.sinhVienService.doiTrangThai(maSV, trangThai);
+    return this.sinhVienService.doiTrangThai(maSV, trangThai, user, correlationId);
   }
 
   @Roles('QTV')
   @Delete(':maSV')
-  remove(@Param('maSV') maSV: string) {
-    return this.sinhVienService.remove(maSV);
+  remove(
+    @Param('maSV') maSV: string,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.sinhVienService.remove(maSV, user, correlationId);
   }
 }

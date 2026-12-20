@@ -46,6 +46,19 @@ CREATE TABLE SinhVien (
     CONSTRAINT chk_sv_gpa CHECK (GPA IS NULL OR (GPA >= 0 AND GPA <= 4.0))
 ) CHARACTER SET utf8mb4;
 
+CREATE TABLE IF NOT EXISTS OutboxEvent (
+    Id VARCHAR(36) PRIMARY KEY,
+    EventType VARCHAR(100) NOT NULL,
+    RoutingKey VARCHAR(100) NOT NULL,
+    Payload TEXT NOT NULL,
+    Status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    Attempts INT NOT NULL DEFAULT 0,
+    LastError TEXT NULL,
+    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    SentAt DATETIME NULL,
+    KEY IX_OutboxEvent_Status_CreatedAt (Status, CreatedAt)
+) CHARACTER SET utf8mb4;
+
 -- Dữ liệu mẫu (khớp tài khoản thử QTV001, GV001, SV001, SV002)
 INSERT INTO Khoa (MaKhoa, TenKhoa) VALUES ('CNTT', 'Công nghệ thông tin');
 INSERT INTO Nganh (MaNganh, TenNganh, MaKhoa) VALUES

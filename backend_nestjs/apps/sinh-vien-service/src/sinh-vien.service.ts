@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -17,6 +18,7 @@ import { CreateSinhVienDto } from './dto/create-sinh-vien.dto';
 import { UpdateSinhVienDto } from './dto/update-sinh-vien.dto';
 import { QuerySinhVienDto } from './dto/query-sinh-vien.dto';
 import { chayImportDong, docBangImport, layGiaTriCot } from './import.util';
+import { AcademicEventsService } from './academic-events.service';
 
 @Injectable()
 export class SinhVienService {
@@ -25,6 +27,8 @@ export class SinhVienService {
     private readonly sinhVienRepository: Repository<SinhVien>,
     @InjectRepository(Nganh)
     private readonly nganhRepository: Repository<Nganh>,
+    @Optional()
+    private readonly events?: AcademicEventsService,
   ) {}
 
   private async kiemTraNganh(maNganh?: string): Promise<void> {
@@ -36,7 +40,11 @@ export class SinhVienService {
   }
 
   // CREATE - Thêm sinh viên mới
-  async create(data: CreateSinhVienDto): Promise<SinhVien> {
+  async create(
+    data: CreateSinhVienDto,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ): Promise<SinhVien> {
     const maSV = (data.maSV?.trim() || data.MaSV?.trim() || '').toUpperCase();
     if (!maSV) {
       throw new BadRequestException('Mã sinh viên không được để trống');
@@ -68,25 +76,40 @@ export class SinhVienService {
     const studentData = { ...data };
     delete studentData.maSV;
     delete studentData.MaSV;
+    let saved: SinhVien;
     if (existingStudent) {
       Object.assign(existingStudent, studentData, {
         email: data.email?.trim() || undefined,
         maSV,
         trangThai: 'HOAT_DONG',
       });
-      return await this.sinhVienRepository.save(existingStudent);
+      saved = await this.sinhVienRepository.save(existingStudent);
+    } else {
+      const sinhVien = this.sinhVienRepository.create({
+        ...studentData,
+        email: data.email?.trim() || undefined,
+        maSV,
+      });
+      saved = await this.sinhVienRepository.save(sinhVien);
     }
-    const sinhVien = this.sinhVienRepository.create({
-      ...studentData,
-      email: data.email?.trim() || undefined,
-      maSV,
+
+    await this.events?.emitSinhVienThayDoi(saved, correlationId);
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'THEM_SINH_VIEN',
+      doiTuong: `SinhVien:${saved.maSV}`,
+      correlationId,
     });
-    return await this.sinhVienRepository.save(sinhVien);
+    return saved;
   }
 
-  async importFromExcel(file: Express.Multer.File) {
+  async importFromExcel(
+    file: Express.Multer.File,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ) {
     const rows = await docBangImport(file);
-    return chayImportDong(rows, async (row) => {
+    const result = await chayImportDong(rows, async (row) => {
       const maSV = layGiaTriCot(row, ['masv'], 0);
       const hoTen = layGiaTriCot(row, ['hoten'], 1);
       const email = layGiaTriCot(row, ['email'], 2);
@@ -114,8 +137,15 @@ export class SinhVienService {
         throw new Error(messages.join('; ') || 'Dữ liệu sinh viên không hợp lệ');
       }
 
-      await this.create(data);
+      await this.create(data, user, correlationId);
     });
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'IMPORT_SINH_VIEN',
+      doiTuong: `SinhVien:import(${result.success}/${result.success + result.failed})`,
+      correlationId,
+    });
+    return result;
   }
 
   async findAll(q: QuerySinhVienDto, user: CurrentUserPayload) {
@@ -221,6 +251,8 @@ export class SinhVienService {
     maSV: string,
     data: UpdateSinhVienDto,
     auth?: string,
+    user?: CurrentUserPayload,
+    correlationId?: string,
   ): Promise<SinhVien> {
     const sinhVien = await this.findOne(maSV);
     await this.kiemTraNganh(data.maNganh);
@@ -232,25 +264,53 @@ export class SinhVienService {
     if (data.email !== undefined) {
       await this.dongBoEmailTaiKhoan(saved.maSV, saved.email, auth);
     }
+    await this.events?.emitSinhVienThayDoi(saved, correlationId);
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'SUA_SINH_VIEN',
+      doiTuong: `SinhVien:${saved.maSV}`,
+      correlationId,
+    });
     return saved;
   }
 
   async doiTrangThai(
     maSV: string,
     trangThai: 'HOAT_DONG' | 'NGUNG_HOAT_DONG',
+    user?: CurrentUserPayload,
+    correlationId?: string,
   ): Promise<SinhVien> {
     const sinhVien = await this.sinhVienRepository.findOne({ where: { maSV } });
     if (!sinhVien) {
       throw new NotFoundException(`Không tìm thấy sinh viên ${maSV}`);
     }
     sinhVien.trangThai = trangThai;
-    return this.sinhVienRepository.save(sinhVien);
+    const saved = await this.sinhVienRepository.save(sinhVien);
+    await this.events?.emitSinhVienThayDoi(saved, correlationId);
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'DOI_TRANG_THAI_SINH_VIEN',
+      doiTuong: `SinhVien:${saved.maSV}:${trangThai}`,
+      correlationId,
+    });
+    return saved;
   }
 
-  async remove(maSV: string): Promise<{ message: string }> {
+  async remove(
+    maSV: string,
+    user?: CurrentUserPayload,
+    correlationId?: string,
+  ): Promise<{ message: string }> {
     const sinhVien = await this.findOne(maSV);
     sinhVien.trangThai = 'NGUNG_HOAT_DONG';
-    await this.sinhVienRepository.save(sinhVien);
+    const saved = await this.sinhVienRepository.save(sinhVien);
+    await this.events?.emitSinhVienThayDoi(saved, correlationId);
+    await this.events?.emitThaoTacQuanTrong({
+      user,
+      hanhDong: 'XOA_SINH_VIEN',
+      doiTuong: `SinhVien:${saved.maSV}`,
+      correlationId,
+    });
     return { message: `Đã xóa sinh viên ${maSV}` };
   }
 }
