@@ -24,32 +24,32 @@ Hệ thống đã hoàn thiện **8 dịch vụ** (7 dịch vụ NestJS + 1 dị
 | API Gateway (cổng 3000) & thư viện dùng chung (`libs/common`, `libs/events`)                         | Xong: proxy, JWT + phân quyền 3 vai trò, rate limit, `X-Correlation-Id`, CORS, `ResilientHttpClient`, Outbox/DLQ RabbitMQ, **`GET /health` tổng hợp**, **Swagger `/api-docs` tổng hợp**       |
 | **Docker Compose toàn hệ thống & Kiểm thử E2E (Giai đoạn 5 — E1→E4)**                                | Xong: `docker-compose.yml` (MySQL + RabbitMQ + 8 dịch vụ + Frontend, mạng nội bộ chỉ mở cổng 3000 & 5173), `docker-compose.dev.yml`, kịch bản kiểm thử `npm run test:e2e:full` (SRS 9.3)       |
 
-## Kiến trúc đích (theo SRS) — 8 dịch vụ
+## Kiến trúc hệ thống (theo SRS) — 8 dịch vụ
 
 ```
-Postman / Frontend
+Postman / Frontend React (:5173)
    │  HTTP/REST (JSON, Bearer JWT)
    ▼
-API Gateway                 :3000 ── điểm vào chung: định tuyến, xác thực tập trung, ghi log
-   ├──► auth-service            :3004 ── CSDL qldatn_auth (dự kiến)
-   ├──► academic-service        :3001 ── CSDL qldatn_sinhvien (khoa, ngành, sinh viên, giảng viên)
-   ├──► topic-service           :3002 ── CSDL qldatn_detai (đề tài, đợt, hồ sơ, hội đồng, nghiệm thu)
-   ├──► registration-service    :3003 ── CSDL qldatn_dangky (đăng ký, chỉ tiêu)
-   ├──► notification-service    :3005 ── CSDL qldatn_thongbao (dự kiến) — thông báo, nhật ký, nhắc hạn
-   ├──► report-service          :3006 ── CSDL qldatn_baocao (dự kiến) — thống kê, báo cáo (bản sao đọc)
-   └──► ai-service              :3007 ── CSDL qldatn_ai (dự kiến) + kho vector — kiểm tra trùng (RAG), gợi ý hội đồng
-              │  HTTP, chuyển tiếp header Authorization
-              ├──► registration → academic  (xác nhận sinh viên)
-              ├──► registration → topic     (xác nhận đề tài, chỉ tiêu)
-              ├──► topic → academic         (xác nhận ngành, giảng viên)
-              └──► ai-service → topic, academic (đọc đề tài, giảng viên để gợi ý/so khớp)
+API Gateway                 :3000 ── điểm vào chung: định tuyến, JWT & RBAC, rate limit, /health & /api-docs tổng hợp
+   ├──► auth-service            :3004 ── CSDL qldatn_auth (tài khoản, refresh token xoay vòng)
+   ├──► academic-service        :3001 ── CSDL qldatn_sinhvien (khoa, ngành, lớp, sinh viên, giảng viên)
+   ├──► topic-service           :3002 ── CSDL qldatn_detai (đề tài, đợt, hồ sơ, hội đồng, chấm điểm)
+   ├──► registration-service    :3003 ── CSDL qldatn_dangky (đăng ký, khóa chỉ tiêu đồng thời)
+   ├──► notification-service    :3005 ── CSDL qldatn_thongbao (thông báo, nhật ký hoạt động, nhắc hạn)
+   ├──► report-service          :3006 ── CSDL qldatn_baocao (thống kê, xuất Excel/CSV, quy đổi giờ NCKH)
+   └──► ai-service (Python)     :3007 ── CSDL qldatn_ai + ChromaDB (kiểm tra trùng RAG, gợi ý hội đồng)
+              │
+              ├── HTTP nội bộ (chuyển tiếp Authorization & X-Correlation-Id):
+              │   registration → academic, topic | topic → academic, registration | ai → topic, academic
+              └── RabbitMQ (datn.events + Outbox + DLQ):
+                  EV-01, EV-06..13, EV-15..16 giao tiếp bất đồng bộ giữa các dịch vụ
 ```
 
 Nguyên tắc đang áp dụng (chi tiết ở Chương 7 của SRS):
 
-- Mỗi dịch vụ là một tiến trình riêng: `main.ts`, `.env`, cổng và CSDL riêng. Không khóa ngoại giữa các CSDL.
-- Dịch vụ không đọc CSDL của dịch vụ khác, chỉ gọi qua API; Registration không sao chép dữ liệu sinh viên/đề tài mà luôn hỏi lại Academic/Topic (NFR-04).
-- - `libs/common` chỉ chứa mã hạ tầng dùng chung (guard JWT, `RolesGuard`, decorator `@Public()`, `@Roles()`, `@CurrentUser()`), không chứa entity hay nghiệp vụ.
+- Mỗi dịch vụ là một tiến trình/container riêng: `main.ts` (hoặc `app/main.py`), `.env`, cổng và CSDL riêng. Không khóa ngoại giữa các CSDL.
+- Dịch vụ không đọc CSDL của dịch vụ khác, chỉ gọi qua API hoặc trao đổi sự kiện qua RabbitMQ (NFR-04, NFR-05).
+- `libs/common` chứa mã hạ tầng dùng chung (`JwtAuthGuard`, `RolesGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`, `AllExceptionsFilter`, `ResilientHttpClient`, `HealthModule`, `setupSwagger`), không chứa entity nghiệp vụ; `libs/events` cung cấp Outbox, Idempotent Consumer và DLQ cho RabbitMQ.
 - AI Service chỉ **gợi ý**, không tự quyết định thay con người (BR-22): kiểm tra trùng và gợi ý hội đồng đều cần người duyệt lại.
 
 ## Các dịch vụ (tên hiện tại trong mã nguồn → tên đích theo SRS)
@@ -72,23 +72,32 @@ Lưu ý tên database vẫn giữ tiền tố `qldatn_` (viết tắt cũ của 
 ```
 SOA-NCKH-NestJS/
 ├── backend_nestjs/
+│   ├── Dockerfile                   # Image dùng chung cho 7 dịch vụ NestJS
 │   ├── apps/
-│   │   ├── api-gateway/
-│   │   ├── auth-service/
-│   │   ├── sinh-vien-service/       # → Academic Service
-│   │   ├── de-tai-service/          # → Topic Service
-│   │   ├── dang-ky-service/         # → Registration Service
-│   │   ├── notification-service/    # (sẽ tạo)
-│   │   ├── report-service/          # (sẽ tạo)
-│   │   └── ai-service/              # (sẽ tạo, Python + FastAPI, không phải NestJS)
-│   ├── libs/common/
+│   │   ├── api-gateway/             # Cổng 3000 — Gateway, /health & /api-docs tổng hợp
+│   │   ├── auth-service/            # Cổng 3004 — Xác thực JWT & quản lý tài khoản
+│   │   ├── sinh-vien-service/       # Cổng 3001 — Academic Service
+│   │   ├── de-tai-service/          # Cổng 3002 — Topic Service (đề tài, đợt, hồ sơ, hội đồng)
+│   │   ├── dang-ky-service/         # Cổng 3003 — Registration Service
+│   │   ├── notification-service/    # Cổng 3005 — Notification Service
+│   │   ├── report-service/          # Cổng 3006 — Report Service
+│   │   └── ai-service/              # Cổng 3007 — AI Service (Python + FastAPI + ChromaDB + Dockerfile)
+│   ├── libs/
+│   │   ├── common/                  # Guard, Roles, Filter lỗi, HTTP Client, Health, Swagger
+│   │   └── events/                  # RabbitMQ Outbox, Idempotent Consumer, DLQ
+│   ├── scripts/                     # seed-users.js, e2e-soa.js, e2e-full-srs.js
 │   ├── .env.example
 │   ├── nest-cli.json
 │   └── tsconfig.json
-├── frontend_react/
+├── frontend_react/                  # Giao diện React (Vite + Nginx Dockerfile) theo 3 vai trò
 ├── docs/
-│   └── SRS_SOA-NCKH.docx            # Tài liệu đặc tả yêu cầu phần mềm đầy đủ
-└── phancong.md                      # Phân công công việc và hướng dẫn cho từng thành viên
+│   ├── SRS_SOA-NCKH.docx            # Tài liệu đặc tả yêu cầu phần mềm đầy đủ
+│   ├── CAP_NHAT_SRS_MUC_10_2.md     # Bản cập nhật Bảng 84, Bảng 85 (OI-01→09) & 7 tính chất SOA
+│   └── postman/                     # Bộ collection Postman kiểm thử các dịch vụ
+├── docker-compose.yml               # Triển khai toàn hệ thống (mạng nội bộ, chỉ mở cổng 3000 & 5173)
+├── docker-compose.dev.yml           # Override mở cổng RabbitMQ (5672/15672) khi dev cục bộ
+├── .env.docker.example              # Mẫu biến môi trường tùy chọn cho Docker Compose
+└── phancong.md                      # Phân công công việc và tiến độ từng thành viên
 ```
 
 ## Đối chiếu 7 tính chất SOA (mức hiện tại, xem Chương 7.11 của SRS để biết mức đích)
@@ -143,30 +152,51 @@ cd ../frontend_react
 npm install
 ```
 
-2. **Tạo bốn CSDL hiện có:** mở MySQL Workbench, chạy lần lượt:
-   - `backend_nestjs/apps/auth-service/database.sql`
-   - `backend_nestjs/apps/sinh-vien-service/database.sql`
-   - `backend_nestjs/apps/de-tai-service/database.sql`
-   - `backend_nestjs/apps/dang-ky-service/database.sql`
+2. **Tạo đủ 7 CSDL trong MySQL:** mở MySQL Workbench, chạy lần lượt `database.sql` của 7 dịch vụ:
+   - `backend_nestjs/apps/auth-service/database.sql` (`qldatn_auth`)
+   - `backend_nestjs/apps/sinh-vien-service/database.sql` (`qldatn_sinhvien`)
+   - `backend_nestjs/apps/de-tai-service/database.sql` (`qldatn_detai`)
+   - `backend_nestjs/apps/dang-ky-service/database.sql` (`qldatn_dangky`)
+   - `backend_nestjs/apps/notification-service/database.sql` (`qldatn_thongbao`)
+   - `backend_nestjs/apps/report-service/database.sql` (`qldatn_baocao`)
+   - `backend_nestjs/apps/ai-service/database.sql` (`qldatn_ai`)
 
 3. **Tạo file cấu hình** (không commit `.env`):
-   - `backend_nestjs/.env` từ `.env.example` (DB_PASS, ADMIN_USER, ADMIN_PASS, hai JWT secret).
-   - `apps/<dịch-vụ>/.env` từ `.env.example` tương ứng (ở `api-gateway` có thêm `CORS_ORIGIN`, mặc định `http://localhost:5173`).
-   - Riêng `apps/auth-service/.env` phải có `DB_NAME=qldatn_auth` (Auth dùng CSDL riêng, không dùng tên CSDL trong `.env` chung).
+   - `backend_nestjs/.env` từ `.env.example` (`DB_PASS`, `ADMIN_USER`, `ADMIN_PASS`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `RABBITMQ_URL`).
+   - `apps/<dịch-vụ>/.env` từ `.env.example` tương ứng (kể cả `apps/ai-service/.env` phải dùng chung `JWT_ACCESS_SECRET`).
 
-4. **Chạy các dịch vụ hiện có**, mỗi dịch vụ một terminal, trong `backend_nestjs`:
+4. **Khởi động hệ thống theo thứ tự:**
 
-```
-npx nest start auth-service
-npx nest start sinh-vien-service
-npx nest start de-tai-service
-npx nest start dang-ky-service
-npx nest start notification-service
-npx nest start report-service
-npx nest start api-gateway
-```
+   - **RabbitMQ** (ở thư mục gốc `SOA-NCKH-NestJS`):
+     ```powershell
+     docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d rabbitmq
+     ```
+   - **7 dịch vụ NestJS** (trong `backend_nestjs`, mỗi dịch vụ 1 terminal):
+     ```powershell
+     npx nest start auth-service          # 3004
+     npx nest start sinh-vien-service     # 3001
+     npx nest start de-tai-service        # 3002
+     npx nest start dang-ky-service       # 3003
+     npx nest start notification-service  # 3005
+     npx nest start report-service        # 3006
+     npx nest start api-gateway           # 3000
+     ```
+   - **AI Service (Python, cổng 3007)** (trong `backend_nestjs/apps/ai-service`, chi tiết cài `.venv` xem `apps/ai-service/README.md`):
+     ```powershell
+     .venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 3007
+     ```
+   - **Frontend React (cổng 5173)** (trong `frontend_react`):
+     ```powershell
+     npm run dev
+     ```
 
-5. **Lấy token:** `POST http://localhost:3000/auth/login` với `{ "username", "password" }`, gửi kèm `Authorization: Bearer <access_token>` cho các request sau — gọi qua cổng **3000** (Gateway).
+5. **Điểm truy cập nhanh sau khi khởi động:**
+   - **Web ứng dụng:** http://localhost:5173
+   - **Health check tổng hợp:** http://localhost:3000/health *(đạt khi `status: "ok"`, `up: 7`)*
+   - **Swagger tổng hợp (FR-24):** http://localhost:3000/api-docs
+   - **RabbitMQ Management:** http://localhost:15672 (`guest` / `guest`)
+
+6. **Lấy token & kiểm thử:** `POST http://localhost:3000/auth/login` với `{ "username", "password" }`, gửi kèm `Authorization: Bearer <access_token>` cho các request sau — gọi qua cổng **3000** (Gateway).
 
    Lần chạy đầu, Auth Service tự tạo các tài khoản thử trong bảng `TaiKhoan` (khi bảng còn trống): `admin` / `QTV001` (QTV, mật khẩu từ `ADMIN_PASS`, mặc định `admin123`), `GV001` (GV), `SV001` và `SV002` (SV). Mật khẩu các tài khoản GV/SV mẫu là `Test@12345` (đổi bằng biến `SEED_PASSWORD`). Đăng nhập bằng mã đăng nhập không phân biệt hoa/thường (`sv001` hay `SV001` đều hợp lệ).
 
@@ -197,17 +227,16 @@ npx nest start api-gateway
 - Trong phạm vi học phần, các dịch vụ định vị nhau qua Docker DNS và `.env` (chưa tách sổ đăng ký dịch vụ Consul/Eureka riêng); MySQL và RabbitMQ chạy đơn bản sao.
 - Xem bản cập nhật đầy đủ các vấn đề còn mở (OI-01 → OI-09) cho SRS mục 10.2 tại [`docs/CAP_NHAT_SRS_MUC_10_2.md`](docs/CAP_NHAT_SRS_MUC_10_2.md).
 
-## Lộ trình (theo thứ tự đề xuất trong SRS, mục 10.3)
+## Lộ trình thực hiện (đối chiếu SRS mục 10.3)
 
-1. Mở rộng Academic Service (khoa, ngành, giảng viên, GPA) và Topic Service (trạng thái, duyệt đề tài, ngành/GPA yêu cầu).
-2. Bổ sung duyệt đăng ký, khóa chỉ tiêu ở Registration Service.
-3. Notification Service và Report Service (bản sao đọc qua sự kiện).
-4. Đợt đề tài, hồ sơ, hội đồng, nghiệm thu, nhắc hạn, quy đổi giờ NCKH.
-5. **AI Service:** thử mô hình embedding trên bộ đề tài mẫu, dựng kho vector, kiểm tra trùng (RAG) và gợi ý hội đồng.
-6. Hàng đợi thông điệp, sổ đăng ký dịch vụ, health check/retry/circuit breaker, Docker Compose.
-7. Màn hình frontend cho các chức năng mới; bổ sung Swagger/OpenAPI.
+- [x] **Giai đoạn 0:** Nền tảng SOA (`libs/common`, `libs/events`, JWT/RBAC, API Gateway, Auth Service, khung React 3 vai trò).
+- [x] **Giai đoạn 1:** Academic Service (khoa, ngành, lớp, giảng viên, sinh viên, GPA, import Excel), Topic Service lõi, Registration Service (duyệt & khóa chỉ tiêu), khung Notification & Report.
+- [x] **Giai đoạn 2:** RabbitMQ (`datn.events`, Outbox, Idempotent Consumer, DLQ), Notification hộp thư/nhật ký, Report bản sao đọc *(còn nốt mục `A6` cập nhật `SoDaDuyet` phía Topic Service)*.
+- [x] **Giai đoạn 3:** Đợt đề tài, trạng thái nhiều bước, nộp/xóa hồ sơ, hội đồng nghiệm thu & chấm điểm theo trọng số, nhắc hạn tự động, quy đổi giờ NCKH.
+- [x] **Giai đoạn 4:** AI Service (Python + FastAPI + ChromaDB) — thực nghiệm embedding, RAG kiểm tra đề tài trùng, gợi ý thành viên hội đồng (BR-20, BR-22).
+- [x] **Giai đoạn 5:** `/health` từng dịch vụ & tổng hợp ở Gateway, Swagger `/api-docs` tổng hợp (FR-24), Docker Compose toàn hệ thống, kịch bản kiểm thử E2E theo SRS 9.3.
 
-Chi tiết từng đầu việc, người phụ trách và thứ tự làm nằm trong [`phancong.md`](phancong.md).
+Chi tiết từng đầu việc, người phụ trách và tiến độ nằm trong [`phancong.md`](phancong.md).
 
 ## Quy tắc làm việc nhóm
 
