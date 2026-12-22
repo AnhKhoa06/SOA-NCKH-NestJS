@@ -5,7 +5,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleInit,
   Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
@@ -17,7 +16,6 @@ import type { CurrentUserPayload } from '@app/common';
 import {
   buildEventEnvelope,
   EVENT_CATALOG,
-  QUEUES,
   RabbitMqService,
 } from '@app/events';
 import { DeTai } from './de-tai.entity';
@@ -64,7 +62,7 @@ const EVENT_ROUTING_KEYS: Record<string, string> = Object.values(
 }, {});
 
 @Injectable()
-export class DeTaiService implements OnModuleInit {
+export class DeTaiService {
   private readonly logger = new Logger(DeTaiService.name);
   private readonly academicUrl: string;
   private readonly registrationUrl: string;
@@ -84,41 +82,6 @@ export class DeTaiService implements OnModuleInit {
     this.academicUrl = config.get<string>('ACADEMIC_URL', 'http://localhost:3001');
     this.registrationUrl = config.get<string>('REGISTRATION_URL', 'http://localhost:3003');
     this.topicMaxPerGv = Number(config.get('TOPIC_MAX_PER_GV', 5));
-  }
-
-  async onModuleInit(): Promise<void> {
-    if (!this.rabbitmq) return;
-    try {
-      await this.rabbitmq.consume(
-        QUEUES.TOPIC,
-        [EVENT_CATALOG.EV_13.routingKey],
-        async (envelope) => {
-          if (envelope.eventType !== EVENT_CATALOG.EV_13.eventType) return;
-          const maDeTai = Number(envelope.data?.maDeTai);
-          const mucTrung = String(envelope.data?.mucTrung ?? '').trim().toUpperCase();
-          const diemRaw = envelope.data?.diemCaoNhat;
-          if (!Number.isInteger(maDeTai) || maDeTai <= 0) return;
-          if (!['THAP', 'TRUNG_BINH', 'CAO'].includes(mucTrung)) return;
-
-          const diemMax =
-            diemRaw !== undefined && diemRaw !== null && Number.isFinite(Number(diemRaw))
-              ? Math.round(Number(diemRaw) * 1000) / 1000
-              : null;
-
-          await this.deTaiRepository.update(
-            { maDeTai },
-            { mucTrung, diemTuongDongMax: diemMax },
-          );
-          this.logger.log(
-            `Đã cập nhật kết quả kiểm tra trùng AI cho đề tài #${maDeTai}: ${mucTrung} (${diemMax ?? 'N/A'})`,
-          );
-        },
-      );
-    } catch (err) {
-      this.logger.warn(
-        `Không thể đăng ký nghe ${QUEUES.TOPIC} (EV-13): ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
   }
 
   private chuanHoaMa(ma?: string | null): string {
@@ -291,17 +254,8 @@ export class DeTaiService implements OnModuleInit {
   /** BR-07: chỉ sửa/xóa khi đề tài không còn đăng ký CHO_DUYET hoặc DA_DUYET */
   private async kiemTraKhongConDangKyHieuLuc(
     maDeTai: number,
-    soDaDuyet: number,
     auth?: string,
   ): Promise<void> {
-    if (soDaDuyet > 0) {
-      throw new ConflictException({
-        statusCode: 409,
-        code: 'CO_DANG_KY_HIEU_LUC',
-        message: 'Không thể sửa hoặc xóa đề tài đã có đăng ký còn hiệu lực',
-      });
-    }
-
     const [choDuyet, daDuyet] = await Promise.all([
       this.goiDichVuGet<RegistrationPage>(
         this.registrationUrl,
@@ -537,7 +491,7 @@ export class DeTaiService implements OnModuleInit {
   ): Promise<DeTai> {
     const deTai = await this.findOne(id);
     this.kiemTraQuyenSoHuu(deTai, user);
-    await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, deTai.soDaDuyet, auth);
+    await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, auth);
 
     let nextMaGV = deTai.maGV;
     let nextTenGV = deTai.giangVienHuongDan;
@@ -588,7 +542,7 @@ export class DeTaiService implements OnModuleInit {
     deTai.gpaYeuCau = nextGpa;
     deTai.chiTieu = nextChiTieu;
 
-    const saved = await this.deTaiRepository.save(deTai);
+    const saved = await this.luuDeTai(deTai);
     this.phatSuKien('DeTaiCapNhat', { maDeTai: saved.maDeTai, trangThai: saved.trangThai });
     return saved;
   }
@@ -601,11 +555,11 @@ export class DeTaiService implements OnModuleInit {
   ): Promise<{ message: string }> {
     const deTai = await this.findOne(id);
     this.kiemTraQuyenSoHuu(deTai, user);
-    await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, deTai.soDaDuyet, auth);
+    await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, auth);
 
     deTai.daXoa = true;
     deTai.trangThai = 'DA_HUY';
-    await this.deTaiRepository.save(deTai);
+    await this.luuDeTai(deTai);
     this.phatSuKien('DeTaiCapNhat', { maDeTai: deTai.maDeTai, trangThai: deTai.trangThai });
 
     return { message: `Đã xóa thành công đề tài có ID: ${id}` };
@@ -631,7 +585,13 @@ export class DeTaiService implements OnModuleInit {
     if (lyDoTuChoi !== undefined) {
       deTai.lyDoTuChoi = lyDoTuChoi;
     }
-    return await this.deTaiRepository.save(deTai);
+    return await this.luuDeTai(deTai);
+  }
+
+  private async luuDeTai(deTai: DeTai): Promise<DeTai> {
+    const { soDaDuyet, mucTrung, diemTuongDongMax, ...thayDoi } = deTai;
+    const saved = await this.deTaiRepository.save(thayDoi);
+    return { ...saved, soDaDuyet, mucTrung, diemTuongDongMax };
   }
 
   /** Cập nhật mức trùng AI cho đề tài sau khi kiểm tra trực tiếp trên giao diện (D8) */
@@ -656,7 +616,11 @@ export class DeTaiService implements OnModuleInit {
       Number.isFinite(Number(diemTuongDongMax))
         ? Math.round(Number(diemTuongDongMax) * 1000) / 1000
         : null;
-    return this.deTaiRepository.save(deTai);
+    await this.deTaiRepository.update(maDeTai, {
+      mucTrung: deTai.mucTrung,
+      diemTuongDongMax: deTai.diemTuongDongMax,
+    });
+    return this.findOne(maDeTai);
   }
 
   /** FR-08 (A4): QTV duyệt đề tài (CHO_DUYET -> DANG_MO), phát EV-03 */
@@ -711,7 +675,7 @@ export class DeTaiService implements OnModuleInit {
     vaiTro?: string,
   ): Promise<DeTai> {
     deTai.trangThai = trangThaiDich;
-    const saved = await this.deTaiRepository.save(deTai);
+    const saved = await this.luuDeTai(deTai);
     this.phatSuKien('DeTaiCapNhat', {
       maDeTai: saved.maDeTai,
       trangThai: saved.trangThai,
@@ -749,11 +713,8 @@ export class DeTaiService implements OnModuleInit {
 
   private async kiemTraCoDangKyDaDuyet(
     maDeTai: number,
-    soDaDuyet: number,
     auth?: string,
   ): Promise<void> {
-    if (soDaDuyet > 0) return;
-
     const daDuyet = await this.goiDichVuGet<RegistrationPage>(
       this.registrationUrl,
       `/dang-ky?maDeTai=${maDeTai}&trangThai=DA_DUYET&size=1`,
@@ -807,7 +768,7 @@ export class DeTaiService implements OnModuleInit {
 
     if (deTai.trangThai === 'DA_DONG' && dich === 'DANG_THUC_HIEN') {
       this.yeuCauQTV(user);
-      await this.kiemTraCoDangKyDaDuyet(deTai.maDeTai, deTai.soDaDuyet, auth);
+      await this.kiemTraCoDangKyDaDuyet(deTai.maDeTai, auth);
       const thuyetMinh = await this.hoSoRepository.findOne({
         where: { maDeTai: deTai.maDeTai, loai: 'THUYET_MINH' },
       });
@@ -849,7 +810,7 @@ export class DeTaiService implements OnModuleInit {
 
     if (['CHO_DUYET', 'DANG_MO'].includes(deTai.trangThai) && dich === 'DA_HUY') {
       this.yeuCauQTV(user);
-      await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, deTai.soDaDuyet, auth);
+      await this.kiemTraKhongConDangKyHieuLuc(deTai.maDeTai, auth);
       return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
     }
 
