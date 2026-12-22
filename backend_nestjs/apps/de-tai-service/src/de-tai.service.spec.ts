@@ -76,9 +76,11 @@ describe('DeTaiService - A2 & A3', () => {
   let hoSoRepo: any;
   let qbMock: any;
   let service: DeTaiService;
+  let approvedCount: number;
   const originalFetch = global.fetch;
 
   beforeEach(() => {
+    approvedCount = 0;
     qbMock = {
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
@@ -128,10 +130,11 @@ describe('DeTaiService - A2 & A3', () => {
         } as any;
       }
       if (s.includes('/dang-ky')) {
+        const total = s.includes('trangThai=DA_DUYET') ? approvedCount : 0;
         return {
           ok: true,
           status: 200,
-          json: async () => ({ data: [], total: 0 }),
+          json: async () => ({ data: [], total }),
         } as any;
       }
       return { ok: false, status: 404 } as any;
@@ -350,6 +353,7 @@ describe('DeTaiService - A2 & A3', () => {
 
   describe('B2 chuyenTrangThai & chuyenTrangThaiQuaApi', () => {
     it('DA_DONG -> DANG_THUC_HIEN thành công khi QTV xác nhận, có đăng ký DA_DUYET và THUYET_MINH', async () => {
+      approvedCount = 1;
       deTaiRepo.findOneBy.mockResolvedValue({
         ...existingDeTai(),
         trangThai: 'DA_DONG',
@@ -366,6 +370,7 @@ describe('DeTaiService - A2 & A3', () => {
     });
 
     it('DA_DONG -> DANG_THUC_HIEN trả 422 HO_SO_THIEU nếu thiếu THUYET_MINH', async () => {
+      approvedCount = 1;
       deTaiRepo.findOneBy.mockResolvedValue({
         ...existingDeTai(),
         trangThai: 'DA_DONG',
@@ -378,11 +383,11 @@ describe('DeTaiService - A2 & A3', () => {
       ).rejects.toThrow(UnprocessableEntityException);
     });
 
-    it('DA_DONG -> DANG_THUC_HIEN trả 422 nếu chưa có đăng ký DA_DUYET', async () => {
+    it('DA_DONG -> DANG_THUC_HIEN trả 422 nếu Registration không có DA_DUYET dù bản sao còn số cũ', async () => {
       deTaiRepo.findOneBy.mockResolvedValue({
         ...existingDeTai(),
         trangThai: 'DA_DONG',
-        soDaDuyet: 0,
+        soDaDuyet: 1,
       });
       hoSoRepo.findOne.mockResolvedValue({ maHoSo: 1, loai: 'THUYET_MINH' });
 

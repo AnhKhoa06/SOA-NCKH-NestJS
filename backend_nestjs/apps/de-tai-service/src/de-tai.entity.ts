@@ -73,7 +73,13 @@ export class DeTai {
   })
   diemTuongDongMax: number | null;
 
-  @Column({ name: 'DaXoa', type: 'tinyint', width: 1, default: 0 })
+  @Column({ name: 'AiEventVersion', type: 'int', nullable: true, select: false })
+  aiEventVersion: number | null;
+
+  @Column({ name: 'AiEventOccurredAt', type: 'datetime', precision: 3, nullable: true, select: false })
+  aiEventOccurredAt: Date | null;
+
+  @Column({ name: 'DaXoa', type: 'tinyint', default: 0 })
   daXoa: boolean;
 
   @CreateDateColumn({ name: 'NgayTao' })
