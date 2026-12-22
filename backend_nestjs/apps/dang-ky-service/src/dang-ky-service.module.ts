@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DangKyModule } from './dang-ky.module';
-import { CommonModule } from '@app/common';
+import { CommonModule, HealthModule } from '@app/common';
 
 @Module({
   imports: [
@@ -25,6 +25,7 @@ import { CommonModule } from '@app/common';
     }),
     DangKyModule,
     CommonModule,
+    HealthModule.forRoot({ service: 'registration-service' }),
   ],
 })
 export class DangKyServiceModule {}

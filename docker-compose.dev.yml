@@ -1,0 +1,10 @@
+# File override cho môi trường lập trình cục bộ (chạy riêng RabbitMQ trên Docker,
+# còn MySQL + NestJS + AI + React chạy trực tiếp trên máy cá nhân):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d rabbitmq
+
+services:
+  rabbitmq:
+    ports:
+      - "5672:5672"
+      - "15672:15672"

@@ -1,20 +1,325 @@
+# Docker Compose toàn hệ thống SOA-NCKH (E1 — Giai đoạn 5)
+# Mạng nội bộ `soa-net`: CHỈ mở cổng API Gateway (3000) và Frontend (5173) ra máy chủ.
+#
+# - Chạy toàn bộ hệ thống (MySQL + RabbitMQ + 8 dịch vụ + Frontend):
+#     docker compose up -d --build
+# - Chạy riêng RabbitMQ khi lập trình cục bộ (mở thêm cổng 5672 & 15672):
+#     docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d rabbitmq
+
+x-backend-common: &backend-common
+  build:
+    context: ./backend_nestjs
+    dockerfile: Dockerfile
+  image: soa-nckh-backend:latest
+  restart: unless-stopped
+  networks:
+    - soa-net
+  depends_on:
+    mysql:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+x-backend-env: &backend-env
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_USER: root
+  DB_PASS: ${MYSQL_ROOT_PASSWORD:-root123456}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-soa-nckh-access-secret-key-2026}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-soa-nckh-refresh-secret-key-2026}
+  JWT_ACCESS_EXPIRES: ${JWT_ACCESS_EXPIRES:-15m}
+  JWT_REFRESH_EXPIRES: ${JWT_REFRESH_EXPIRES:-7d}
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+
 services:
+  # =========================================================================
+  # Hạ tầng nội bộ (KHÔNG mở cổng ra host)
+  # =========================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: soa-nckh-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend_nestjs/apps/auth-service/database.sql:/docker-entrypoint-initdb.d/01-auth.sql:ro
+      - ./backend_nestjs/apps/sinh-vien-service/database.sql:/docker-entrypoint-initdb.d/02-academic.sql:ro
+      - ./backend_nestjs/apps/de-tai-service/database.sql:/docker-entrypoint-initdb.d/03-topic.sql:ro
+      - ./backend_nestjs/apps/dang-ky-service/database.sql:/docker-entrypoint-initdb.d/04-registration.sql:ro
+      - ./backend_nestjs/apps/notification-service/database.sql:/docker-entrypoint-initdb.d/05-notification.sql:ro
+      - ./backend_nestjs/apps/report-service/database.sql:/docker-entrypoint-initdb.d/06-report.sql:ro
+      - ./backend_nestjs/apps/ai-service/database.sql:/docker-entrypoint-initdb.d/07-ai.sql:ro
+    networks:
+      - soa-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
   rabbitmq:
     image: rabbitmq:3-management
     container_name: soa-nckh-rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
+    restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - soa-net
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
+      retries: 6
+
+  # =========================================================================
+  # 6 dịch vụ nghiệp vụ NestJS (chỉ giao tiếp nội bộ qua soa-net)
+  # =========================================================================
+  auth-service:
+    <<: *backend-common
+    container_name: soa-nckh-auth
+    command: ["node", "dist/apps/auth-service/main.js"]
+    environment:
+      <<: *backend-env
+      PORT: "3004"
+      DB_NAME: qldatn_auth
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:-admin123}
+      SEED_PASSWORD: ${SEED_PASSWORD:-Test@12345}
+      LOGIN_MAX_FAILS: ${LOGIN_MAX_FAILS:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+      PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH:-8}
+      VERIFY_MA_DINH_DANH: ${VERIFY_MA_DINH_DANH:-false}
+      ACADEMIC_URL: http://sinh-vien-service:3001
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3004/health || exit 1"]
+      interval: 15s
+      timeout: 5s
       retries: 5
 
+  sinh-vien-service:
+    <<: *backend-common
+    container_name: soa-nckh-academic
+    command: ["node", "dist/apps/sinh-vien-service/main.js"]
+    environment:
+      <<: *backend-env
+      PORT: "3001"
+      DB_NAME: qldatn_sinhvien
+      AUTH_URL: http://auth-service:3004
+      IMPORT_MAX_ROWS: ${IMPORT_MAX_ROWS:-500}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  de-tai-service:
+    <<: *backend-common
+    container_name: soa-nckh-topic
+    command: ["node", "dist/apps/de-tai-service/main.js"]
+    environment:
+      <<: *backend-env
+      PORT: "3002"
+      DB_NAME: qldatn_detai
+      ACADEMIC_URL: http://sinh-vien-service:3001
+      REGISTRATION_URL: http://dang-ky-service:3003
+      TOPIC_MAX_PER_GV: ${TOPIC_MAX_PER_GV:-5}
+      COUNCIL_MIN_MEMBERS: ${COUNCIL_MIN_MEMBERS:-3}
+      PASS_SCORE: ${PASS_SCORE:-5.0}
+      FILE_TYPES: ${FILE_TYPES:-.pdf,.docx}
+      FILE_MAX_MB: ${FILE_MAX_MB:-10}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - detai_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  dang-ky-service:
+    <<: *backend-common
+    container_name: soa-nckh-registration
+    command: ["node", "dist/apps/dang-ky-service/main.js"]
+    environment:
+      <<: *backend-env
+      PORT: "3003"
+      DB_NAME: qldatn_dangky
+      SINHVIEN_URL: http://sinh-vien-service:3001/sinh-vien
+      DETAI_URL: http://de-tai-service:3002/de-tai
+      ALLOW_MISSING_MAGV: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  notification-service:
+    <<: *backend-common
+    container_name: soa-nckh-notification
+    command: ["node", "dist/apps/notification-service/main.js"]
+    environment:
+      <<: *backend-env
+      PORT: "3005"
+      DB_NAME: qldatn_thongbao
+      REMIND_DAYS: ${REMIND_DAYS:-3,1}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@qldatn.local}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3005/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  report-service:
+    <<: *backend-common
+    container_name: soa-nckh-report
+    command: ["node", "dist/apps/report-service/main.js"]
+    environment:
+      <<: *backend-env
+      PORT: "3006"
+      DB_NAME: qldatn_baocao
+      ACADEMIC_URL: http://sinh-vien-service:3001
+      DETAI_URL: http://de-tai-service:3002/de-tai
+      DANGKY_URL: http://dang-ky-service:3003/dang-ky
+      HOURS_GUIDE: ${HOURS_GUIDE:-30}
+      HOURS_COUNCIL: ${HOURS_COUNCIL:-3}
+      EXPORT_MAX_ROWS: ${EXPORT_MAX_ROWS:-5000}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3006/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # =========================================================================
+  # Dịch vụ AI (Python + FastAPI + ChromaDB, chỉ giao tiếp nội bộ)
+  # =========================================================================
+  ai-service:
+    build:
+      context: ./backend_nestjs/apps/ai-service
+      dockerfile: Dockerfile
+    image: soa-nckh-ai:latest
+    container_name: soa-nckh-ai
+    restart: unless-stopped
+    environment:
+      PORT: "3007"
+      HOST: "0.0.0.0"
+      LOG_LEVEL: INFO
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-soa-nckh-access-secret-key-2026}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      DUP_HIGH: ${DUP_HIGH:-0.80}
+      DUP_MEDIUM: ${DUP_MEDIUM:-0.60}
+      AI_TOP_K: ${AI_TOP_K:-5}
+      AI_LLM_ENABLED: ${AI_LLM_ENABLED:-false}
+      AI_LLM_TIMEOUT_SEC: ${AI_LLM_TIMEOUT_SEC:-15}
+      AI_LLM_BASE_URL: ${AI_LLM_BASE_URL:-}
+      AI_LLM_API_KEY: ${AI_LLM_API_KEY:-}
+      AI_LLM_MODEL: ${AI_LLM_MODEL:-gpt-4o-mini}
+      CHROMA_PERSIST_DIR: /app/chroma_data
+      TOPIC_SERVICE_URL: http://de-tai-service:3002
+      ACADEMIC_SERVICE_URL: http://sinh-vien-service:3001
+      RABBITMQ_ENABLED: "true"
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASS: ${MYSQL_ROOT_PASSWORD:-root123456}
+      DB_NAME: qldatn_ai
+    volumes:
+      - ai_chroma_data:/app/chroma_data
+      - ai_hf_cache:/app/.cache/huggingface
+    networks:
+      - soa-net
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3007/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # =========================================================================
+  # Hai điểm vào công khai duy nhất: API Gateway (3000) & Frontend (5173)
+  # =========================================================================
+  api-gateway:
+    build:
+      context: ./backend_nestjs
+      dockerfile: Dockerfile
+    image: soa-nckh-backend:latest
+    container_name: soa-nckh-gateway
+    restart: unless-stopped
+    command: ["node", "dist/apps/api-gateway/main.js"]
+    ports:
+      - "${GATEWAY_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-soa-nckh-access-secret-key-2026}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-100}
+      AUTH_SERVICE_URL: http://auth-service:3004
+      SINHVIEN_SERVICE_URL: http://sinh-vien-service:3001
+      DETAI_SERVICE_URL: http://de-tai-service:3002
+      DANGKY_SERVICE_URL: http://dang-ky-service:3003
+      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+      REPORT_SERVICE_URL: http://report-service:3006
+      AI_SERVICE_URL: http://ai-service:3007
+    networks:
+      - soa-net
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      sinh-vien-service:
+        condition: service_healthy
+      de-tai-service:
+        condition: service_healthy
+      dang-ky-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      report-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend_react
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    image: soa-nckh-frontend:latest
+    container_name: soa-nckh-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    networks:
+      - soa-net
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+networks:
+  soa-net:
+    driver: bridge
+
 volumes:
+  mysql_data:
   rabbitmq_data:
+  detai_uploads:
+  ai_chroma_data:
+  ai_hf_cache:

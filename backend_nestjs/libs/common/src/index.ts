@@ -6,3 +6,5 @@ export * from './current-user.decorator';
 export * from './all-exceptions.filter';
 export * from './pagination.util';
 export * from './resilient-http.client';
+export * from './health.module';
+export * from './swagger.util';

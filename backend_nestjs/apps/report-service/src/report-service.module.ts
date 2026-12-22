@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CommonModule } from '@app/common';
+import { CommonModule, HealthModule } from '@app/common';
 import { SinhVienBanSao } from './entities/sinh-vien-ban-sao.entity';
 import { DeTaiBanSao } from './entities/de-tai-ban-sao.entity';
 import { DangKyBanSao } from './entities/dang-ky-ban-sao.entity';
@@ -40,6 +40,7 @@ import { ReportEventService } from './events/report-event.service';
       SuKienDaXuLy,
     ]),
     CommonModule,
+    HealthModule.forRoot({ service: 'report-service' }),
   ],
   controllers: [ReportController],
   providers: [ReportService, ReportEventService],

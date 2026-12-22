@@ -3,7 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DeTaiModule } from './de-tai.module';
 import { HoiDongModule } from './hoi-dong/hoi-dong.module';
-import { CommonModule } from '@app/common';
+import { CommonModule, HealthModule } from '@app/common';
 
 @Module({
   imports: [
@@ -27,6 +27,7 @@ import { CommonModule } from '@app/common';
     DeTaiModule,
     HoiDongModule,
     CommonModule,
+    HealthModule.forRoot({ service: 'topic-service' }),
   ],
 })
 export class DeTaiServiceModule {}

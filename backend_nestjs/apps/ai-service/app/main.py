@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.auth import CurrentUser, require_roles
 from app.clients import ServiceHttpClient, UpstreamNotFoundError, UpstreamServiceError
@@ -129,7 +129,9 @@ def create_app(
             "Dịch vụ AI hỗ trợ kiểm tra trùng lặp đề tài (RAG - FR-32) "
             "và gợi ý thành viên hội đồng (FR-33). Kết quả chỉ mang tính tham khảo (BR-22)."
         ),
-        version="0.5.0",
+        version="1.0.0",
+        docs_url="/api-docs",
+        openapi_url="/openapi.json",
         lifespan=lifespan,
     )
 
@@ -208,8 +210,16 @@ def create_app(
         )
 
     # ------------------------------------------------------------------
-    # Endpoints nền tảng & sức khỏe (công khai)
+    # Endpoints nền tảng, tài liệu OpenAPI & sức khỏe (công khai)
     # ------------------------------------------------------------------
+    @app.get("/docs", include_in_schema=False)
+    async def redirect_docs() -> RedirectResponse:
+        return RedirectResponse(url="/api-docs")
+
+    @app.get("/api-docs-json", include_in_schema=False)
+    async def openapi_alias() -> dict[str, Any]:
+        return app.openapi()
+
     @app.get("/health")
     @app.get("/ai/health")
     async def health_check() -> dict[str, Any]:

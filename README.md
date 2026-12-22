@@ -6,26 +6,23 @@ Hệ thống (tên gọi **SOA-NCKH**) quản lý toàn bộ quy trình nghiên 
 
 Tài liệu đặc tả yêu cầu phần mềm đầy đủ (SRS, chuẩn ISO/IEC/IEEE 29148): yêu cầu chức năng FR-01 → FR-33, phi chức năng NFR-01 → NFR-16, mô hình UML, phân tích kiến trúc SOA, mô hình dữ liệu, kiểm thử và ma trận truy vết — nằm trong tài liệu SRS của nhóm (`SRS_SOA-NCKH.docx`). Mã yêu cầu trong README này lấy theo tài liệu đó.
 
-## Trạng thái hiện tại (cập nhật 19/12/2026)
+## Trạng thái hiện tại (cập nhật 22/12/2026)
 
-Tài liệu SRS đặc tả hệ thống **đích** gồm 8 dịch vụ; bảng dưới đây cho biết phần nào đã chạy được, tránh nhầm đặc tả với tiến độ thực tế.
+Hệ thống đã hoàn thiện **8 dịch vụ** (7 dịch vụ NestJS + 1 dịch vụ Python/FastAPI), giao diện React 3 vai trò, RabbitMQ, Health check tổng hợp, Swagger tổng hợp và Docker Compose toàn hệ thống. Bản cập nhật đầy đủ cho **SRS mục 10.2** xem tại [`docs/CAP_NHAT_SRS_MUC_10_2.md`](docs/CAP_NHAT_SRS_MUC_10_2.md).
 
-| Hạng mục                                                                                             | Trạng thái                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tách monorepo NestJS (`apps/` + `libs/`)                                                             | Xong                                                                                                                                             |
-| Academic Service (`sinh-vien-service`), cổng 3001, CSDL `qldatn_sinhvien` (Khoa, Ngành, Lớp, GV, SV) | Xong (CRUD, lọc, phân trang, import Excel, xóa mềm, giao diện đầy đủ)                                                                            |
-| Topic Service (`de-tai-service`), cổng 3002, CSDL `qldatn_detai`                                     | Xong lõi đề tài (A0–A5), đợt (B1), chuyển trạng thái (B2), nộp hồ sơ (B3), giao diện & kiểm thử (B4–B5); chờ `libs/events` cho phần sự kiện (A6) |
-| Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu, phát sự kiện Outbox (`B7`), giao diện theo vai trò                                       |
-| Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK, phát sự kiện Outbox `C4`)                                     |
-| Thư viện dùng chung (`libs/common`): JWT, `RolesGuard`, lọc lỗi thống nhất, phân trang, HTTP client  | Xong (`AllExceptionsFilter`, `pagination.util`, `ResilientHttpClient`)                                                                           |
-| API Gateway, cổng 3000: proxy, kiểm tra JWT và vai trò theo tuyến, CORS, giới hạn tốc độ             | Xong                                                                                                                                             |
-| Notification Service (`notification-service`), cổng 3005, CSDL `qldatn_thongbao`                     | Xong hộp thư thông báo, nhật ký hoạt động & giao diện (`ThongBao.jsx`, `NhatKy.jsx`)                                                             |
-| Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)                                                          |
-| Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Đã có API lập hội đồng & kiểm tra xung đột lợi ích (B1–B3); giao diện đang chờ hoàn thiện                                                        |
-| Mở rộng Topic Service: đợt đề tài, trạng thái nhiều bước, duyệt đề tài, nộp hồ sơ                    | Xong (đã gộp PR #18 ngày 01/12/2026; phần phát/nhận sự kiện chờ `libs/events`)                                                                   |
-| **AI Service (cổng 3007):** kiểm tra đề tài trùng bằng RAG, gợi ý thành viên hội đồng                | Xong (D1–D8): benchmark embedding 60 đề tài (`paraphrase-multilingual-MiniLM-L12-v2`, ngưỡng `0.80/0.60`), kho vector Chroma 2 collection, RAG kiểm tra trùng (`POST /ai/kiem-tra-trung`, `GET /ai/ket-qua-trung/:maDeTai`, CSDL `qldatn_ai`, RabbitMQ EV-12/EV-13, LLM/Mẫu), gợi ý hội đồng (`GET /ai/goi-y-hoi-dong` lọc BR-20), nạp kho (`POST /ai/nap-kho`), chịu lỗi nối Topic, 21/21 `pytest`, Postman collection và giao diện React (`DeTai.jsx`, `HoiDong.jsx`) |
-| Hàng đợi thông điệp (`libs/events` + RabbitMQ), sổ đăng ký dịch vụ                                   | Xong `@app/events` (Outbox, Idempotent Consumer, DLQ) + RabbitMQ trong `docker-compose.yml`; Auth & Registration đã phát sự kiện; chưa có sổ đăng ký dịch vụ |
-| Health check, retry, circuit breaker, Docker, Swagger/OpenAPI                                        | Xong `ResilientHttpClient` (timeout, retry GET, circuit breaker) và RabbitMQ Docker; còn `/health`, Swagger và Docker Compose toàn hệ thống      |
+| Hạng mục                                                                                             | Trạng thái                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tách monorepo NestJS (`apps/` + `libs/`)                                                             | Xong                                                                                                                                                                                          |
+| Academic Service (`sinh-vien-service`), cổng 3001, CSDL `qldatn_sinhvien` (Khoa, Ngành, Lớp, GV, SV) | Xong (CRUD, lọc, phân trang, import Excel, xóa mềm, phát EV-01/EV-11 qua Outbox, giao diện đầy đủ)                                                                                            |
+| Topic Service (`de-tai-service`), cổng 3002, CSDL `qldatn_detai`                                     | Xong lõi đề tài (A0–A5), đợt (B1), chuyển trạng thái (B2), nộp/xóa hồ sơ (B3), giao diện & kiểm thử (B4–B5), nối EV-12/EV-13 với AI; còn phần đồng bộ `SoDaDuyet` qua EV-06..09 (A6)         |
+| Hội đồng nghiệm thu (thuộc `de-tai-service/src/hoi-dong`)                                            | Xong (B1–B8): lập hội đồng & kiểm tra xung đột lợi ích BR-20, chốt hội đồng (EV-15), chấm điểm theo trọng số, kết luận nghiệm thu (EV-16), tra cứu & giao diện kèm gợi ý AI                  |
+| Registration Service (`dang-ky-service`), cổng 3003, CSDL `qldatn_dangky`                            | Xong nghiệp vụ đăng ký, duyệt/từ chối, khóa chỉ tiêu đồng thời (`FOR UPDATE`), phát sự kiện Outbox (EV-06..09, EV-11), giao diện theo vai trò                                                |
+| Auth Service (`auth-service`), cổng 3004, CSDL `qldatn_auth`                                         | Xong (đăng nhập bằng mã, tạo hồ sơ + tài khoản 1 bước, đổi MK lần đầu, đặt lại MK, xoay vòng refresh token, phát EV-10/EV-11 qua Outbox)                                                      |
+| Notification Service (`notification-service`), cổng 3005, CSDL `qldatn_thongbao`                     | Xong hộp thư thông báo, nhật ký hoạt động, nhắc hạn tự động & giao diện (`ThongBao.jsx`, `NhatKy.jsx`)                                                                                       |
+| Report Service (`report-service`), cổng 3006, CSDL `qldatn_baocao`                                   | Xong API bản sao đọc + fallback đầy đủ trang, xuất Excel/CSV & 4 trang giao diện (`TongQuan`, `ThongKeDeTai`, `ThongKeSinhVien`, `GioNckh`)                                                  |
+| **AI Service (cổng 3007, Python + FastAPI):** RAG kiểm tra trùng, gợi ý hội đồng                     | Xong (D1–D8): benchmark 60 đề tài (`paraphrase-multilingual-MiniLM-L12-v2`, ngưỡng `0.80/0.60`), kho Chroma 2 collection, RAG + RabbitMQ EV-12/EV-13 + LLM/Mẫu, gợi ý hội đồng BR-20, 21 `pytest` |
+| API Gateway (cổng 3000) & thư viện dùng chung (`libs/common`, `libs/events`)                         | Xong: proxy, JWT + phân quyền 3 vai trò, rate limit, `X-Correlation-Id`, CORS, `ResilientHttpClient`, Outbox/DLQ RabbitMQ, **`GET /health` tổng hợp**, **Swagger `/api-docs` tổng hợp**       |
+| **Docker Compose toàn hệ thống & Kiểm thử E2E (Giai đoạn 5 — E1→E4)**                                | Xong: `docker-compose.yml` (MySQL + RabbitMQ + 8 dịch vụ + Frontend, mạng nội bộ chỉ mở cổng 3000 & 5173), `docker-compose.dev.yml`, kịch bản kiểm thử `npm run test:e2e:full` (SRS 9.3)       |
 
 ## Kiến trúc đích (theo SRS) — 8 dịch vụ
 
@@ -96,23 +93,44 @@ SOA-NCKH-NestJS/
 
 ## Đối chiếu 7 tính chất SOA (mức hiện tại, xem Chương 7.11 của SRS để biết mức đích)
 
-| Tính chất                            | Mức hiện tại             | Ghi chú                                                                                |
-| ------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------- |
-| 1. Liên kết lỏng (NFR-01)            | Đáp ứng (chưa container) | Cổng, CSDL riêng; chưa Docker.                                                         |
-| 2. Sử dụng lại dịch vụ (NFR-04)      | Đáp ứng một phần         | Registration dùng lại API Academic và Topic.                                           |
-| 3. Bất đồng bộ (NFR-05)              | Đáp ứng một phần         | Đã có `@app/events` + RabbitMQ + Outbox ở Auth và Registration; các dịch vụ còn lại đang nối. |
-| 4. Quản lý chính sách (NFR-06)       | Đáp ứng một phần         | Có Gateway làm điểm vào chung; mỗi dịch vụ vẫn tự kiểm tra JWT.                        |
-| 5. Khả năng cộng tác (NFR-03)        | Đáp ứng một phần         | REST/JSON; chưa có OpenAPI/Swagger.                                                    |
-| 6. Dò tìm và ràng buộc động (NFR-07) | Chưa                     | Địa chỉ dịch vụ ghi tĩnh trong `.env`.                                                 |
-| 7. Tự phục hồi (NFR-08)              | Đáp ứng một phần         | Đã có `ResilientHttpClient` (timeout 3s, retry GET, circuit breaker) và trả 503; chưa có `/health` tổng hợp. |
+| Tính chất                            | Mức hiện tại          | Ghi chú                                                                                                                         |
+| ------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Liên kết lỏng (NFR-01)            | Đáp ứng đầy đủ        | 8 dịch vụ, 7 CSDL độc lập, container hóa bằng `docker-compose.yml` trên mạng nội bộ `soa-net`.                                  |
+| 2. Sử dụng lại dịch vụ (NFR-04)      | Đáp ứng đầy đủ        | Registration, Topic, Report và AI tái sử dụng API của Academic/Topic qua HTTP, không đọc chéo CSDL.                             |
+| 3. Bất đồng bộ (NFR-05)              | Đáp ứng đầy đủ        | RabbitMQ (`datn.events`), Outbox, Idempotent Consumer, DLQ (`@app/events` + `ai-service/app/rabbitmq.py`).                      |
+| 4. Quản lý chính sách (NFR-06)       | Đáp ứng đầy đủ        | Gateway tập trung JWT, phân quyền 3 vai trò, rate limit, CORS, `X-Correlation-Id` và ghi nhật ký; dịch vụ vẫn kiểm tra lại.     |
+| 5. Khả năng cộng tác (NFR-03)        | Đáp ứng đầy đủ        | REST/JSON `camelCase`, NestJS + Python FastAPI, định dạng lỗi thống nhất và **OpenAPI 3.0 / Swagger `/api-docs`** tại Gateway.  |
+| 6. Dò tìm và ràng buộc động (NFR-07) | Đáp ứng mức Docker DNS| Dịch vụ định vị qua DNS nội bộ của Docker Compose + biến môi trường (chưa dùng Consul/Eureka riêng).                            |
+| 7. Tự phục hồi (NFR-08)              | Đáp ứng đầy đủ        | `ResilientHttpClient` (timeout 3s, retry GET, circuit breaker), `GET /health` từng dịch vụ và tổng hợp tại Gateway, trả 503.    |
 
 ## Yêu cầu môi trường
 
-- Node.js (bản LTS) và npm
-- MySQL Server và MySQL Workbench
-- Git
+- **Cách 1 (khuyên dùng — Docker Compose):** chỉ cần Docker Desktop.
+- **Cách 2 (chạy cục bộ từng dịch vụ):** Node.js (LTS), Python 3.11+, MySQL 8, Docker Desktop (cho RabbitMQ) và Git.
 
-## Hướng dẫn chạy (sau khi clone)
+## Hướng dẫn chạy nhanh bằng Docker Compose (E1)
+
+Chạy toàn bộ hệ thống (MySQL tự khởi tạo 7 CSDL + RabbitMQ + 6 dịch vụ NestJS + AI Service + API Gateway + Frontend React) trên mạng nội bộ `soa-net` — **chỉ mở cổng `3000` (Gateway) và `5173` (Frontend)**:
+
+```powershell
+# (Tùy chọn) Copy cấu hình mẫu để tùy biến mật khẩu / khóa bí mật:
+# Copy-Item .env.docker.example .env
+
+docker compose up -d --build
+```
+
+Sau khi các container lên trạng thái `healthy`, mở trình duyệt:
+- **Giao diện web (React):** http://localhost:5173
+- **Swagger tổng hợp (FR-24):** http://localhost:3000/api-docs
+- **Health check tổng hợp (E2):** http://localhost:3000/health
+
+> **Mẹo khi lập trình cục bộ (chỉ bật RabbitMQ trên Docker, chạy các service trực tiếp trên máy):**
+> ```powershell
+> docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d rabbitmq
+> ```
+> Giao diện quản trị RabbitMQ: http://localhost:15672 (`guest` / `guest`).
+
+## Hướng dẫn chạy cục bộ từng dịch vụ (sau khi clone)
 
 1. **Clone và cài thư viện:**
 
@@ -159,7 +177,14 @@ npx nest start api-gateway
    npm run seed:users
    ```
 
-   Để chạy kiểm thử E2E xuyên dịch vụ (yêu cầu các service 3000–3004 đang chạy):
+   Để chạy kiểm thử E2E toàn hệ thống theo SRS mục 9.3 (yêu cầu Gateway `3000` và các dịch vụ đang chạy):
+
+   ```powershell
+   cd backend_nestjs
+   npm run test:e2e:full
+   ```
+
+   Hoặc kịch bản E2E lõi (Auth + Academic + Topic + Registration):
 
    ```powershell
    cd backend_nestjs
@@ -168,9 +193,9 @@ npx nest start api-gateway
 
 ## Giới hạn đã biết
 
-- Hội đồng nghiệm thu đã có API lập hội đồng, kiểm tra xung đột lợi ích (B1–B3) và giao diện lập hội đồng kèm nút gợi ý AI (`HoiDong.jsx`); chưa xong chốt hội đồng, chấm điểm, kết luận (B4–B7).
-- Đã hoàn thiện AI Service (`apps/ai-service`, cổng 3007, D1–D8); còn sổ đăng ký dịch vụ, `/health` tổng hợp, Swagger tổng hợp ở Gateway và Docker Compose toàn hệ thống (Giai đoạn 5).
-- Xem đầy đủ các vấn đề còn mở (OI-01 → OI-09) ở mục 10.2 của tài liệu SRS.
+- Topic Service còn nốt đầu việc `A6` (nhận sự kiện `EV-06..09` cập nhật bản sao hiển thị `SoDaDuyet`); phần `EV-12/EV-13` với AI Service đã hoàn thiện.
+- Trong phạm vi học phần, các dịch vụ định vị nhau qua Docker DNS và `.env` (chưa tách sổ đăng ký dịch vụ Consul/Eureka riêng); MySQL và RabbitMQ chạy đơn bản sao.
+- Xem bản cập nhật đầy đủ các vấn đề còn mở (OI-01 → OI-09) cho SRS mục 10.2 tại [`docs/CAP_NHAT_SRS_MUC_10_2.md`](docs/CAP_NHAT_SRS_MUC_10_2.md).
 
 ## Lộ trình (theo thứ tự đề xuất trong SRS, mục 10.3)
 

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { randomUUID } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
@@ -91,6 +92,92 @@ async function bootstrap() {
   const NOTI = url('NOTIFICATION_SERVICE_URL', 'http://localhost:3005');
   const REPORT = url('REPORT_SERVICE_URL', 'http://localhost:3006');
   const AI = url('AI_SERVICE_URL', 'http://localhost:3007');
+
+  const serviceRegistry = [
+    { key: 'auth', name: 'Auth Service (3004)', baseUrl: AUTH, docsPath: '/api-docs-json' },
+    { key: 'academic', name: 'Academic Service (3001)', baseUrl: ACADEMIC, docsPath: '/api-docs-json' },
+    { key: 'topic', name: 'Topic Service (3002)', baseUrl: TOPIC, docsPath: '/api-docs-json' },
+    { key: 'registration', name: 'Registration Service (3003)', baseUrl: REG, docsPath: '/api-docs-json' },
+    { key: 'notification', name: 'Notification Service (3005)', baseUrl: NOTI, docsPath: '/api-docs-json' },
+    { key: 'report', name: 'Report Service (3006)', baseUrl: REPORT, docsPath: '/api-docs-json' },
+    { key: 'ai', name: 'AI Service (3007)', baseUrl: AI, docsPath: '/api-docs-json' },
+  ];
+
+  const isGatewayBuiltinPath = (u: string) => {
+    const p = cleanPath(u);
+    return (
+      p === '/health' ||
+      p.startsWith('/health/') ||
+      p === '/api-docs' ||
+      p.startsWith('/api-docs/') ||
+      p === '/api-docs-json' ||
+      p.startsWith('/api-docs-json/')
+    );
+  };
+
+  const fetchJsonWithTimeout = async (targetUrl: string, timeoutMs = 2500) => {
+    const started = Date.now();
+    try {
+      const res = await fetch(targetUrl, {
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const latencyMs = Date.now() - started;
+      let body: any = null;
+      try {
+        body = await res.json();
+      } catch {
+        body = null;
+      }
+      return { ok: res.ok, status: res.status, latencyMs, body };
+    } catch (err: any) {
+      return {
+        ok: false,
+        status: 0,
+        latencyMs: Date.now() - started,
+        error: err?.name === 'TimeoutError' ? 'Timeout' : String(err?.message ?? err),
+      };
+    }
+  };
+
+  const normalizeSpecForGateway = (spec: any, serviceLabel: string) => {
+    const paths: Record<string, any> = {};
+    for (const [p, ops] of Object.entries<any>(spec?.paths ?? {})) {
+      if (p === '/health') continue;
+      const clonedOps: Record<string, any> = {};
+      for (const [method, op] of Object.entries<any>(ops ?? {})) {
+        if (op && typeof op === 'object') {
+          const origTags: string[] = Array.isArray(op.tags) && op.tags.length > 0 ? op.tags : [serviceLabel];
+          clonedOps[method] = { ...op, tags: origTags };
+        } else {
+          clonedOps[method] = op;
+        }
+      }
+      paths[p] = clonedOps;
+    }
+    return {
+      openapi: '3.0.3',
+      info: {
+        title: spec?.info?.title ?? `SOA-NCKH — ${serviceLabel}`,
+        description: spec?.info?.description ?? '',
+        version: spec?.info?.version ?? '1.0.0',
+      },
+      servers: [{ url: '/', description: 'API Gateway' }],
+      paths,
+      components: {
+        ...(spec?.components ?? {}),
+        securitySchemes: {
+          ...(spec?.components?.securitySchemes ?? {}),
+          'JWT-auth': {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+            description: 'Nhập access_token lấy từ POST /auth/login',
+          },
+        },
+      },
+      security: [{ 'JWT-auth': [] }],
+    };
+  };
 
   const targets: Record<string, string> = {
     '/auth': AUTH,
@@ -224,7 +311,7 @@ async function bootstrap() {
     for (const [ip, h] of hits) if (h.reset <= now) hits.delete(ip);
   }, 60_000).unref();
   server.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.method === 'OPTIONS') return next();
+    if (req.method === 'OPTIONS' || isGatewayBuiltinPath(req.originalUrl)) return next();
     const ip = req.ip ?? 'unknown';
     const now = Date.now();
     let h = hits.get(ip);
@@ -246,8 +333,154 @@ async function bootstrap() {
     next();
   });
 
+  // 3b. Health check tổng hợp (E2) & Swagger tổng hợp (E3 — FR-24)
+  server.get('/health/live', (_req: Request, res: Response) => {
+    return res.status(200).json({
+      status: 'ok',
+      service: 'api-gateway',
+      uptimeSec: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  server.get('/health', async (req: Request, res: Response) => {
+    const checks = await Promise.all(
+      serviceRegistry.map(async (svc) => {
+        const result = await fetchJsonWithTimeout(`${svc.baseUrl}/health`, 2500);
+        const up = result.ok && (result.body?.status === 'ok' || result.status === 200);
+        return [
+          svc.key,
+          {
+            name: svc.name,
+            url: svc.baseUrl,
+            status: up ? 'up' : 'down',
+            httpStatus: result.status || null,
+            latencyMs: result.latencyMs,
+            ...(result.body ? { details: result.body } : {}),
+            ...(result.error ? { error: result.error } : {}),
+          },
+        ] as const;
+      }),
+    );
+    const services = Object.fromEntries(checks);
+    const upCount = checks.filter(([, s]) => s.status === 'up').length;
+    const total = checks.length;
+    const allUp = upCount === total;
+    const strict = req.query.strict === 'true';
+
+    return res.status(strict && !allUp ? 503 : 200).json({
+      status: allUp ? 'ok' : 'degraded',
+      service: 'api-gateway',
+      uptimeSec: Math.floor(process.uptime()),
+      summary: { total, up: upCount, down: total - upCount },
+      services,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  server.get('/api-docs-json', async (_req: Request, res: Response) => {
+    const results = await Promise.all(
+      serviceRegistry.map(async (svc) => {
+        const fetched = await fetchJsonWithTimeout(`${svc.baseUrl}${svc.docsPath}`, 2500);
+        return { svc, fetched };
+      }),
+    );
+
+    const mergedPaths: Record<string, any> = {
+      '/health': {
+        get: {
+          tags: ['Gateway'],
+          summary: 'Tổng hợp tình trạng sức khỏe toàn bộ 7 dịch vụ',
+          responses: { '200': { description: 'Trạng thái tổng hợp của Gateway và các dịch vụ' } },
+        },
+      },
+    };
+    const mergedSchemas: Record<string, any> = {};
+    const unavailable: string[] = [];
+
+    for (const { svc, fetched } of results) {
+      if (!fetched.ok || !fetched.body?.paths) {
+        unavailable.push(svc.name);
+        continue;
+      }
+      const norm = normalizeSpecForGateway(fetched.body, svc.name);
+      for (const [p, ops] of Object.entries<any>(norm.paths)) {
+        mergedPaths[p] = { ...(mergedPaths[p] ?? {}), ...ops };
+      }
+      Object.assign(mergedSchemas, norm.components?.schemas ?? {});
+    }
+
+    return res.status(200).json({
+      openapi: '3.0.3',
+      info: {
+        title: 'SOA-NCKH — Tài liệu API tổng hợp (API Gateway)',
+        description:
+          unavailable.length > 0
+            ? `Tổng hợp OpenAPI từ tất cả dịch vụ đang chạy. Dịch vụ chưa phản hồi: ${unavailable.join(', ')}.`
+            : 'Tổng hợp đầy đủ OpenAPI 3.0 từ tất cả 7 dịch vụ trong hệ thống SOA-NCKH (FR-24).',
+        version: '1.0.0',
+      },
+      servers: [{ url: '/', description: 'API Gateway (cổng 3000)' }],
+      paths: mergedPaths,
+      components: {
+        schemas: mergedSchemas,
+        securitySchemes: {
+          'JWT-auth': {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+            description: 'Nhập access_token lấy từ POST /auth/login',
+          },
+        },
+      },
+      security: [{ 'JWT-auth': [] }],
+    });
+  });
+
+  server.get('/api-docs-json/:service', async (req: Request, res: Response) => {
+    const svc = serviceRegistry.find((s) => s.key === req.params.service);
+    if (!svc) {
+      return sendError(res, 404, 'Not Found', 'Không tìm thấy đặc tả OpenAPI của dịch vụ');
+    }
+    const fetched = await fetchJsonWithTimeout(`${svc.baseUrl}${svc.docsPath}`, 2500);
+    if (!fetched.ok || !fetched.body) {
+      return sendError(
+        res,
+        503,
+        'Service Unavailable',
+        `Không thể tải tài liệu OpenAPI từ ${svc.name}`,
+        'DICH_VU_KHONG_PHAN_HOI',
+      );
+    }
+    return res.status(200).json(normalizeSpecForGateway(fetched.body, svc.name));
+  });
+
+  const gatewayDoc = new DocumentBuilder()
+    .setTitle('SOA-NCKH — API Gateway')
+    .setDescription('Cổng tổng hợp tài liệu API của hệ thống SOA-NCKH (FR-24).')
+    .setVersion('1.0.0')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'JWT-auth')
+    .build();
+  const baseSwaggerDoc = SwaggerModule.createDocument(app, gatewayDoc);
+  SwaggerModule.setup('api-docs', app, baseSwaggerDoc, {
+    raw: false,
+    explorer: true,
+    customSiteTitle: 'SOA-NCKH — Swagger tổng hợp',
+    swaggerOptions: {
+      persistAuthorization: true,
+      urls: [
+        { url: '/api-docs-json', name: '0. Tất cả dịch vụ (Tổng hợp)' },
+        ...serviceRegistry.map((svc, idx) => ({
+          url: `/api-docs-json/${svc.key}`,
+          name: `${idx + 1}. ${svc.name}`,
+        })),
+      ],
+    },
+  });
+
   // 4. Không có tuyến nào khớp
   server.use((req: Request, res: Response, next: NextFunction) => {
+    if (isGatewayBuiltinPath(req.originalUrl)) return next();
     if (!findTarget(req.originalUrl)) {
       return sendError(res, 404, 'Not Found', 'Không tìm thấy dịch vụ');
     }
@@ -257,7 +490,9 @@ async function bootstrap() {
   // 5. Xác thực JWT + kiểm tra vai trò theo tuyến
   server.use(async (req: Request, res: Response, next: NextFunction) => {
     const path = cleanPath(req.originalUrl);
-    if (req.method === 'OPTIONS' || publicPaths.includes(path)) return next();
+    if (req.method === 'OPTIONS' || publicPaths.includes(path) || isGatewayBuiltinPath(req.originalUrl)) {
+      return next();
+    }
 
     const [type, token] = (req.headers.authorization ?? '').split(' ');
     if (type !== 'Bearer' || !token) {
@@ -303,30 +538,32 @@ async function bootstrap() {
   });
 
   // 6. Chuyển tiếp (giữ nguyên header Authorization và X-Correlation-Id)
-  server.use(
-    createProxyMiddleware({
-      target: AUTH,
-      changeOrigin: true,
-      router: (req) => findTarget(req.url ?? '') as string,
-      on: {
-        error: (_err, _req, res) => {
-          const r = res as unknown as Response;
-          if (!r.headersSent) {
-            sendError(
-              r,
-              503,
-              'Service Unavailable',
-              'Dịch vụ phía sau không phản hồi',
-              'DICH_VU_KHONG_PHAN_HOI',
-            );
-          }
-        },
+  const proxy = createProxyMiddleware({
+    target: AUTH,
+    changeOrigin: true,
+    router: (req) => findTarget(req.url ?? '') as string,
+    on: {
+      error: (_err, _req, res) => {
+        const r = res as unknown as Response;
+        if (!r.headersSent) {
+          sendError(
+            r,
+            503,
+            'Service Unavailable',
+            'Dịch vụ phía sau không phản hồi',
+            'DICH_VU_KHONG_PHAN_HOI',
+          );
+        }
       },
-    }),
-  );
+    },
+  });
+  server.use((req: Request, res: Response, next: NextFunction) => {
+    if (isGatewayBuiltinPath(req.originalUrl)) return next();
+    return proxy(req, res, next);
+  });
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
-  console.log(`API Gateway đang chạy ở cổng ${port}`);
+  console.log(`API Gateway đang chạy ở cổng ${port} (Health: /health, Swagger: /api-docs)`);
 }
 bootstrap();

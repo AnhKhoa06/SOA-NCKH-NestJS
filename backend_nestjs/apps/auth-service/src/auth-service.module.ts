@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CommonModule } from '@app/common';
+import { CommonModule, HealthModule } from '@app/common';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
@@ -25,6 +25,7 @@ import { AuthModule } from './auth/auth.module';
     }),
     AuthModule,
     CommonModule,
+    HealthModule.forRoot({ service: 'auth-service' }),
   ],
 })
 export class AuthServiceModule {}

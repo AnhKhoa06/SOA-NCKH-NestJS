@@ -1,0 +1,7 @@
+.venv
+__pycache__
+.pytest_cache
+chroma_data
+.env
+*.pyc
+benchmark_results.json

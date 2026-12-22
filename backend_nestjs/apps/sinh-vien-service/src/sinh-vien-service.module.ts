@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CommonModule } from '@app/common';
+import { CommonModule, HealthModule } from '@app/common';
 import { AcademicEventsModule } from './academic-events.module';
 import { SinhVienModule } from './sinh-vien.module';
 import { NganhModule } from './nganh.module';
@@ -35,6 +35,7 @@ import { LopModule } from './lop.module';
     LopModule,
     AcademicEventsModule,
     CommonModule,
+    HealthModule.forRoot({ service: 'academic-service' }),
   ],
 })
 export class SinhVienServiceModule {}

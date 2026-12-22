@@ -267,10 +267,10 @@ Trạng thái: đã hoàn thành (CSDL `qldatn_auth`, vai trò trong token, qu�
 
 #### E. Hoàn thiện, tích hợp (Giai đoạn 5)
 
-- [ ] **E1. `docker-compose.yml`:** MySQL, RabbitMQ, các dịch vụ NestJS, AI Service, Gateway, frontend; mạng nội bộ chỉ mở cổng Gateway và frontend.
-- [ ] **E2. `/health` cho mọi dịch vụ** (mẫu do Khoa viết, mỗi người thêm vào dịch vụ của mình) và Gateway tổng hợp tình trạng.
-- [ ] **E3. Swagger:** mỗi dịch vụ công bố `/api-docs`; Gateway tổng hợp (FR-24). Mỗi người cấu hình cho dịch vụ của mình theo mẫu của Khoa.
-- [ ] **E4. Kịch bản kiểm thử toàn hệ thống** theo SRS mục 9.3 và cập nhật README, SRS mục 10.2.
+- [x] **E1. `docker-compose.yml`:** MySQL, RabbitMQ, các dịch vụ NestJS, AI Service, Gateway, frontend; mạng nội bộ chỉ mở cổng Gateway và frontend.
+- [x] **E2. `/health` cho mọi dịch vụ** (mẫu do Khoa viết, mỗi người thêm vào dịch vụ của mình) và Gateway tổng hợp tình trạng.
+- [x] **E3. Swagger:** mỗi dịch vụ công bố `/api-docs`; Gateway tổng hợp (FR-24). Mỗi người cấu hình cho dịch vụ của mình theo mẫu của Khoa.
+- [x] **E4. Kịch bản kiểm thử toàn hệ thống** theo SRS mục 9.3 và cập nhật README, SRS mục 10.2.
 
 ---
 
