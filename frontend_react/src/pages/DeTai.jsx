@@ -17,6 +17,7 @@ import {
   RefreshCw,
   AlertTriangle,
   Wallet,
+  MoreVertical,
 } from "lucide-react";
 import mammoth from "mammoth";
 import { api, auth } from "../api";
@@ -283,6 +284,7 @@ export default function DeTai() {
   const [detailTarget, setDetailTarget] = useState(null);
   const [kinhPhiTarget, setKinhPhiTarget] = useState(null);
   const [budgetByTopic, setBudgetByTopic] = useState({});
+  const [actionMenu, setActionMenu] = useState(null); // { item, top, left, openUp }
   const [hoSoList, setHoSoList] = useState([]);
   const [detailStudents, setDetailStudents] = useState([]);
   const [hoSoLoading, setHoSoLoading] = useState(false);
@@ -348,6 +350,42 @@ export default function DeTai() {
   useEffect(() => {
     fetchBudgetSummary();
   }, [fetchBudgetSummary]);
+
+  useEffect(() => {
+    if (!actionMenu) return;
+    const close = () => setActionMenu(null);
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [actionMenu]);
+
+  const toggleActionMenu = (e, item) => {
+    e.stopPropagation();
+    if (actionMenu?.item?.maDeTai === item.maDeTai) {
+      setActionMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const menuWidth = 216;
+    const estimatedHeight = 250;
+    const openUp = window.innerHeight - rect.bottom < estimatedHeight && rect.top > estimatedHeight;
+    const left = Math.max(
+      12,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12),
+    );
+    const top = openUp ? rect.top - 6 : rect.bottom + 6;
+    setActionMenu({ item, top, left, openUp });
+  };
 
   useEffect(() => {
     const reqs = [api.get("/nganh?size=100").catch(() => [])];
@@ -1145,24 +1183,22 @@ export default function DeTai() {
                         )}
                       </td>
                       <td className="dt-col-actions">
-                        <div className="dt-actions-stack">
-                          <div className="dt-actions-row">
-                            {canSeeHoSo && (
-                              <button
-                                className="btn-secondary dt-compact-btn"
-                                onClick={() => openDetailAndHoSo(item)}
-                              >
-                                <FolderOpen size={14} />
-                                Hồ sơ
-                              </button>
-                            )}
+                        <div className="dt-actions-inline">
+                          {canSeeHoSo && (
+                            <button
+                              className="btn-secondary dt-compact-btn"
+                              onClick={() => openDetailAndHoSo(item)}
+                            >
+                              <FolderOpen size={14} />
+                              Hồ sơ
+                            </button>
+                          )}
 
-                            {(canModifyRow(item) ||
-                              (role === "SV" &&
-                                approvedTopicIds.has(Number(item.maDeTai)))) && (
+                          {role === "SV" &&
+                            approvedTopicIds.has(Number(item.maDeTai)) && (
                               <button
                                 className="btn-secondary dt-icon-btn"
-                                title="Xem / lập dự toán kinh phí đề tài (3–4 triệu)"
+                                title="Xem dự toán kinh phí đề tài"
                                 aria-label="Kinh phí đề tài"
                                 onClick={() => setKinhPhiTarget(item)}
                               >
@@ -1170,176 +1206,58 @@ export default function DeTai() {
                               </button>
                             )}
 
-                            {role === "SV" &&
-                              item.trangThai === "DANG_MO" &&
-                              (activeReg &&
-                              Number(activeReg.maDeTai) ===
-                                Number(item.maDeTai) ? (
+                          {role === "SV" &&
+                            item.trangThai === "DANG_MO" &&
+                            (activeReg &&
+                            Number(activeReg.maDeTai) ===
+                              Number(item.maDeTai) ? (
+                              <span
+                                className={`badge ${
+                                  activeReg.trangThai === "DA_DUYET"
+                                    ? "success"
+                                    : "warning"
+                                }`}
+                              >
+                                {activeReg.trangThai === "DA_DUYET"
+                                  ? "Đã được duyệt"
+                                  : "Đang chờ duyệt"}
+                              </span>
+                            ) : activeReg ? null : conLai > 0 ? (
+                              mySvNganh &&
+                              item.maNganh &&
+                              String(item.maNganh).trim().toUpperCase() !==
+                                mySvNganh ? (
                                 <span
-                                  className={`badge ${
-                                    activeReg.trangThai === "DA_DUYET"
-                                      ? "success"
-                                      : "warning"
-                                  }`}
+                                  className="badge info"
+                                  title="Đề tài thuộc ngành khác (BR-02)"
                                 >
-                                  {activeReg.trangThai === "DA_DUYET"
-                                    ? "Đã được duyệt"
-                                    : "Đang chờ duyệt"}
+                                  Khác ngành
                                 </span>
-                              ) : activeReg ? null : conLai > 0 ? (
-                                mySvNganh &&
-                                item.maNganh &&
-                                String(item.maNganh).trim().toUpperCase() !==
-                                  mySvNganh ? (
-                                  <span
-                                    className="badge info"
-                                    title="Đề tài thuộc ngành khác (BR-02)"
-                                  >
-                                    Khác ngành
-                                  </span>
-                                ) : (
-                                  <button
-                                    className="btn-edit dt-compact-btn"
-                                    onClick={() => setRegisterTarget(item)}
-                                  >
-                                    <ClipboardCheck size={14} />
-                                    Đăng ký
-                                  </button>
-                                )
-                              ) : null)}
-                          </div>
+                              ) : (
+                                <button
+                                  className="btn-edit dt-compact-btn"
+                                  onClick={() => setRegisterTarget(item)}
+                                >
+                                  <ClipboardCheck size={14} />
+                                  Đăng ký
+                                </button>
+                              )
+                            ) : null)}
 
                           {(canModifyRow(item) || isQTV) && (
-                            <div className="dt-actions-row">
-                              {canModifyRow(item) && (
-                                <>
-                                  <button
-                                    className="btn-edit dt-icon-btn"
-                                    title="Sửa đề tài"
-                                    aria-label="Sửa đề tài"
-                                    onClick={() => openEdit(item)}
-                                  >
-                                    <Pencil size={14} />
-                                  </button>
-                                  <button
-                                    className="btn-delete dt-icon-btn"
-                                    title="Xóa đề tài"
-                                    aria-label="Xóa đề tài"
-                                    onClick={() => setDeleteTarget(item)}
-                                  >
-                                    <Trash2 size={14} />
-                                  </button>
-                                </>
-                              )}
-
-                              {isQTV && item.trangThai === "CHO_DUYET" && (
-                                <>
-                                  <button
-                                    className="btn-edit dt-icon-btn"
-                                    title="Xem cảnh báo trùng AI & duyệt đề tài"
-                                    aria-label="Duyệt đề tài"
-                                    onClick={() =>
-                                      openApproveOrInspectAi(item, "approve")
-                                    }
-                                  >
-                                    <Check size={14} />
-                                  </button>
-                                  <button
-                                    className="btn-delete dt-icon-btn"
-                                    title="Từ chối đề tài"
-                                    aria-label="Từ chối đề tài"
-                                    onClick={() => {
-                                      setRejectTarget(item);
-                                      setRejectReason("");
-                                    }}
-                                  >
-                                    <X size={14} />
-                                  </button>
-                                </>
-                              )}
-
-                              {isQTV && item.trangThai === "DANG_MO" && (
-                                <button
-                                  className="btn-secondary dt-icon-btn"
-                                  title="Đóng đề tài"
-                                  aria-label="Đóng đề tài"
-                                  onClick={() =>
-                                    runAction(
-                                      () =>
-                                        api.patch(
-                                          `/de-tai/${item.maDeTai}/dong`,
-                                        ),
-                                      "Đã đóng đề tài",
-                                    )
-                                  }
-                                >
-                                  <Lock size={14} />
-                                </button>
-                              )}
-
-                              {isQTV && item.trangThai === "DA_DONG" && (
-                                <>
-                                  <button
-                                    className="btn-secondary dt-icon-btn"
-                                    title="Mở lại đề tài"
-                                    aria-label="Mở lại đề tài"
-                                    onClick={() =>
-                                      runAction(
-                                        () =>
-                                          api.patch(
-                                            `/de-tai/${item.maDeTai}/mo`,
-                                          ),
-                                        "Đã mở lại đề tài",
-                                      )
-                                    }
-                                  >
-                                    <Unlock size={14} />
-                                  </button>
-                                  <button
-                                    className="btn-edit dt-icon-btn"
-                                    title="Chuyển sang Đang thực hiện"
-                                    aria-label="Chuyển sang Đang thực hiện"
-                                    onClick={() =>
-                                      runAction(
-                                        () =>
-                                          api.patch(
-                                            `/de-tai/${item.maDeTai}/trang-thai`,
-                                            {
-                                              trangThai: "DANG_THUC_HIEN",
-                                            },
-                                          ),
-                                        "Đã chuyển sang Đang thực hiện",
-                                      )
-                                    }
-                                  >
-                                    <Play size={14} />
-                                  </button>
-                                </>
-                              )}
-
-                              {canModifyRow(item) &&
-                                item.trangThai === "DANG_THUC_HIEN" && (
-                                  <button
-                                    className="btn-edit dt-icon-btn"
-                                    title="Chuyển sang Chờ nghiệm thu"
-                                    aria-label="Chuyển sang Chờ nghiệm thu"
-                                    onClick={() =>
-                                      runAction(
-                                        () =>
-                                          api.patch(
-                                            `/de-tai/${item.maDeTai}/trang-thai`,
-                                            {
-                                              trangThai: "CHO_NGHIEM_THU",
-                                            },
-                                          ),
-                                        "Đã chuyển sang Chờ nghiệm thu",
-                                      )
-                                    }
-                                  >
-                                    <Send size={14} />
-                                  </button>
-                                )}
-                            </div>
+                            <button
+                              type="button"
+                              className={`btn-secondary dt-more-btn ${
+                                actionMenu?.item?.maDeTai === item.maDeTai
+                                  ? "is-active"
+                                  : ""
+                              }`}
+                              title="Thao tác khác (Kinh phí, Duyệt, Sửa, Xóa...)"
+                              aria-label="Mở menu thao tác"
+                              onClick={(e) => toggleActionMenu(e, item)}
+                            >
+                              <MoreVertical size={15} />
+                            </button>
                           )}
                         </div>
                       </td>
@@ -1906,6 +1824,169 @@ export default function DeTai() {
           </>
         )}
       </Modal>
+
+      {/* Menu thao tác nổi (Cách 1 — chuẩn SaaS) */}
+      {actionMenu?.item && (
+        <div
+          className={`dt-dropdown-menu ${actionMenu.openUp ? "open-up" : ""}`}
+          style={{
+            top: actionMenu.top,
+            left: actionMenu.left,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="dt-dropdown-item"
+            onClick={() => {
+              const target = actionMenu.item;
+              setActionMenu(null);
+              setKinhPhiTarget(target);
+            }}
+          >
+            <Wallet size={15} color="#0369a1" />
+            <span>Kinh phí đề tài</span>
+          </button>
+
+          {isQTV && actionMenu.item.trangThai === "CHO_DUYET" && (
+            <>
+              <button
+                type="button"
+                className="dt-dropdown-item success"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  openApproveOrInspectAi(target, "approve");
+                }}
+              >
+                <Check size={15} />
+                <span>Duyệt đề tài</span>
+              </button>
+              <button
+                type="button"
+                className="dt-dropdown-item danger"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  setRejectTarget(target);
+                  setRejectReason("");
+                }}
+              >
+                <X size={15} />
+                <span>Từ chối đề tài</span>
+              </button>
+            </>
+          )}
+
+          {isQTV && actionMenu.item.trangThai === "DANG_MO" && (
+            <button
+              type="button"
+              className="dt-dropdown-item"
+              onClick={() => {
+                const target = actionMenu.item;
+                setActionMenu(null);
+                runAction(
+                  () => api.patch(`/de-tai/${target.maDeTai}/dong`),
+                  "Đã đóng đề tài",
+                );
+              }}
+            >
+              <Lock size={15} />
+              <span>Đóng đăng ký</span>
+            </button>
+          )}
+
+          {isQTV && actionMenu.item.trangThai === "DA_DONG" && (
+            <>
+              <button
+                type="button"
+                className="dt-dropdown-item"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  runAction(
+                    () => api.patch(`/de-tai/${target.maDeTai}/mo`),
+                    "Đã mở lại đề tài",
+                  );
+                }}
+              >
+                <Unlock size={15} />
+                <span>Mở lại đăng ký</span>
+              </button>
+              <button
+                type="button"
+                className="dt-dropdown-item primary"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  runAction(
+                    () =>
+                      api.patch(`/de-tai/${target.maDeTai}/trang-thai`, {
+                        trangThai: "DANG_THUC_HIEN",
+                      }),
+                    "Đã chuyển sang Đang thực hiện",
+                  );
+                }}
+              >
+                <Play size={15} />
+                <span>Bắt đầu thực hiện</span>
+              </button>
+            </>
+          )}
+
+          {canModifyRow(actionMenu.item) &&
+            actionMenu.item.trangThai === "DANG_THUC_HIEN" && (
+              <button
+                type="button"
+                className="dt-dropdown-item primary"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  runAction(
+                    () =>
+                      api.patch(`/de-tai/${target.maDeTai}/trang-thai`, {
+                        trangThai: "CHO_NGHIEM_THU",
+                      }),
+                    "Đã chuyển sang Chờ nghiệm thu",
+                  );
+                }}
+              >
+                <Send size={15} />
+                <span>Đề nghị nghiệm thu</span>
+              </button>
+            )}
+
+          {canModifyRow(actionMenu.item) && (
+            <>
+              <div className="dt-dropdown-divider" />
+              <button
+                type="button"
+                className="dt-dropdown-item"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  openEdit(target);
+                }}
+              >
+                <Pencil size={15} color="#2563eb" />
+                <span>Sửa đề tài</span>
+              </button>
+              <button
+                type="button"
+                className="dt-dropdown-item danger"
+                onClick={() => {
+                  const target = actionMenu.item;
+                  setActionMenu(null);
+                  setDeleteTarget(target);
+                }}
+              >
+                <Trash2 size={15} />
+                <span>Xóa đề tài</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Modal kinh phí đề tài (Đợt 2) */}
       <KinhPhiModal

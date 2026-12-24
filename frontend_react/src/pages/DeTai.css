@@ -232,51 +232,146 @@ button.dt-hoso-swipe-delete:disabled {
   position: sticky;
   right: 0;
   background: #ffffff;
-  box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.16);
-  width: 138px;
-  min-width: 132px;
+  box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.14);
+  width: 118px;
+  min-width: 116px;
 }
 
 .dt-table thead th:last-child {
   position: sticky;
   right: 0;
   background: #f8fafc;
-  box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.12);
+  box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.1);
 }
 
 .dt-table tbody tr:hover .dt-col-actions {
   background: #f8fafc;
 }
 
-.dt-actions-stack {
+.dt-actions-inline {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-}
-
-.dt-actions-row {
-  display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
-.dt-actions-row button {
+.dt-actions-inline button {
   white-space: nowrap;
 }
 
-.dt-actions-row button.dt-compact-btn {
-  padding: 5px 9px;
+.dt-actions-inline button.dt-compact-btn {
+  padding: 6px 10px;
   font-size: 12.5px;
-  gap: 4px;
+  gap: 5px;
 }
 
-.dt-actions-row button.dt-icon-btn,
+.dt-actions-inline button.dt-icon-btn,
 .dt-table .table-actions button.dt-icon-btn {
-  padding: 6px 7px;
-  min-width: 30px;
+  padding: 6px 8px;
+  min-width: 32px;
   justify-content: center;
+}
+
+button.dt-more-btn {
+  padding: 6px 7px;
+  min-width: 32px;
+  height: 32px;
+  justify-content: center;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+button.dt-more-btn:hover,
+button.dt-more-btn.is-active {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #2563eb;
+}
+
+.dt-dropdown-menu {
+  position: fixed;
+  z-index: 1200;
+  width: 216px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: dt-menu-in 0.12s ease-out;
+}
+
+.dt-dropdown-menu.open-up {
+  transform: translateY(-100%);
+}
+
+@keyframes dt-menu-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+button.dt-dropdown-item {
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: none;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+button.dt-dropdown-item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+button.dt-dropdown-item.success {
+  color: #059669;
+}
+
+button.dt-dropdown-item.success:hover {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+button.dt-dropdown-item.primary {
+  color: #2563eb;
+}
+
+button.dt-dropdown-item.primary:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+button.dt-dropdown-item.danger {
+  color: #dc2626;
+}
+
+button.dt-dropdown-item.danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.dt-dropdown-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 4px 6px;
 }
 
 .dt-hoso-info {
