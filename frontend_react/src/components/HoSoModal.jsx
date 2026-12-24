@@ -4,6 +4,7 @@ import mammoth from "mammoth";
 import { api, auth } from "../api";
 import { useToast } from "./Toast";
 import Modal from "./Modal";
+import { fmtDate, getDeadlineBadge } from "../utils/deadline";
 import "../pages/DeTai.css";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -395,6 +396,26 @@ export default function HoSoModal({ maDeTai, fallbackTopic, onClose }) {
                 <div>
                   <strong>Trạng thái đề tài:</strong>{" "}
                   {TRANG_THAI_DE_TAI_LABEL[detail.trangThai] || detail.trangThai}
+                  {(() => {
+                    const dl = getDeadlineBadge(detail);
+                    return dl ? (
+                      <span
+                        className={`badge ${dl.cls}`}
+                        style={{ marginLeft: 8 }}
+                      >
+                        {dl.label}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+              )}
+              {(detail.ngayBatDauThucHien || detail.hanKetThuc) && (
+                <div>
+                  <strong>Lộ trình thực hiện:</strong>{" "}
+                  Bắt đầu {fmtDate(detail.ngayBatDauThucHien)} → Tiến độ{" "}
+                  {fmtDate(detail.hanBaoCaoTienDo)} → Hạn nghiệm thu{" "}
+                  <strong>{fmtDate(detail.hanKetThuc)}</strong>
+                  {detail.soThangThucHien ? ` (~${detail.soThangThucHien} tháng)` : ""}
                 </div>
               )}
               <div>

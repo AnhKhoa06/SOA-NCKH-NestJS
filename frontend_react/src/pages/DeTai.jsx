@@ -22,6 +22,14 @@ import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import {
+  TINH_TRANG_HAN_OPTIONS,
+  computePresetTimeline,
+  dateInputToIso,
+  fmtDate,
+  getDeadlineBadge,
+  toDateInput,
+} from "../utils/deadline";
 import "./DeTai.css";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -60,6 +68,9 @@ const EMPTY_FORM = {
   maDot: "",
   gpaYeuCau: "0",
   chiTieu: "1",
+  ngayBatDauThucHien: "",
+  hanBaoCaoTienDo: "",
+  hanKetThuc: "",
 };
 
 function SwipeableHoSoItem({
@@ -243,6 +254,7 @@ export default function DeTai() {
   const [q, setQ] = useState("");
   const [filterNganh, setFilterNganh] = useState("");
   const [filterTrangThai, setFilterTrangThai] = useState("");
+  const [filterHan, setFilterHan] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [nganhList, setNganhList] = useState([]);
@@ -303,6 +315,9 @@ export default function DeTai() {
       if (role !== "SV" && filterTrangThai) {
         params.set("trangThai", filterTrangThai);
       }
+      if (role !== "SV" && filterHan) {
+        params.set("tinhTrangHan", filterHan);
+      }
       const res = await api.get(`/de-tai?${params}`);
       setList(toList(res));
       setTotalPages(res?.totalPages || 1);
@@ -311,7 +326,7 @@ export default function DeTai() {
     } finally {
       setLoading(false);
     }
-  }, [page, q, filterNganh, filterTrangThai, role, toast]);
+  }, [page, q, filterNganh, filterTrangThai, filterHan, role, toast]);
 
   useEffect(() => {
     fetchList();
@@ -402,6 +417,9 @@ export default function DeTai() {
       ...EMPTY_FORM,
       maGV: role === "GV" ? myMaGV : "",
       maDot: openDot ? String(openDot.maDot) : "",
+      ngayBatDauThucHien: openDot ? toDateInput(openDot.ngayDongDangKy) : "",
+      hanBaoCaoTienDo: openDot ? toDateInput(openDot.hanTienDo) : "",
+      hanKetThuc: openDot ? toDateInput(openDot.ngayNghiemThu) : "",
     });
     setGvSearch("");
     setEditingId(null);
@@ -420,12 +438,32 @@ export default function DeTai() {
       maDot: item.maDot ? String(item.maDot) : "",
       gpaYeuCau: String(item.gpaYeuCau ?? 0),
       chiTieu: String(item.chiTieu ?? 1),
+      ngayBatDauThucHien: toDateInput(item.ngayBatDauThucHien),
+      hanBaoCaoTienDo: toDateInput(item.hanBaoCaoTienDo),
+      hanKetThuc: toDateInput(item.hanKetThuc),
     });
     setGvSearch("");
     setEditingId(item.maDeTai);
     setFormAiResult(null);
     setFormAiError("");
     setModalOpen(true);
+  };
+
+  const applyTimelineFromDot = (maDotStr) => {
+    const d = dotMap.get(Number(maDotStr));
+    if (!d) return;
+    setForm((prev) => ({
+      ...prev,
+      ngayBatDauThucHien: toDateInput(d.ngayDongDangKy),
+      hanBaoCaoTienDo: toDateInput(d.hanTienDo),
+      hanKetThuc: toDateInput(d.ngayNghiemThu),
+    }));
+  };
+
+  const applyPresetMonths = (months) => {
+    const preset = computePresetTimeline(form.ngayBatDauThucHien, months);
+    if (!preset) return;
+    setForm((prev) => ({ ...prev, ...preset }));
   };
 
   const handleSyncAiKho = async () => {
@@ -638,6 +676,15 @@ export default function DeTai() {
         gpaYeuCau: gpa,
         chiTieu,
         ...(isQTV ? { maGV: form.maGV } : {}),
+        ...(form.ngayBatDauThucHien
+          ? { ngayBatDauThucHien: dateInputToIso(form.ngayBatDauThucHien, false) }
+          : {}),
+        ...(form.hanBaoCaoTienDo
+          ? { hanBaoCaoTienDo: dateInputToIso(form.hanBaoCaoTienDo, true) }
+          : {}),
+        ...(form.hanKetThuc
+          ? { hanKetThuc: dateInputToIso(form.hanKetThuc, true) }
+          : {}),
       };
 
       if (editingId) {
@@ -868,20 +915,35 @@ export default function DeTai() {
           ))}
         </select>
         {role !== "SV" && (
-          <select
-            value={filterTrangThai}
-            onChange={(e) => {
-              setPage(1);
-              setFilterTrangThai(e.target.value);
-            }}
-          >
-            <option value="">Tất cả trạng thái</option>
-            {Object.entries(TRANG_THAI_MAP).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v.label}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              value={filterTrangThai}
+              onChange={(e) => {
+                setPage(1);
+                setFilterTrangThai(e.target.value);
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              {Object.entries(TRANG_THAI_MAP).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterHan}
+              onChange={(e) => {
+                setPage(1);
+                setFilterHan(e.target.value);
+              }}
+            >
+              {TINH_TRANG_HAN_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </>
         )}
       </div>
 
@@ -991,7 +1053,29 @@ export default function DeTai() {
                         </td>
                       )}
                       <td className="dt-nowrap">
-                        <span className={`badge ${tt.cls}`}>{tt.label}</span>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
+                          <span className={`badge ${tt.cls}`}>{tt.label}</span>
+                          {(() => {
+                            const dl = getDeadlineBadge(item);
+                            return dl ? (
+                              <span
+                                className={`badge ${dl.cls}`}
+                                title={
+                                  item.hanKetThuc
+                                    ? `Bắt đầu: ${fmtDate(item.ngayBatDauThucHien)} • Hạn nghiệm thu: ${fmtDate(item.hanKetThuc)}`
+                                    : ""
+                                }
+                              >
+                                {dl.label}
+                              </span>
+                            ) : null;
+                          })()}
+                          {item.hanKetThuc && (
+                            <small style={{ color: "#64748b", fontSize: 11 }}>
+                              Hạn: {fmtDate(item.hanKetThuc)}
+                            </small>
+                          )}
+                        </div>
                         {item.trangThai === "BI_TU_CHOI" && item.lyDoTuChoi && (
                           <div className="dt-reject-reason">
                             <small>{item.lyDoTuChoi}</small>
@@ -1281,7 +1365,21 @@ export default function DeTai() {
             <label>Đợt đề tài *</label>
             <select
               value={form.maDot}
-              onChange={(e) => setForm({ ...form, maDot: e.target.value })}
+              onChange={(e) => {
+                const nextDot = e.target.value;
+                const d = dotMap.get(Number(nextDot));
+                setForm((prev) => ({
+                  ...prev,
+                  maDot: nextDot,
+                  ...(d && !editingId
+                    ? {
+                        ngayBatDauThucHien: toDateInput(d.ngayDongDangKy),
+                        hanBaoCaoTienDo: toDateInput(d.hanTienDo),
+                        hanKetThuc: toDateInput(d.ngayNghiemThu),
+                      }
+                    : {}),
+                }));
+              }}
             >
               <option value="">-- Chọn đợt --</option>
               {dotList.map((d) => (
@@ -1311,6 +1409,93 @@ export default function DeTai() {
               onChange={(e) => setForm({ ...form, chiTieu: e.target.value })}
             />
           </div>
+        </div>
+        <div
+          style={{
+            marginBottom: 14,
+            padding: 12,
+            borderRadius: 10,
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 10,
+            }}
+          >
+            <strong style={{ fontSize: 13, color: "#0f172a" }}>
+              Lộ trình thực hiện đề tài (chuẩn 3–4 tháng)
+            </strong>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {form.maDot && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ padding: "4px 8px", fontSize: 12 }}
+                  onClick={() => applyTimelineFromDot(form.maDot)}
+                >
+                  Theo đợt
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ padding: "4px 8px", fontSize: 12 }}
+                onClick={() => applyPresetMonths(3)}
+              >
+                Chuẩn 3 tháng
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ padding: "4px 8px", fontSize: 12 }}
+                onClick={() => applyPresetMonths(4)}
+              >
+                Chuẩn 4 tháng
+              </button>
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>Bắt đầu thực hiện</label>
+              <input
+                type="date"
+                value={form.ngayBatDauThucHien}
+                onChange={(e) =>
+                  setForm({ ...form, ngayBatDauThucHien: e.target.value })
+                }
+              />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>Hạn báo cáo tiến độ</label>
+              <input
+                type="date"
+                value={form.hanBaoCaoTienDo}
+                onChange={(e) =>
+                  setForm({ ...form, hanBaoCaoTienDo: e.target.value })
+                }
+              />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>Hạn nghiệm thu / kết thúc</label>
+              <input
+                type="date"
+                value={form.hanKetThuc}
+                onChange={(e) =>
+                  setForm({ ...form, hanKetThuc: e.target.value })
+                }
+              />
+            </div>
+          </div>
+          <small className="dt-hint">
+            Để trống hệ thống sẽ tự kế thừa từ mốc của Đợt đề tài đã chọn.
+          </small>
         </div>
         {role === "GV" ? (
           <div className="form-group">
@@ -1507,6 +1692,28 @@ export default function DeTai() {
               <div>
                 <strong>Từ khóa:</strong> {detailTarget.tuKhoa || "—"}
               </div>
+              {(detailTarget.ngayBatDauThucHien || detailTarget.hanKetThuc) && (
+                <div>
+                  <strong>Lộ trình thực hiện:</strong>{" "}
+                  Bắt đầu {fmtDate(detailTarget.ngayBatDauThucHien)} → Tiến độ{" "}
+                  {fmtDate(detailTarget.hanBaoCaoTienDo)} → Hạn nghiệm thu{" "}
+                  <strong>{fmtDate(detailTarget.hanKetThuc)}</strong>
+                  {detailTarget.soThangThucHien
+                    ? ` (~${detailTarget.soThangThucHien} tháng)`
+                    : ""}
+                  {(() => {
+                    const dl = getDeadlineBadge(detailTarget);
+                    return dl ? (
+                      <span
+                        className={`badge ${dl.cls}`}
+                        style={{ marginLeft: 8 }}
+                      >
+                        {dl.label}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+              )}
               <div>
                 <strong>Nhóm sinh viên thực hiện ({detailStudents.length}):</strong>{" "}
                 {detailStudents.length === 0

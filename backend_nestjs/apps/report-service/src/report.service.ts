@@ -66,6 +66,24 @@ export class ReportService {
     return items;
   }
 
+  /** Đếm nhanh các nhóm tình trạng hạn từ danh sách đề tài sống của Topic Service */
+  private tongHopTinhTrangHan(topics: any[]) {
+    const kq = { daHoanThanh: 0, dungHan: 0, sapDenHan: 0, quaHan: 0 };
+    for (const dt of topics) {
+      const st = String(dt?.tinhTrangHan || '').toUpperCase();
+      if (st === 'DA_HOAN_THANH' || dt?.trangThai === 'DA_NGHIEM_THU') {
+        kq.daHoanThanh += 1;
+      } else if (st === 'QUA_HAN') {
+        kq.quaHan += 1;
+      } else if (st === 'SAP_DEN_HAN') {
+        kq.sapDenHan += 1;
+      } else if (st === 'DUNG_HAN') {
+        kq.dungHan += 1;
+      }
+    }
+    return kq;
+  }
+
   // =========================================================================
   // 1. TỔNG QUAN (FR-16)
   // =========================================================================
@@ -121,6 +139,7 @@ export class ReportService {
             dangKyTheoTrangThai,
             soDeTaiChoDuyet: deTaiTheoTrangThai['CHO_DUYET'] || 0,
             soDangKyChoDuyet: dangKyTheoTrangThai['CHO_DUYET'] || 0,
+            thongKeHan: this.tongHopTinhTrangHan(topics),
           };
         }
 
@@ -148,6 +167,8 @@ export class ReportService {
         const tyLeLapDayChung =
           tongChiTieu > 0 ? Number(((tongDaDuyet / tongChiTieu) * 100).toFixed(1)) : 0;
 
+        const liveTopicsQtv = auth ? await this.fetchAllPages(deTaiUrl, auth) : [];
+
         return {
           role: 'QTV',
           tongSinhVien,
@@ -160,6 +181,7 @@ export class ReportService {
           dangKyTheoTrangThai,
           soDeTaiChoDuyet: deTaiTheoTrangThai['CHO_DUYET'] || 0,
           soDangKyChoDuyet: dangKyTheoTrangThai['CHO_DUYET'] || 0,
+          thongKeHan: this.tongHopTinhTrangHan(liveTopicsQtv),
         };
       }
 
@@ -199,8 +221,9 @@ export class ReportService {
             dangKyTheoTrangThai,
             soDangKyChoDuyet: dangKyTheoTrangThai['CHO_DUYET'] || 0,
             tongDangKy: regs.length,
-            soDeTaiDat: 0,
+            soDeTaiDat: deTaiTheoTrangThai['DA_NGHIEM_THU'] || 0,
             soHoiDongThamGia: 0,
+            thongKeHan: this.tongHopTinhTrangHan(topics),
           };
         }
 
@@ -233,6 +256,10 @@ export class ReportService {
           where: { MaGV: maGV, KetLuan: 'DAT' },
         });
         const soHoiDong = await this.hdRepo.count({ where: { MaGV: maGV } });
+        const liveTopicsGv =
+          auth && maGV
+            ? await this.fetchAllPages(`${deTaiUrl}?maGV=${encodeURIComponent(maGV)}`, auth)
+            : [];
 
         return {
           role: 'GV',
@@ -247,6 +274,7 @@ export class ReportService {
           tongDangKy: dangKyCuaToi.length,
           soDeTaiDat,
           soHoiDongThamGia: soHoiDong,
+          thongKeHan: this.tongHopTinhTrangHan(liveTopicsGv),
         };
       }
 
@@ -298,9 +326,22 @@ export class ReportService {
                     latest.tenDeTai ||
                     matchedTopic?.tenDeTai ||
                     `Đề tài #${latest.maDeTai}`,
-                  maGV: matchedTopic?.giangVienHuongDan || matchedTopic?.maGV || null,
+                  maGV:
+                    latest.giangVienHuongDan ||
+                    matchedTopic?.giangVienHuongDan ||
+                    latest.maGV ||
+                    matchedTopic?.maGV ||
+                    null,
                   trangThai: latest.trangThai,
+                  trangThaiDeTai: latest.trangThaiDeTai || matchedTopic?.trangThai || null,
                   ngayDangKy: latest.ngayDangKy,
+                  ngayBatDauThucHien:
+                    latest.ngayBatDauThucHien || matchedTopic?.ngayBatDauThucHien || null,
+                  hanBaoCaoTienDo:
+                    latest.hanBaoCaoTienDo || matchedTopic?.hanBaoCaoTienDo || null,
+                  hanKetThuc: latest.hanKetThuc || matchedTopic?.hanKetThuc || null,
+                  tinhTrangHan: latest.tinhTrangHan || matchedTopic?.tinhTrangHan || null,
+                  soNgayConLai: latest.soNgayConLai ?? matchedTopic?.soNgayConLai ?? null,
                 }
               : null,
             soDeTaiDangMoPhuHopNganh: openTopics.length,
@@ -308,8 +349,14 @@ export class ReportService {
         }
 
         let thongTinDeTai: DeTaiBanSao | null = null;
+        let liveTopicSv: any = null;
         if (dangKy?.MaDeTai) {
-          thongTinDeTai = await this.dtRepo.findOne({ where: { MaDeTai: dangKy.MaDeTai } });
+          [thongTinDeTai, liveTopicSv] = await Promise.all([
+            this.dtRepo.findOne({ where: { MaDeTai: dangKy.MaDeTai } }),
+            auth
+              ? this.fetchJson<any>(`${deTaiUrl}/${dangKy.MaDeTai}`, auth)
+              : Promise.resolve(null),
+          ]);
         }
 
         // Đề tài đang mở phù hợp ngành của sinh viên
@@ -337,10 +384,23 @@ export class ReportService {
             ? {
                 maDangKy: dangKy.MaDangKy,
                 maDeTai: dangKy.MaDeTai,
-                tenDeTai: thongTinDeTai?.TenDeTai || `Đề tài #${dangKy.MaDeTai}`,
-                maGV: thongTinDeTai?.MaGV || null,
+                tenDeTai:
+                  liveTopicSv?.tenDeTai ||
+                  thongTinDeTai?.TenDeTai ||
+                  `Đề tài #${dangKy.MaDeTai}`,
+                maGV:
+                  liveTopicSv?.giangVienHuongDan ||
+                  liveTopicSv?.maGV ||
+                  thongTinDeTai?.MaGV ||
+                  null,
                 trangThai: dangKy.TrangThai,
+                trangThaiDeTai: liveTopicSv?.trangThai || thongTinDeTai?.TrangThai || null,
                 ngayDangKy: dangKy.NgayDangKy,
+                ngayBatDauThucHien: liveTopicSv?.ngayBatDauThucHien || null,
+                hanBaoCaoTienDo: liveTopicSv?.hanBaoCaoTienDo || null,
+                hanKetThuc: liveTopicSv?.hanKetThuc || null,
+                tinhTrangHan: liveTopicSv?.tinhTrangHan || null,
+                soNgayConLai: liveTopicSv?.soNgayConLai ?? null,
               }
             : null,
           soDeTaiDangMoPhuHopNganh,
@@ -402,9 +462,23 @@ export class ReportService {
   // =========================================================================
   async getThongKeDeTai(
     user: CurrentUserPayload,
-    filter: { maNganh?: string; maGV?: string; trangThai?: string; page?: number; size?: number },
+    filter: {
+      maNganh?: string;
+      maGV?: string;
+      trangThai?: string;
+      tinhTrangHan?: string;
+      page?: number;
+      size?: number;
+    },
     auth?: string,
   ) {
+    const deTaiUrl = this.config.get<string>('DETAI_URL', 'http://localhost:3002/de-tai');
+    const dangKyUrl = this.config.get<string>('DANGKY_URL', 'http://localhost:3003/dang-ky');
+    const topicQuery =
+      user.role === 'GV' && user.maDinhDanh
+        ? `${deTaiUrl}?maGV=${encodeURIComponent(user.maDinhDanh)}`
+        : deTaiUrl;
+
     const qb = this.dtRepo.createQueryBuilder('dt');
 
     // Giảng viên chỉ được xem đề tài của chính mình (BR-08 / FR-17)
@@ -424,25 +498,22 @@ export class ReportService {
 
     let allMatched = await qb.orderBy('dt.MaDeTai', 'DESC').getMany();
 
+    // Kéo thêm thông tin mốc thời gian & tình trạng hạn trực tiếp từ Topic Service
+    const liveTopics = auth ? await this.fetchAllPages(topicQuery, auth) : [];
+    const liveTopicMap = new Map<number, any>(
+      liveTopics.map((t) => [Number(t.maDeTai), t]),
+    );
+
     // Nếu bản sao đọc chưa có dữ liệu sự kiện, tổng hợp trực tiếp từ Topic + Registration
     if (allMatched.length === 0 && (await this.dtRepo.count()) === 0) {
-      const deTaiUrl = this.config.get<string>('DETAI_URL', 'http://localhost:3002/de-tai');
-      const dangKyUrl = this.config.get<string>('DANGKY_URL', 'http://localhost:3003/dang-ky');
-      const topicQuery =
-        user.role === 'GV' && user.maDinhDanh
-          ? `${deTaiUrl}?maGV=${encodeURIComponent(user.maDinhDanh)}`
-          : deTaiUrl;
-      const [topics, regs] = await Promise.all([
-        this.fetchAllPages(topicQuery, auth),
-        this.fetchAllPages(dangKyUrl, auth),
-      ]);
+      const regs = await this.fetchAllPages(dangKyUrl, auth);
       const approvedByTopic = new Map<number, number>();
       for (const dk of regs) {
         if (dk.trangThai === 'DA_DUYET') {
           approvedByTopic.set(Number(dk.maDeTai), (approvedByTopic.get(Number(dk.maDeTai)) || 0) + 1);
         }
       }
-      allMatched = topics
+      allMatched = liveTopics
         .filter((dt) => {
           if (user.role === 'GV' && user.maDinhDanh && (dt.maGV || '').toUpperCase() !== user.maDinhDanh.toUpperCase()) {
             return false;
@@ -461,20 +532,34 @@ export class ReportService {
           MaGV: dt.maGV || null,
           MaNganh: dt.maNganh || null,
           ChiTieu: Number(dt.soLuongToiDa ?? dt.chiTieu ?? 1),
-          SoDaDuyet: approvedByTopic.get(Number(dt.maDeTai)) || 0,
+          SoDaDuyet: approvedByTopic.get(Number(dt.maDeTai)) ?? Number(dt.soDaDuyet ?? 0),
           TrangThai: dt.trangThai || 'DANG_MO',
           NgayCapNhat: new Date(),
         })) as DeTaiBanSao[];
     }
 
-    // Tính toán số liệu thống kê
+    // Tính toán số liệu thống kê (kèm tình trạng hạn)
     let tongChiTieu = 0;
     let tongDaDuyet = 0;
+    let soDeTaiHoanThanh = 0;
+    let soDeTaiQuaHan = 0;
+    let soDeTaiSapDenHan = 0;
+    let soDeTaiDungHan = 0;
     const deTaiChuaCoSinhVien: DeTaiBanSao[] = [];
     const theoNganhMap: Record<string, { soDeTai: number; chiTieu: number; soDaDuyet: number }> = {};
     const theoGvMap: Record<string, { soDeTai: number; chiTieu: number; soDaDuyet: number }> = {};
 
-    const formattedData = allMatched.map((dt) => {
+    const allFormatted = allMatched.map((dt) => {
+      const live = liveTopicMap.get(Number(dt.MaDeTai));
+      const tinhTrangHan =
+        live?.tinhTrangHan ??
+        (dt.TrangThai === 'DA_NGHIEM_THU' ? 'DA_HOAN_THANH' : 'CHUA_CO_HAN');
+
+      if (tinhTrangHan === 'DA_HOAN_THANH') soDeTaiHoanThanh += 1;
+      else if (tinhTrangHan === 'QUA_HAN') soDeTaiQuaHan += 1;
+      else if (tinhTrangHan === 'SAP_DEN_HAN') soDeTaiSapDenHan += 1;
+      else if (tinhTrangHan === 'DUNG_HAN') soDeTaiDungHan += 1;
+
       tongChiTieu += dt.ChiTieu || 0;
       tongDaDuyet += dt.SoDaDuyet || 0;
 
@@ -505,15 +590,28 @@ export class ReportService {
         maDeTai: dt.MaDeTai,
         tenDeTai: dt.TenDeTai,
         maGV: dt.MaGV,
+        giangVienHuongDan: live?.giangVienHuongDan || null,
         maNganh: dt.MaNganh,
         chiTieu: dt.ChiTieu,
         soDaDuyet: dt.SoDaDuyet,
         soChoTrong: Math.max(0, dt.ChiTieu - dt.SoDaDuyet),
         tyLeLapDay,
         trangThai: dt.TrangThai,
+        ngayBatDauThucHien: live?.ngayBatDauThucHien || null,
+        hanBaoCaoTienDo: live?.hanBaoCaoTienDo || null,
+        hanKetThuc: live?.hanKetThuc || null,
+        soThangThucHien: live?.soThangThucHien ?? null,
+        tinhTrangHan,
+        soNgayConLai: live?.soNgayConLai ?? null,
+        soNgayQuaHan: live?.soNgayQuaHan ?? 0,
         ngayCapNhat: dt.NgayCapNhat,
       };
     });
+
+    const filterHan = (filter.tinhTrangHan || '').trim().toUpperCase();
+    const formattedData = filterHan
+      ? allFormatted.filter((item) => item.tinhTrangHan === filterHan)
+      : allFormatted;
 
     const tyLeLapDayTrungBinh =
       tongChiTieu > 0 ? Number(((tongDaDuyet / tongChiTieu) * 100).toFixed(1)) : 0;
@@ -527,6 +625,7 @@ export class ReportService {
     return {
       data: paginatedData,
       total: formattedData.length,
+      tongDeTaiTruocLocHan: allFormatted.length,
       page,
       size,
       totalPages: Math.ceil(formattedData.length / size) || 1,
@@ -534,6 +633,10 @@ export class ReportService {
       tongDaDuyet,
       tyLeLapDayTrungBinh,
       soDeTaiChuaCoSinhVien: deTaiChuaCoSinhVien.length,
+      soDeTaiHoanThanh,
+      soDeTaiQuaHan,
+      soDeTaiSapDenHan,
+      soDeTaiDungHan,
       thongKeTheoNganh: Object.entries(theoNganhMap).map(([nganh, v]) => ({
         maNganh: nganh,
         ...v,

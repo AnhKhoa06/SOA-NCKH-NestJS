@@ -315,6 +315,163 @@ export class DeTaiService {
     }
   }
 
+  /** Kiểm tra và chuẩn hóa 3 mốc thời gian thực hiện của đề tài (mặc định kế thừa từ đợt) */
+  private chuanHoaMocThoiGianDeTai(
+    input: {
+      ngayBatDauThucHien?: string | Date | null;
+      hanBaoCaoTienDo?: string | Date | null;
+      hanKetThuc?: string | Date | null;
+    },
+    dot?: DotDeTai | null,
+  ): {
+    ngayBatDauThucHien: Date | null;
+    hanBaoCaoTienDo: Date | null;
+    hanKetThuc: Date | null;
+  } {
+    const parseOpt = (val?: string | Date | null): Date | null => {
+      if (val === undefined || val === null || val === '') return null;
+      const d = val instanceof Date ? val : new Date(val);
+      if (Number.isNaN(d.getTime())) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'MOC_THOI_GIAN_KHONG_HOP_LE',
+          message: 'Mốc thời gian thực hiện đề tài không hợp lệ',
+        });
+      }
+      return d;
+    };
+
+    const ngayBatDauThucHien =
+      parseOpt(input.ngayBatDauThucHien) ??
+      (dot?.ngayDongDangKy ? new Date(dot.ngayDongDangKy) : null);
+    const hanKetThuc =
+      parseOpt(input.hanKetThuc) ??
+      (dot?.ngayNghiemThu
+        ? new Date(dot.ngayNghiemThu)
+        : ngayBatDauThucHien
+          ? new Date(ngayBatDauThucHien.getTime() + 105 * 86400_000)
+          : null);
+    const hanBaoCaoTienDo =
+      parseOpt(input.hanBaoCaoTienDo) ??
+      (dot?.hanTienDo
+        ? new Date(dot.hanTienDo)
+        : ngayBatDauThucHien && hanKetThuc
+          ? new Date(
+              Math.round(
+                (ngayBatDauThucHien.getTime() + hanKetThuc.getTime()) / 2,
+              ),
+            )
+          : null);
+
+    if (
+      ngayBatDauThucHien &&
+      hanKetThuc &&
+      ngayBatDauThucHien.getTime() >= hanKetThuc.getTime()
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'MOC_THOI_GIAN_KHONG_HOP_LE',
+        message: 'Hạn kết thúc / nghiệm thu phải sau ngày bắt đầu thực hiện',
+      });
+    }
+
+    if (
+      hanBaoCaoTienDo &&
+      ngayBatDauThucHien &&
+      hanBaoCaoTienDo.getTime() <= ngayBatDauThucHien.getTime()
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'MOC_THOI_GIAN_KHONG_HOP_LE',
+        message: 'Hạn báo cáo tiến độ phải sau ngày bắt đầu thực hiện',
+      });
+    }
+
+    if (
+      hanBaoCaoTienDo &&
+      hanKetThuc &&
+      hanBaoCaoTienDo.getTime() >= hanKetThuc.getTime()
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'MOC_THOI_GIAN_KHONG_HOP_LE',
+        message: 'Hạn báo cáo tiến độ phải trước hạn kết thúc / nghiệm thu',
+      });
+    }
+
+    return { ngayBatDauThucHien, hanBaoCaoTienDo, hanKetThuc };
+  }
+
+  /** Tính tình trạng hạn của đề tài: DA_HOAN_THANH | DUNG_HAN | SAP_DEN_HAN | QUA_HAN | KHONG_AP_DUNG | CHUA_CO_HAN */
+  private tinhTinhTrangHan(
+    trangThai: string,
+    hanKetThuc: Date | null,
+    ngayBatDauThucHien: Date | null,
+  ) {
+    const soThangThucHien =
+      ngayBatDauThucHien && hanKetThuc
+        ? Math.max(
+            0.5,
+            Math.round(
+              ((hanKetThuc.getTime() - ngayBatDauThucHien.getTime()) /
+                (30 * 86400_000)) *
+                2,
+            ) / 2,
+          )
+        : null;
+
+    if (trangThai === 'DA_NGHIEM_THU') {
+      return {
+        tinhTrangHan: 'DA_HOAN_THANH',
+        soNgayConLai: 0,
+        soNgayQuaHan: 0,
+        soThangThucHien,
+      };
+    }
+
+    if (['DA_HUY', 'BI_TU_CHOI'].includes(trangThai)) {
+      return {
+        tinhTrangHan: 'KHONG_AP_DUNG',
+        soNgayConLai: null,
+        soNgayQuaHan: 0,
+        soThangThucHien,
+      };
+    }
+
+    if (!hanKetThuc) {
+      return {
+        tinhTrangHan: 'CHUA_CO_HAN',
+        soNgayConLai: null,
+        soNgayQuaHan: 0,
+        soThangThucHien,
+      };
+    }
+
+    const diffDays = Math.ceil((hanKetThuc.getTime() - Date.now()) / 86400_000);
+    if (diffDays < 0) {
+      return {
+        tinhTrangHan: 'QUA_HAN',
+        soNgayConLai: diffDays,
+        soNgayQuaHan: Math.abs(diffDays),
+        soThangThucHien,
+      };
+    }
+    if (diffDays <= 7) {
+      return {
+        tinhTrangHan: 'SAP_DEN_HAN',
+        soNgayConLai: diffDays,
+        soNgayQuaHan: 0,
+        soThangThucHien,
+      };
+    }
+    return {
+      tinhTrangHan: 'DUNG_HAN',
+      soNgayConLai: diffDays,
+      soNgayQuaHan: 0,
+      soThangThucHien,
+    };
+  }
+
   /** FR-06: Đề xuất đề tài mới; maGV lấy từ token nếu là GV */
   async createDeTai(
     dto: CreateDeTaiDto,
@@ -339,6 +496,15 @@ export class DeTaiService {
     const dot = await this.kiemTraDotDeTai(dto.maDot);
     await this.kiemTraGioiHanDeTai(gv.maGV, dot.maDot);
 
+    const moc = this.chuanHoaMocThoiGianDeTai(
+      {
+        ngayBatDauThucHien: dto.ngayBatDauThucHien,
+        hanBaoCaoTienDo: dto.hanBaoCaoTienDo,
+        hanKetThuc: dto.hanKetThuc,
+      },
+      dot,
+    );
+
     const newDeTai = this.deTaiRepository.create({
       tenDeTai: dto.tenDeTai.trim(),
       moTa: dto.moTa?.trim() || null,
@@ -351,6 +517,9 @@ export class DeTaiService {
       chiTieu: dto.chiTieu ?? dto.soLuongToiDa ?? 1,
       trangThai: 'CHO_DUYET',
       soDaDuyet: 0,
+      ngayBatDauThucHien: moc.ngayBatDauThucHien,
+      hanBaoCaoTienDo: moc.hanBaoCaoTienDo,
+      hanKetThuc: moc.hanKetThuc,
       mucTrung: 'CHUA_KIEM_TRA',
       daXoa: false,
     });
@@ -370,11 +539,37 @@ export class DeTaiService {
   }
 
   private dinhDangDeTai(deTai: DeTai, dot?: DotDeTai | null) {
+    const ngayBatDauThucHienDate = deTai.ngayBatDauThucHien
+      ? new Date(deTai.ngayBatDauThucHien)
+      : dot?.ngayDongDangKy
+        ? new Date(dot.ngayDongDangKy)
+        : null;
+    const hanBaoCaoTienDoDate = deTai.hanBaoCaoTienDo
+      ? new Date(deTai.hanBaoCaoTienDo)
+      : dot?.hanTienDo
+        ? new Date(dot.hanTienDo)
+        : null;
+    const hanKetThucDate = deTai.hanKetThuc
+      ? new Date(deTai.hanKetThuc)
+      : dot?.ngayNghiemThu
+        ? new Date(dot.ngayNghiemThu)
+        : null;
+    const hanInfo = this.tinhTinhTrangHan(
+      deTai.trangThai,
+      hanKetThucDate,
+      ngayBatDauThucHienDate,
+    );
+
     return {
       ...deTai,
       soChoConLai: Math.max(0, Number(deTai.chiTieu) - Number(deTai.soDaDuyet ?? 0)),
       ngayMoDangKy: dot?.ngayMoDangKy ? new Date(dot.ngayMoDangKy).toISOString() : null,
       ngayDongDangKy: dot?.ngayDongDangKy ? new Date(dot.ngayDongDangKy).toISOString() : null,
+      hanTongKet: dot?.hanTongKet ? new Date(dot.hanTongKet).toISOString() : null,
+      ngayBatDauThucHien: ngayBatDauThucHienDate ? ngayBatDauThucHienDate.toISOString() : null,
+      hanBaoCaoTienDo: hanBaoCaoTienDoDate ? hanBaoCaoTienDoDate.toISOString() : null,
+      hanKetThuc: hanKetThucDate ? hanKetThucDate.toISOString() : null,
+      ...hanInfo,
     };
   }
 
@@ -420,6 +615,32 @@ export class DeTaiService {
     }
     if (query.maDot !== undefined) {
       qb.andWhere('dt.maDot = :maDot', { maDot: query.maDot });
+    }
+
+    const filterHan = (query.tinhTrangHan ?? '').trim().toUpperCase();
+    if (filterHan) {
+      const allRows = await qb.orderBy('dt.maDeTai', 'DESC').getMany();
+      const maDots = [
+        ...new Set(
+          allRows
+            .map((r) => r.maDot)
+            .filter((x): x is number => x !== null && x !== undefined),
+        ),
+      ];
+      const dots = maDots.length ? await this.dotRepository.findBy({ maDot: In(maDots) }) : [];
+      const dotMap = new Map(dots.map((d) => [d.maDot, d]));
+      const formatted = allRows
+        .map((r) => this.dinhDangDeTai(r, r.maDot ? dotMap.get(r.maDot) : null))
+        .filter((item) => item.tinhTrangHan === filterHan);
+      const total = formatted.length;
+      const offset = (page - 1) * size;
+      return {
+        data: formatted.slice(offset, offset + size),
+        page,
+        size,
+        total,
+        totalPages: Math.ceil(total / size),
+      };
     }
 
     const [rows, total] = await qb
@@ -566,9 +787,69 @@ export class DeTaiService {
     deTai.gpaYeuCau = nextGpa;
     deTai.chiTieu = nextChiTieu;
 
+    if (
+      data.ngayBatDauThucHien !== undefined ||
+      data.hanBaoCaoTienDo !== undefined ||
+      data.hanKetThuc !== undefined
+    ) {
+      const dot = nextMaDot ? await this.dotRepository.findOneBy({ maDot: nextMaDot }) : null;
+      const moc = this.chuanHoaMocThoiGianDeTai(
+        {
+          ngayBatDauThucHien:
+            data.ngayBatDauThucHien !== undefined
+              ? data.ngayBatDauThucHien
+              : deTai.ngayBatDauThucHien,
+          hanBaoCaoTienDo:
+            data.hanBaoCaoTienDo !== undefined
+              ? data.hanBaoCaoTienDo
+              : deTai.hanBaoCaoTienDo,
+          hanKetThuc:
+            data.hanKetThuc !== undefined ? data.hanKetThuc : deTai.hanKetThuc,
+        },
+        dot,
+      );
+      deTai.ngayBatDauThucHien = moc.ngayBatDauThucHien;
+      deTai.hanBaoCaoTienDo = moc.hanBaoCaoTienDo;
+      deTai.hanKetThuc = moc.hanKetThuc;
+    }
+
     const saved = await this.luuDeTai(deTai);
     this.phatSuKien('DeTaiCapNhat', { maDeTai: saved.maDeTai, trangThai: saved.trangThai });
     return saved;
+  }
+
+  /** Cập nhật riêng mốc thời gian thực hiện / gia hạn nghiệm thu cho đề tài (QTV hoặc GVHD) */
+  async capNhatMocThoiGian(
+    id: number,
+    body: {
+      ngayBatDauThucHien?: string;
+      hanBaoCaoTienDo?: string;
+      hanKetThuc?: string;
+    },
+    user: CurrentUserPayload,
+  ) {
+    const deTai = await this.findOne(id);
+    this.kiemTraQuyenSoHuu(deTai, user);
+    const dot = deTai.maDot ? await this.dotRepository.findOneBy({ maDot: deTai.maDot }) : null;
+    const moc = this.chuanHoaMocThoiGianDeTai(
+      {
+        ngayBatDauThucHien:
+          body.ngayBatDauThucHien !== undefined
+            ? body.ngayBatDauThucHien
+            : deTai.ngayBatDauThucHien,
+        hanBaoCaoTienDo:
+          body.hanBaoCaoTienDo !== undefined
+            ? body.hanBaoCaoTienDo
+            : deTai.hanBaoCaoTienDo,
+        hanKetThuc: body.hanKetThuc !== undefined ? body.hanKetThuc : deTai.hanKetThuc,
+      },
+      dot,
+    );
+    deTai.ngayBatDauThucHien = moc.ngayBatDauThucHien;
+    deTai.hanBaoCaoTienDo = moc.hanBaoCaoTienDo;
+    deTai.hanKetThuc = moc.hanKetThuc;
+    const saved = await this.luuDeTai(deTai);
+    return this.dinhDangDeTai(saved, dot);
   }
 
   /** FR-07 (A3): Xóa mềm đề tài (BR-09) khi không còn đăng ký còn hiệu lực (BR-07) */
@@ -802,6 +1083,17 @@ export class DeTaiService {
           code: 'HO_SO_THIEU',
           message: 'Thiếu hồ sơ THUYET_MINH để bắt đầu thực hiện đề tài',
         });
+      }
+      if (!deTai.ngayBatDauThucHien) {
+        deTai.ngayBatDauThucHien = new Date();
+      }
+      if (!deTai.hanKetThuc) {
+        deTai.hanKetThuc = new Date(deTai.ngayBatDauThucHien.getTime() + 105 * 86400_000);
+      }
+      if (!deTai.hanBaoCaoTienDo) {
+        deTai.hanBaoCaoTienDo = new Date(
+          Math.round((deTai.ngayBatDauThucHien.getTime() + deTai.hanKetThuc.getTime()) / 2),
+        );
       }
       return await this.luuVaPhatChuyenTrangThai(deTai, dich, nguoiThucHien, user.role);
     }

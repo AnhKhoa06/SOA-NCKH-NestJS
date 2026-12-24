@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsDateString,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -67,4 +68,16 @@ export class CreateDeTaiDto {
   @IsInt({ message: 'Số lượng tối đa phải là số nguyên từ 1 trở lên' })
   @Min(1, { message: 'Số lượng tối đa phải là số nguyên từ 1 trở lên' })
   soLuongToiDa?: number;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Ngày bắt đầu thực hiện không hợp lệ' })
+  ngayBatDauThucHien?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Hạn báo cáo tiến độ không hợp lệ' })
+  hanBaoCaoTienDo?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Hạn kết thúc / nghiệm thu không hợp lệ' })
+  hanKetThuc?: string;
 }

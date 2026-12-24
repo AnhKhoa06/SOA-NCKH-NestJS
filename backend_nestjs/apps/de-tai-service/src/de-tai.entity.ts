@@ -57,6 +57,15 @@ export class DeTai {
   @Column({ name: 'SoDaDuyet', default: 0 })
   soDaDuyet: number;
 
+  @Column({ name: 'NgayBatDauThucHien', type: 'datetime', nullable: true })
+  ngayBatDauThucHien: Date | null;
+
+  @Column({ name: 'HanBaoCaoTienDo', type: 'datetime', nullable: true })
+  hanBaoCaoTienDo: Date | null;
+
+  @Column({ name: 'HanKetThuc', type: 'datetime', nullable: true })
+  hanKetThuc: Date | null;
+
   @Column({ name: 'MucTrung', type: 'varchar', length: 30, default: 'CHUA_KIEM_TRA' })
   mucTrung: string;
 

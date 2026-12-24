@@ -526,6 +526,11 @@ export class DangKyService {
         maGV: string | null;
         giangVienHuongDan: string | null;
         trangThaiDeTai: string | null;
+        ngayBatDauThucHien: string | null;
+        hanBaoCaoTienDo: string | null;
+        hanKetThuc: string | null;
+        tinhTrangHan: string | null;
+        soNgayConLai: number | null;
       }
     >
   > {
@@ -536,6 +541,11 @@ export class DangKyService {
         maGV: string | null;
         giangVienHuongDan: string | null;
         trangThaiDeTai: string | null;
+        ngayBatDauThucHien: string | null;
+        hanBaoCaoTienDo: string | null;
+        hanKetThuc: string | null;
+        tinhTrangHan: string | null;
+        soNgayConLai: number | null;
       }
     >();
     const kqs = await Promise.allSettled(
@@ -555,6 +565,11 @@ export class DangKyService {
           giangVienHuongDan:
             r.value.giangVienHuongDan ?? r.value.GiangVienHuongDan ?? null,
           trangThaiDeTai: r.value.trangThai ?? r.value.TrangThai ?? null,
+          ngayBatDauThucHien: r.value.ngayBatDauThucHien ?? null,
+          hanBaoCaoTienDo: r.value.hanBaoCaoTienDo ?? null,
+          hanKetThuc: r.value.hanKetThuc ?? null,
+          tinhTrangHan: r.value.tinhTrangHan ?? null,
+          soNgayConLai: r.value.soNgayConLai ?? null,
         });
       }
     });
@@ -641,6 +656,11 @@ export class DangKyService {
           maGV: dt?.maGV ?? null,
           giangVienHuongDan: dt?.giangVienHuongDan ?? null,
           trangThaiDeTai: dt?.trangThaiDeTai ?? null,
+          ngayBatDauThucHien: dt?.ngayBatDauThucHien ?? null,
+          hanBaoCaoTienDo: dt?.hanBaoCaoTienDo ?? null,
+          hanKetThuc: dt?.hanKetThuc ?? null,
+          tinhTrangHan: dt?.tinhTrangHan ?? null,
+          soNgayConLai: dt?.soNgayConLai ?? null,
         };
       }),
       page,

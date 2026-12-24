@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   BookOpen,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
+import { fmtDate, getDeadlineBadge } from "../utils/deadline";
 
 const TRANG_THAI_DE_TAI = {
   CHO_DUYET: { label: "Chờ duyệt", color: "#f59e0b", bg: "#fef3c7" },
@@ -269,6 +271,95 @@ function TongQuan() {
               bg="#fff7ed"
             />
           </div>
+
+          {data?.thongKeHan && (
+            <div
+              className="card"
+              style={{
+                marginBottom: "24px",
+                padding: "16px 20px",
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div style={{ fontWeight: 600, fontSize: "14px", color: "#0f172a" }}>
+                Theo dõi hoàn thành &amp; quá hạn đề tài:
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=DA_HOAN_THANH"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#ecfdf5",
+                    color: "#059669",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <CheckCircle2 size={15} /> Đã hoàn thành: {data.thongKeHan.daHoanThanh ?? 0}
+                </Link>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=DUNG_HAN"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#dbeafe",
+                    color: "#2563eb",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <Clock size={15} /> Đúng hạn: {data.thongKeHan.dungHan ?? 0}
+                </Link>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=SAP_DEN_HAN"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#fef3c7",
+                    color: "#d97706",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <Clock size={15} /> Sắp đến hạn: {data.thongKeHan.sapDenHan ?? 0}
+                </Link>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=QUA_HAN"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#fee2e2",
+                    color: "#dc2626",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <AlertTriangle size={15} /> Quá hạn: {data.thongKeHan.quaHan ?? 0}
+                </Link>
+              </div>
+            </div>
+          )}
 
           <div
             style={{
@@ -540,6 +631,78 @@ function TongQuan() {
             />
           </div>
 
+          {data?.thongKeHan && (
+            <div
+              className="card"
+              style={{
+                marginBottom: "24px",
+                padding: "16px 20px",
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div style={{ fontWeight: 600, fontSize: "14px", color: "#0f172a" }}>
+                Tiến độ hạn các đề tài phụ trách:
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=DA_HOAN_THANH"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#ecfdf5",
+                    color: "#059669",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <CheckCircle2 size={15} /> Hoàn thành: {data.thongKeHan.daHoanThanh ?? 0}
+                </Link>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=SAP_DEN_HAN"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#fef3c7",
+                    color: "#d97706",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <Clock size={15} /> Sắp đến hạn: {data.thongKeHan.sapDenHan ?? 0}
+                </Link>
+                <Link
+                  to="/bao-cao/de-tai?tinhTrangHan=QUA_HAN"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    background: "#fee2e2",
+                    color: "#dc2626",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                  }}
+                >
+                  <AlertTriangle size={15} /> Quá hạn: {data.thongKeHan.quaHan ?? 0}
+                </Link>
+              </div>
+            </div>
+          )}
+
           <div
             style={{
               display: "grid",
@@ -624,7 +787,7 @@ function TongQuan() {
                 }}
               >
                 <Link
-                  to="/thong-ke-de-tai"
+                  to="/bao-cao/de-tai"
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -640,15 +803,15 @@ function TongQuan() {
                 >
                   <BarChart3 size={20} color="#2563eb" />
                   <div>
-                    <div>Xem chi tiết tỷ lệ lấp đầy đề tài</div>
+                    <div>Xem chi tiết tỷ lệ lấp đầy &amp; tiến độ hạn đề tài</div>
                     <div style={{ fontSize: "12px", color: "#64748b" }}>
-                      Báo cáo tỷ lệ chỉ tiêu sinh viên
+                      Báo cáo hoàn thành, quá hạn và tỷ lệ chỉ tiêu sinh viên
                     </div>
                   </div>
                 </Link>
 
                 <Link
-                  to="/gio-nckh"
+                  to="/bao-cao/gio-nckh"
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -793,6 +956,33 @@ function TongQuan() {
                       "vi-VN",
                     )}
                   </div>
+                  {data.dangKyHienTai.hanKetThuc && (
+                    <div style={{ marginTop: "6px", fontSize: "12px", color: "#334155" }}>
+                      Hạn nghiệm thu: <strong>{fmtDate(data.dangKyHienTai.hanKetThuc)}</strong>
+                      {(() => {
+                        const dl = getDeadlineBadge({
+                          tinhTrangHan: data.dangKyHienTai.tinhTrangHan,
+                          soNgayConLai: data.dangKyHienTai.soNgayConLai,
+                          trangThai: data.dangKyHienTai.trangThaiDeTai,
+                        });
+                        return dl ? (
+                          <span
+                            style={{
+                              marginLeft: 8,
+                              padding: "2px 8px",
+                              borderRadius: 999,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              background: dl.bg,
+                              color: dl.color,
+                            }}
+                          >
+                            {dl.label}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div

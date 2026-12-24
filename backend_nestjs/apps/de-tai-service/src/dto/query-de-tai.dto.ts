@@ -28,6 +28,11 @@ export class QueryDeTaiDto {
   trangThai?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  tinhTrangHan?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)

@@ -6,6 +6,7 @@ import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import HoSoModal from "../components/HoSoModal";
 import KetQuaNghiemThuModal from "../components/KetQuaNghiemThuModal";
+import { fmtDate, getDeadlineBadge } from "../utils/deadline";
 
 const STATUS = {
   CHO_DUYET: { label: "Chờ duyệt", cls: "badge warning" },
@@ -261,6 +262,14 @@ function DangKy() {
                 const gvCode = item.maGV || dt?.maGV || "";
                 const dtStatusKey = item.trangThaiDeTai || dt?.trangThai || "";
                 const dtStatus = dtStatusKey ? TOPIC_STATUS[dtStatusKey] : null;
+                const deadlineBadge = isApproved(item.trangThai)
+                  ? getDeadlineBadge({
+                      tinhTrangHan: item.tinhTrangHan || dt?.tinhTrangHan,
+                      soNgayConLai: item.soNgayConLai ?? dt?.soNgayConLai,
+                      trangThai: dtStatusKey,
+                    })
+                  : null;
+                const hanKetThuc = item.hanKetThuc || dt?.hanKetThuc;
 
                 return (
                   <tr key={item.maDangKy}>
@@ -286,6 +295,16 @@ function DangKy() {
                         {isApproved(item.trangThai) && dtStatus && (
                           <span className={dtStatus.cls} style={{ whiteSpace: "nowrap" }} title="Trạng thái hiện tại của đề tài">
                             Đề tài: {dtStatus.label}
+                          </span>
+                        )}
+                        {deadlineBadge && (
+                          <span
+                            className={`badge ${deadlineBadge.cls}`}
+                            style={{ whiteSpace: "nowrap" }}
+                            title={hanKetThuc ? `Hạn nghiệm thu: ${fmtDate(hanKetThuc)}` : ""}
+                          >
+                            {deadlineBadge.label}
+                            {hanKetThuc ? ` • ${fmtDate(hanKetThuc)}` : ""}
                           </span>
                         )}
                       </div>

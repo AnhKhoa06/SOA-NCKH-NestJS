@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
-  BarChart3,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
   Download,
   Filter,
   RefreshCw,
-  Search,
 } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
+import {
+  TINH_TRANG_HAN_OPTIONS,
+  fmtDate,
+  getDeadlineBadge,
+} from "../utils/deadline";
 
 const TRANG_THAI_MAP = {
   CHO_DUYET: { label: "Chờ duyệt", color: "#f59e0b", bg: "#fef3c7" },
@@ -23,10 +30,12 @@ const TRANG_THAI_MAP = {
 
 function ThongKeDeTai() {
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = auth.getUser() || {};
   const isQtv = user.role === "QTV";
 
   const [loading, setLoading] = useState(true);
+  const [nganhList, setNganhList] = useState([]);
   const [data, setData] = useState({
     data: [],
     total: 0,
@@ -37,16 +46,28 @@ function ThongKeDeTai() {
     tongDaDuyet: 0,
     tyLeLapDayTrungBinh: 0,
     soDeTaiChuaCoSinhVien: 0,
+    soDeTaiHoanThanh: 0,
+    soDeTaiQuaHan: 0,
+    soDeTaiSapDenHan: 0,
+    soDeTaiDungHan: 0,
     thongKeTheoNganh: [],
     thongKeTheoGiangVien: [],
   });
 
-  const [filter, setFilter] = useState({
-    maNganh: "",
-    maGV: "",
-    trangThai: "",
+  const [filter, setFilter] = useState(() => ({
+    maNganh: searchParams.get("maNganh") || "",
+    maGV: searchParams.get("maGV") || "",
+    trangThai: searchParams.get("trangThai") || "",
+    tinhTrangHan: searchParams.get("tinhTrangHan") || "",
     page: 1,
-  });
+  }));
+
+  useEffect(() => {
+    api
+      .get("/nganh?size=100")
+      .then((res) => setNganhList(Array.isArray(res) ? res : res?.data || []))
+      .catch(() => null);
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -58,6 +79,7 @@ function ThongKeDeTai() {
       if (filter.maNganh) params.set("maNganh", filter.maNganh);
       if (filter.maGV && isQtv) params.set("maGV", filter.maGV);
       if (filter.trangThai) params.set("trangThai", filter.trangThai);
+      if (filter.tinhTrangHan) params.set("tinhTrangHan", filter.tinhTrangHan);
 
       const res = await api.get(`/bao-cao/de-tai?${params}`);
       setData(res);
@@ -67,6 +89,13 @@ function ThongKeDeTai() {
       setLoading(false);
     }
   }, [filter, isQtv]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selectHanFilter = (val) => {
+    const next = filter.tinhTrangHan === val ? "" : val;
+    setFilter((f) => ({ ...f, tinhTrangHan: next, page: 1 }));
+    if (next) setSearchParams({ tinhTrangHan: next });
+    else setSearchParams({});
+  };
 
   useEffect(() => {
     loadData();
@@ -207,13 +236,94 @@ function ThongKeDeTai() {
 
         <div className="card" style={{ padding: "16px", margin: 0 }}>
           <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>CHƯA CÓ SINH VIÊN</div>
-          <div style={{ fontSize: "24px", fontWeight: 700, color: "#ef4444", marginTop: "4px" }}>
+          <div style={{ fontSize: "24px", fontWeight: 700, color: "#64748b", marginTop: "4px" }}>
             {data.soDeTaiChuaCoSinhVien}
           </div>
           <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
             Đề tài 0 sinh viên đăng ký
           </div>
         </div>
+
+        <button
+          type="button"
+          className="card"
+          onClick={() => selectHanFilter("DA_HOAN_THANH")}
+          style={{
+            padding: "16px",
+            margin: 0,
+            textAlign: "left",
+            cursor: "pointer",
+            background: filter.tinhTrangHan === "DA_HOAN_THANH" ? "#ecfdf5" : "white",
+            border:
+              filter.tinhTrangHan === "DA_HOAN_THANH"
+                ? "1.5px solid #10b981"
+                : "1px solid #e2e8f0",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: "#059669", fontWeight: 600 }}>
+            <CheckCircle2 size={14} /> ĐÃ HOÀN THÀNH
+          </div>
+          <div style={{ fontSize: "24px", fontWeight: 700, color: "#059669", marginTop: "4px" }}>
+            {data.soDeTaiHoanThanh ?? 0}
+          </div>
+          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+            Đã nghiệm thu (bấm để lọc)
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="card"
+          onClick={() => selectHanFilter("SAP_DEN_HAN")}
+          style={{
+            padding: "16px",
+            margin: 0,
+            textAlign: "left",
+            cursor: "pointer",
+            background: filter.tinhTrangHan === "SAP_DEN_HAN" ? "#fffbeb" : "white",
+            border:
+              filter.tinhTrangHan === "SAP_DEN_HAN"
+                ? "1.5px solid #f59e0b"
+                : "1px solid #e2e8f0",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: "#d97706", fontWeight: 600 }}>
+            <Clock size={14} /> SẮP ĐẾN HẠN
+          </div>
+          <div style={{ fontSize: "24px", fontWeight: 700, color: "#d97706", marginTop: "4px" }}>
+            {data.soDeTaiSapDenHan ?? 0}
+          </div>
+          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+            Còn ≤ 7 ngày (bấm để lọc)
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="card"
+          onClick={() => selectHanFilter("QUA_HAN")}
+          style={{
+            padding: "16px",
+            margin: 0,
+            textAlign: "left",
+            cursor: "pointer",
+            background: filter.tinhTrangHan === "QUA_HAN" ? "#fef2f2" : "white",
+            border:
+              filter.tinhTrangHan === "QUA_HAN"
+                ? "1.5px solid #ef4444"
+                : "1px solid #e2e8f0",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: "#dc2626", fontWeight: 600 }}>
+            <AlertTriangle size={14} /> QUÁ HẠN
+          </div>
+          <div style={{ fontSize: "24px", fontWeight: 700, color: "#dc2626", marginTop: "4px" }}>
+            {data.soDeTaiQuaHan ?? 0}
+          </div>
+          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+            Chưa nghiệm thu quá hạn (bấm lọc)
+          </div>
+        </button>
       </div>
 
       {/* Bộ lọc */}
@@ -238,10 +348,20 @@ function ThongKeDeTai() {
           style={{ padding: "7px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }}
         >
           <option value="">-- Tất cả ngành --</option>
-          <option value="CNTT">Công nghệ thông tin</option>
-          <option value="KTPM">Kỹ thuật phần mềm</option>
-          <option value="HTTT">Hệ thống thông tin</option>
-          <option value="KHMT">Khoa học máy tính</option>
+          {nganhList.length > 0 ? (
+            nganhList.map((n) => (
+              <option key={n.maNganh} value={n.maNganh}>
+                {n.maNganh} – {n.tenNganh}
+              </option>
+            ))
+          ) : (
+            <>
+              <option value="CNTT">Công nghệ thông tin</option>
+              <option value="KTPM">Kỹ thuật phần mềm</option>
+              <option value="HTTT">Hệ thống thông tin</option>
+              <option value="KHMT">Khoa học máy tính</option>
+            </>
+          )}
         </select>
 
         {isQtv && (
@@ -268,14 +388,35 @@ function ThongKeDeTai() {
           <option value="">-- Mọi trạng thái --</option>
           <option value="DANG_MO">Đang mở đăng ký</option>
           <option value="CHO_DUYET">Chờ duyệt</option>
-          <option value="DANG_THUC_HIEN">Đang thực hiện</option>
-          <option value="DA_NGHIEM_THU">Đã nghiệm thu</option>
           <option value="DA_DONG">Đã đóng</option>
+          <option value="DANG_THUC_HIEN">Đang thực hiện</option>
+          <option value="CHO_NGHIEM_THU">Chờ nghiệm thu</option>
+          <option value="DA_NGHIEM_THU">Đã nghiệm thu</option>
         </select>
 
-        {(filter.maNganh || filter.maGV || filter.trangThai) && (
+        <select
+          value={filter.tinhTrangHan}
+          onChange={(e) => {
+            const val = e.target.value;
+            setFilter((f) => ({ ...f, tinhTrangHan: val, page: 1 }));
+            if (val) setSearchParams({ tinhTrangHan: val });
+            else setSearchParams({});
+          }}
+          style={{ padding: "7px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+        >
+          {TINH_TRANG_HAN_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
+        {(filter.maNganh || filter.maGV || filter.trangThai || filter.tinhTrangHan) && (
           <button
-            onClick={() => setFilter({ maNganh: "", maGV: "", trangThai: "", page: 1 })}
+            onClick={() => {
+              setFilter({ maNganh: "", maGV: "", trangThai: "", tinhTrangHan: "", page: 1 });
+              setSearchParams({});
+            }}
             style={{
               padding: "7px 12px",
               borderRadius: "8px",
@@ -312,14 +453,16 @@ function ThongKeDeTai() {
                   <th style={{ padding: "12px 16px", textAlign: "left" }}>TÊN ĐỀ TÀI</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "110px" }}>GVHD</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "100px" }}>NGÀNH</th>
-                  <th style={{ padding: "12px 16px", textAlign: "center", width: "110px" }}>CHỈ TIÊU</th>
-                  <th style={{ padding: "12px 16px", textAlign: "left", width: "180px" }}>TỶ LỆ LẤP ĐẦY</th>
-                  <th style={{ padding: "12px 16px", textAlign: "center", width: "140px" }}>TRẠNG THÁI</th>
+                  <th style={{ padding: "12px 16px", textAlign: "center", width: "100px" }}>CHỈ TIÊU</th>
+                  <th style={{ padding: "12px 16px", textAlign: "left", width: "150px" }}>TỶ LỆ LẤP ĐẦY</th>
+                  <th style={{ padding: "12px 16px", textAlign: "left", width: "190px" }}>LỘ TRÌNH & HẠN</th>
+                  <th style={{ padding: "12px 16px", textAlign: "center", width: "130px" }}>TRẠNG THÁI</th>
                 </tr>
               </thead>
               <tbody>
                 {data.data.map((row) => {
                   const stCfg = TRANG_THAI_MAP[row.trangThai] || { label: row.trangThai, color: "#64748b", bg: "#f1f5f9" };
+                  const dlBadge = getDeadlineBadge(row);
                   const fillPct = Math.min(100, row.tyLeLapDay || 0);
                   const barColor = fillPct >= 100 ? "#10b981" : fillPct > 0 ? "#3b82f6" : "#cbd5e1";
 
@@ -336,15 +479,18 @@ function ThongKeDeTai() {
                           </div>
                         )}
                       </td>
-                      <td style={{ padding: "12px 16px", color: "#334155" }}>
-                        {row.maGV || <span style={{ color: "#94a3b8" }}>—</span>}
+                      <td style={{ padding: "12px 16px", color: "#334155", whiteSpace: "nowrap" }}>
+                        <div>{row.giangVienHuongDan || row.maGV || <span style={{ color: "#94a3b8" }}>—</span>}</div>
+                        {row.giangVienHuongDan && row.maGV && (
+                          <div style={{ fontSize: "11px", color: "#64748b" }}>{row.maGV}</div>
+                        )}
                       </td>
                       <td style={{ padding: "12px 16px" }}>
                         <span style={{ padding: "3px 8px", background: "#f1f5f9", borderRadius: "6px", fontWeight: 500, fontSize: "12px" }}>
                           {row.maNganh || "Chung"}
                         </span>
                       </td>
-                      <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}>
+                      <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600, whiteSpace: "nowrap" }}>
                         <span style={{ color: "#2563eb" }}>{row.soDaDuyet}</span> / {row.chiTieu}
                       </td>
                       <td style={{ padding: "12px 16px" }}>
@@ -356,7 +502,27 @@ function ThongKeDeTai() {
                           <div style={{ width: `${fillPct}%`, height: "100%", background: barColor, borderRadius: "10px" }} />
                         </div>
                       </td>
-                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                      <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
+                        <div style={{ fontSize: "12px", color: "#334155", marginBottom: 4 }}>
+                          {fmtDate(row.ngayBatDauThucHien)} → <strong>{fmtDate(row.hanKetThuc)}</strong>
+                        </div>
+                        {dlBadge && (
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "3px 9px",
+                              borderRadius: "10px",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              background: dlBadge.bg,
+                              color: dlBadge.color,
+                            }}
+                          >
+                            {dlBadge.label}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: "12px 16px", textAlign: "center", whiteSpace: "nowrap" }}>
                         <span
                           style={{
                             display: "inline-block",

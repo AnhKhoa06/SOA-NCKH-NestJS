@@ -122,6 +122,22 @@ export class DeTaiController {
     return this.deTaiService.chuyenTrangThaiQuaApi(id, body, user, auth);
   }
 
+  // Đợt 1: Cập nhật mốc thời gian thực hiện / gia hạn nghiệm thu cho đề tài
+  @Roles('GV', 'QTV')
+  @Patch(':id/moc-thoi-gian')
+  capNhatMocThoiGian(
+    @Param('id', ParseIntPipe) id: number,
+    @Body()
+    body: {
+      ngayBatDauThucHien?: string;
+      hanBaoCaoTienDo?: string;
+      hanKetThuc?: string;
+    },
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.deTaiService.capNhatMocThoiGian(id, body, user);
+  }
+
   // D8: Cập nhật mức trùng AI cho đề tài sau khi kiểm tra trực tiếp trên giao diện
   @Roles('GV', 'QTV')
   @Patch(':id/muc-trung')
