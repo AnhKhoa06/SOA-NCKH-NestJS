@@ -696,21 +696,23 @@ export class ReportService {
     user: CurrentUserPayload,
     namHoc?: string,
     maGVQuery?: string,
+    auth?: string,
   ) {
-    let targetMaGV = maGVQuery;
+    let targetMaGV = maGVQuery?.trim().toUpperCase() || undefined;
 
     if (user.role === 'GV') {
       // Giảng viên chỉ xem được của chính mình (FR-31 / 403 nếu cố tình xem người khác)
-      if (maGVQuery && maGVQuery !== user.maDinhDanh) {
+      const myGV = (user.maDinhDanh ?? '').trim().toUpperCase();
+      if (targetMaGV && targetMaGV !== myGV) {
         throw new ForbiddenException('Giảng viên chỉ có quyền xem giờ NCKH của chính mình');
       }
-      targetMaGV = user.maDinhDanh;
+      targetMaGV = myGV;
     }
 
     const hoursGuide = Number(this.config.get('HOURS_GUIDE') ?? 30);
     const hoursCouncil = Number(this.config.get('HOURS_COUNCIL') ?? 3);
 
-    // Truy vấn kết quả nghiệm thu đạt
+    // Truy vấn kết quả nghiệm thu đạt từ bản sao đọc
     const ntQb = this.ntRepo
       .createQueryBuilder('nt')
       .where('nt.KetLuan = :kl', { kl: 'DAT' });
@@ -732,7 +734,7 @@ export class ReportService {
       for (const dt of dtList) deTaiMap.set(dt.MaDeTai, dt);
     }
 
-    // Truy vấn tham gia hội đồng
+    // Truy vấn tham gia hội đồng từ bản sao đọc
     const hdQb = this.hdRepo.createQueryBuilder('hd');
     if (targetMaGV) {
       hdQb.andWhere('hd.MaGV = :gv', { gv: targetMaGV });
@@ -754,14 +756,15 @@ export class ReportService {
     >();
 
     const ensureGv = (gv: string) => {
-      if (!gvDataMap.has(gv)) {
-        gvDataMap.set(gv, {
-          maGV: gv,
+      const key = gv.trim().toUpperCase();
+      if (!gvDataMap.has(key)) {
+        gvDataMap.set(key, {
+          maGV: key,
           danhSachDeTaiDat: [],
           danhSachHoiDong: [],
         });
       }
-      return gvDataMap.get(gv)!;
+      return gvDataMap.get(key)!;
     };
 
     for (const kq of ketQuaDat) {
@@ -786,6 +789,123 @@ export class ReportService {
         namHoc: hd.NamHoc,
         gioQuyDoi: hoursCouncil,
       });
+    }
+
+    // Fallback sang Topic Service nếu bản sao đọc chưa nhận đủ sự kiện EV-15 / EV-16
+    if (ketQuaDat.length === 0 && thamGiaHd.length === 0 && auth) {
+      const deTaiUrl = this.config.get<string>('DETAI_URL', 'http://localhost:3002/de-tai');
+      const topicBase = deTaiUrl.replace(/\/de-tai\/?$/, '');
+
+      const [councilsRes, allTopics, dotsRes] = await Promise.all([
+        this.fetchJson<any>(`${topicBase}/hoi-dong`, auth),
+        this.fetchAllPages(deTaiUrl, auth),
+        this.fetchJson<any>(`${topicBase}/dot-de-tai?size=100`, auth),
+      ]);
+
+      const councils: any[] = Array.isArray(councilsRes)
+        ? councilsRes
+        : (councilsRes?.data ?? []);
+      const dots: any[] = Array.isArray(dotsRes) ? dotsRes : (dotsRes?.data ?? []);
+      const dotYearMap = new Map<number, string>();
+      for (const dot of dots) {
+        if (dot?.maDot && dot?.namHoc) {
+          dotYearMap.set(Number(dot.maDot), String(dot.namHoc));
+        }
+      }
+      const topicById = new Map<number, any>();
+      for (const t of allTopics) {
+        if (t?.maDeTai) topicById.set(Number(t.maDeTai), t);
+      }
+
+      const resolveNamHoc = (maDot?: number | null, dateVal?: string | null) => {
+        if (maDot && dotYearMap.has(Number(maDot))) {
+          return dotYearMap.get(Number(maDot))!;
+        }
+        const d = dateVal ? new Date(dateVal) : new Date();
+        const y = Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
+        return `${y}-${y + 1}`;
+      };
+
+      const seenTopicByGv = new Set<string>();
+      const seenCouncilByGv = new Set<string>();
+
+      // 1. Tham gia hội đồng (DA_CHOT hoặc DA_CHOT_DIEM) + đề tài đạt từ hội đồng
+      for (const hd of councils) {
+        if (!['DA_CHOT', 'DA_CHOT_DIEM'].includes(hd?.trangThai)) continue;
+        const dt = topicById.get(Number(hd.maDeTai));
+        const year = resolveNamHoc(dt?.maDot, hd.ngayChotDiem || hd.ngayHop || hd.ngayThanhLap);
+        if (namHoc && year !== namHoc) continue;
+
+        for (const tv of hd.thanhViens ?? []) {
+          const tvGv = String(tv?.maGV || '').trim().toUpperCase();
+          if (!tvGv) continue;
+          if (targetMaGV && tvGv !== targetMaGV) continue;
+          const key = `${tvGv}:${hd.maHoiDong}`;
+          if (seenCouncilByGv.has(key)) continue;
+          seenCouncilByGv.add(key);
+
+          ensureGv(tvGv).danhSachHoiDong.push({
+            maHoiDong: hd.maHoiDong,
+            tenHoiDong: hd.tenHoiDong,
+            vaiTro: tv.vaiTro,
+            ngayHop: hd.ngayHop || hd.ngayThanhLap,
+            namHoc: year,
+            gioQuyDoi: hoursCouncil,
+          });
+        }
+
+        if (hd.trangThai === 'DA_CHOT_DIEM' && hd.ketLuan === 'DAT') {
+          const gvhd = String(hd.maGVHuongDan || dt?.maGV || '').trim().toUpperCase();
+          if (gvhd && (!targetMaGV || gvhd === targetMaGV)) {
+            const key = `${gvhd}:${hd.maDeTai}`;
+            if (!seenTopicByGv.has(key)) {
+              seenTopicByGv.add(key);
+              ensureGv(gvhd).danhSachDeTaiDat.push({
+                maDeTai: hd.maDeTai,
+                tenDeTai: hd.tenDeTai || dt?.tenDeTai || `Đề tài #${hd.maDeTai}`,
+                diemTB: hd.diemTrungBinh,
+                namHoc: year,
+                ngayNghiemThu: hd.ngayChotDiem || hd.ngayHop,
+                gioQuyDoi: hoursGuide,
+              });
+            }
+          }
+        }
+      }
+
+      // 2. Bổ sung đề tài đã nghiệm thu (DA_NGHIEM_THU) của GVHD (trường hợp GVHD không ngồi trong hội đồng đó)
+      for (const dt of allTopics) {
+        if (dt?.trangThai !== 'DA_NGHIEM_THU') continue;
+        const gvhd = String(dt?.maGV || '').trim().toUpperCase();
+        if (!gvhd) continue;
+        if (targetMaGV && gvhd !== targetMaGV) continue;
+        const key = `${gvhd}:${dt.maDeTai}`;
+        if (seenTopicByGv.has(key)) continue;
+
+        const year = resolveNamHoc(dt.maDot, dt.ngayCapNhat || dt.ngayTao);
+        if (namHoc && year !== namHoc) continue;
+
+        let diemTB: number | null = null;
+        let ngayNghiemThu: string | null = dt.ngayCapNhat || null;
+        const kqRes = await this.fetchJson<any>(
+          `${topicBase}/hoi-dong/ket-qua-de-tai/${dt.maDeTai}`,
+          auth,
+        );
+        if (kqRes?.hoiDong) {
+          diemTB = kqRes.hoiDong.diemTrungBinh ?? null;
+          ngayNghiemThu = kqRes.hoiDong.ngayChotDiem || ngayNghiemThu;
+        }
+
+        seenTopicByGv.add(key);
+        ensureGv(gvhd).danhSachDeTaiDat.push({
+          maDeTai: dt.maDeTai,
+          tenDeTai: dt.tenDeTai || `Đề tài #${dt.maDeTai}`,
+          diemTB,
+          namHoc: year,
+          ngayNghiemThu,
+          gioQuyDoi: hoursGuide,
+        });
+      }
     }
 
     // Nếu người dùng là GV và chưa có dữ liệu, trả về đối tượng 0
@@ -892,7 +1012,7 @@ export class ReportService {
 
       case 'gio-nckh': {
         title = 'Báo cáo Quy đổi Giờ Nghiên cứu Khoa học';
-        const res = await this.getGioNckh(user, options.namHoc);
+        const res = await this.getGioNckh(user, options.namHoc, undefined, auth);
         if (user.role === 'GV') {
           rows = [res];
         } else {

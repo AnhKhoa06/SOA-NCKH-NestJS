@@ -28,7 +28,7 @@ function GioNckh() {
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
-  const [namHoc, setNamHoc] = useState("2025-2026");
+  const [namHoc, setNamHoc] = useState("");
   const [maGV, setMaGV] = useState(isQtv ? "" : user.maDinhDanh || "");
 
   const loadData = useCallback(async () => {
@@ -170,6 +170,7 @@ function GioNckh() {
             style={{ padding: "6px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }}
           >
             <option value="">Tất cả các năm</option>
+            <option value="2026-2027">2026 - 2027</option>
             <option value="2025-2026">2025 - 2026</option>
             <option value="2024-2025">2024 - 2025</option>
             <option value="2023-2024">2023 - 2024</option>

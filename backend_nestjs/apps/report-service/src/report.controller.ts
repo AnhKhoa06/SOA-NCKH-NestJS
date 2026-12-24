@@ -87,8 +87,9 @@ export class ReportController {
     @CurrentUser() user: CurrentUserPayload,
     @Query('namHoc') namHoc?: string,
     @Query('maGV') maGV?: string,
+    @Headers('authorization') auth?: string,
   ) {
-    return this.reportService.getGioNckh(user, namHoc, maGV);
+    return this.reportService.getGioNckh(user, namHoc, maGV, auth);
   }
 
   // 5. XUẤT BÁO CÁO (FR-19) - QTV và GV
