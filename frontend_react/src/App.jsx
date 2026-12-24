@@ -150,7 +150,7 @@ function App() {
                     <div className="sidebar-profile">
                       <div className="profile-panel">
                         <div className="avatar">
-                          <UserRound size={21} />
+                          <UserRound size={24} />
                         </div>
                         <div className="profile-info">
                           <div className="profile-name" title={profileTitle}>

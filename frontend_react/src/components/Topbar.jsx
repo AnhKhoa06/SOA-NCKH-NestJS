@@ -22,10 +22,7 @@ function Topbar({ user, displayName, onLogout, unread = 0 }) {
 
   return (
     <header className="topbar">
-      <div className="topbar-brand">
-        <span className="topbar-brand-bar" aria-hidden="true" />
-        <h1 className="topbar-title">TRƯỜNG ĐẠI HỌC QUY NHƠN</h1>
-      </div>
+      <h1 className="topbar-title">TRƯỜNG ĐẠI HỌC QUY NHƠN</h1>
 
       <div className="topbar-right">
         <Link to="/thong-bao" className="topbar-bell" title="Thông báo">
