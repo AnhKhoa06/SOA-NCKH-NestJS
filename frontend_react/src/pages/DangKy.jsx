@@ -237,13 +237,13 @@ function DangKy() {
           <table>
             <thead>
               <tr>
-                <th>Mã ĐK</th>
-                <th>Sinh viên</th>
-                <th>Đề tài</th>
-                <th>Giảng viên</th>
-                <th>Ngày đăng ký</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
+                <th style={{ whiteSpace: "nowrap" }}>Mã ĐK</th>
+                <th style={{ whiteSpace: "nowrap" }}>Sinh viên</th>
+                <th style={{ maxWidth: 260 }}>Đề tài</th>
+                <th style={{ whiteSpace: "nowrap" }}>Giảng viên</th>
+                <th style={{ whiteSpace: "nowrap" }}>Ngày đăng ký</th>
+                <th style={{ whiteSpace: "nowrap" }}>Trạng thái</th>
+                <th style={{ whiteSpace: "nowrap" }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -265,12 +265,12 @@ function DangKy() {
                 return (
                   <tr key={item.maDangKy}>
                     <td>{item.maDangKy}</td>
-                    <td>
+                    <td style={{ whiteSpace: "nowrap" }}>
                       {svName} <br />
                       <small>{item.maSV}</small>
                     </td>
-                    <td>{dtName}</td>
-                    <td>
+                    <td style={{ maxWidth: 260 }}>{dtName}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
                       {gvName || "—"}
                       {gvCode && (
                         <>
@@ -279,23 +279,24 @@ function DangKy() {
                         </>
                       )}
                     </td>
-                    <td>{formatDate(item.ngayDangKy)}</td>
-                    <td>
+                    <td style={{ whiteSpace: "nowrap" }}>{formatDate(item.ngayDangKy)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
                       <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
-                        <span className={st.cls}>{st.label}</span>
+                        <span className={st.cls} style={{ whiteSpace: "nowrap" }}>{st.label}</span>
                         {isApproved(item.trangThai) && dtStatus && (
-                          <span className={dtStatus.cls} title="Trạng thái hiện tại của đề tài">
+                          <span className={dtStatus.cls} style={{ whiteSpace: "nowrap" }} title="Trạng thái hiện tại của đề tài">
                             Đề tài: {dtStatus.label}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td>
-                      <div className="table-actions">
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <div className="table-actions" style={{ flexWrap: "nowrap" }}>
                         {role === "GV" && isPending(item.trangThai) && (
                           <>
                             <button
                               className="btn-edit"
+                              style={{ whiteSpace: "nowrap" }}
                               onClick={() => handleApprove(item)}
                             >
                               <Check size={16} />
@@ -303,6 +304,7 @@ function DangKy() {
                             </button>
                             <button
                               className="btn-secondary"
+                              style={{ whiteSpace: "nowrap" }}
                               onClick={() => {
                                 setRejecting(item);
                                 setRejectReason("");
@@ -317,6 +319,7 @@ function DangKy() {
                           <>
                             <button
                               className="btn-secondary"
+                              style={{ whiteSpace: "nowrap" }}
                               onClick={() =>
                                 setHoSoTarget({
                                   maDeTai: item.maDeTai,
@@ -334,6 +337,7 @@ function DangKy() {
                             {["CHO_NGHIEM_THU", "DA_NGHIEM_THU"].includes(dtStatusKey) && (
                               <button
                                 className="btn-edit"
+                                style={{ whiteSpace: "nowrap" }}
                                 onClick={() =>
                                   setKetQuaTarget({
                                     maDeTai: item.maDeTai,
