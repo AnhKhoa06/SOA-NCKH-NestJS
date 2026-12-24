@@ -259,7 +259,7 @@ export class DeTaiService {
     const [choDuyet, daDuyet] = await Promise.all([
       this.goiDichVuGet<RegistrationPage>(
         this.registrationUrl,
-        `/dang-ky?maDeTai=${maDeTai}&trangThai=CHO_DUYET&size=1`,
+        `/dang-ky?maDeTai=${maDeTai}&trangThai=CHO_DUYET&size=1&khongLamGiau=1`,
         'Dịch vụ đăng ký',
         'KHONG_TIM_THAY_DANG_KY',
         'Không tìm thấy thông tin đăng ký',
@@ -267,7 +267,7 @@ export class DeTaiService {
       ),
       this.goiDichVuGet<RegistrationPage>(
         this.registrationUrl,
-        `/dang-ky?maDeTai=${maDeTai}&trangThai=DA_DUYET&size=1`,
+        `/dang-ky?maDeTai=${maDeTai}&trangThai=DA_DUYET&size=1&khongLamGiau=1`,
         'Dịch vụ đăng ký',
         'KHONG_TIM_THAY_DANG_KY',
         'Không tìm thấy thông tin đăng ký',
@@ -448,7 +448,7 @@ export class DeTaiService {
     if (!auth) return false;
     try {
       const res = await fetch(
-        `${this.registrationUrl}/dang-ky?maDeTai=${maDeTai}&size=1`,
+        `${this.registrationUrl}/dang-ky?maDeTai=${maDeTai}&size=1&khongLamGiau=1`,
         {
           headers: { Authorization: auth },
           signal: AbortSignal.timeout(2500),

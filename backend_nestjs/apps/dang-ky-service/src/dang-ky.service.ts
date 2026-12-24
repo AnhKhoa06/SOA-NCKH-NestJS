@@ -607,6 +607,17 @@ export class DangKyService {
       take: size,
     });
 
+    // Khi dịch vụ nội bộ (Topic) chỉ cần kiểm tra sự tồn tại đăng ký thì bỏ qua bước gọi ngược lại Topic/Academic
+    if (q.khongLamGiau === '1' || q.khongLamGiau === 'true') {
+      return {
+        data: rows,
+        page,
+        size,
+        total,
+        totalPages: Math.ceil(total / size),
+      };
+    }
+
     // Sinh viên chỉ xem đăng ký của mình nên không cần tra tên sinh viên
     const tenSV =
       user.role === 'SV'

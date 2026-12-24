@@ -73,7 +73,7 @@ export class HoSoDeTaiService {
     try {
       const url =
         `${this.registrationUrl}/dang-ky?maDeTai=${maDeTai}` +
-        `&maSV=${encodeURIComponent(maSV)}&trangThai=DA_DUYET&size=1`;
+        `&maSV=${encodeURIComponent(maSV)}&trangThai=DA_DUYET&size=1&khongLamGiau=1`;
       res = await fetch(url, {
         headers: auth ? { Authorization: auth } : {},
         signal: AbortSignal.timeout(3000),

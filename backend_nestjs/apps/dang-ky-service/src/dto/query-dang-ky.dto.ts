@@ -21,4 +21,9 @@ export class QueryDangKyDto {
   @IsOptional()
   @IsString()
   maSV?: string;
+
+  // Bỏ qua làm giàu tên SV/đề tài khi dịch vụ khác chỉ cần kiểm tra tồn tại đăng ký (tránh vòng lặp)
+  @IsOptional()
+  @IsString()
+  khongLamGiau?: string;
 }
