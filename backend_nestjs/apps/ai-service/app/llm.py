@@ -155,15 +155,17 @@ class CommentaryGenerator:
         if self.settings.ai_llm_api_key.strip():
             headers["Authorization"] = f"Bearer {self.settings.ai_llm_api_key.strip()}"
 
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.settings.ai_llm_model,
             "temperature": 0.2,
-            "max_tokens": 1500,
+            "max_tokens": 1024,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
             ],
         }
+        if "generativelanguage.googleapis.com" in endpoint:
+            payload["reasoning_effort"] = "low"
 
         try:
             async with httpx.AsyncClient(
@@ -182,6 +184,10 @@ class CommentaryGenerator:
                     return content, "LLM"
                 logger.warning("LLM trả về nội dung rỗng -> dùng nhận xét theo mẫu.")
         except Exception as exc:
-            logger.warning("Gọi LLM thất bại hoặc quá thời gian (%s) -> dùng nhận xét mẫu.", exc)
+            logger.warning(
+                "Gọi LLM thất bại hoặc quá thời gian (%s: %s) -> dùng nhận xét mẫu.",
+                type(exc).__name__,
+                exc,
+            )
 
         return fallback, "MAU"
