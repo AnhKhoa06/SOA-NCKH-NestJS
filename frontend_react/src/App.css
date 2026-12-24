@@ -54,8 +54,8 @@ body {
 }
 
 .sidebar-logo img {
-  width: 108px;
-  height: 108px;
+  width: 94px;
+  height: 94px;
   object-fit: contain;
   transition:
     width 0.3s var(--ease),
@@ -99,8 +99,8 @@ body {
 
 .avatar {
   box-sizing: border-box;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   margin: -28px auto 6px; /* kéo lên đúng 1/2 để vắt ngang mép */
   display: flex;
   align-items: center;
@@ -215,15 +215,15 @@ body {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 12px;
   margin-bottom: 4px;
   background: #f1f5f9;
   color: #334155;
   border: none;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
   font-family: inherit;
   cursor: pointer;
   transition:
@@ -372,12 +372,12 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   color: #475569;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  padding: 11px 12px;
+  padding: 9px 12px;
   border-radius: 8px;
   transition:
     background-color 0.2s,
@@ -388,6 +388,8 @@ body {
 
 .nav-link svg {
   flex-shrink: 0;
+  width: 18px;
+  height: 18px;
 }
 
 .nav-link:hover {
@@ -406,14 +408,14 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 9px 12px;
   background: white;
   color: #dc2626;
   border: 1px solid #fecaca;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -424,6 +426,8 @@ body {
 
 .logout-btn svg {
   flex-shrink: 0;
+  width: 18px;
+  height: 18px;
 }
 
 .logout-btn:hover {
