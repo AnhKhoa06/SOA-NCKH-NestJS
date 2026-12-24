@@ -74,6 +74,12 @@ export class SinhVienController {
     return this.sinhVienService.findAll(q, user);
   }
 
+  // Danh bạ tối giản (chỉ maSV, hoTen, lop, maNganh — không lộ email/GPA) phục vụ hiển thị nhóm SV thực hiện đề tài
+  @Get('danh-ba')
+  danhBa(@Query('maSV') maSV?: string) {
+    return this.sinhVienService.danhBa(maSV);
+  }
+
   @Get(':maSV')
   findOne(
     @Param('maSV') maSV: string,

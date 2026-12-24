@@ -45,6 +45,17 @@ export class HoiDongController {
     return this.service.findAll(query, user);
   }
 
+  @Roles('QTV', 'GV', 'SV')
+  @Get('ket-qua-de-tai/:maDeTai')
+  ketQuaTheoDeTai(
+    @Param('maDeTai', ParseIntPipe) maDeTai: number,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
+    @Headers('x-correlation-id') correlationId?: string,
+  ) {
+    return this.service.ketQuaTheoDeTai(maDeTai, user, auth, correlationId);
+  }
+
   @Roles('QTV', 'GV')
   @Get(':id')
   findOne(

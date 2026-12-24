@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Check, X, Trash2, FolderOpen } from "lucide-react";
+import { Plus, Check, X, Trash2, FolderOpen, Award } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import HoSoModal from "../components/HoSoModal";
+import KetQuaNghiemThuModal from "../components/KetQuaNghiemThuModal";
 
 const STATUS = {
   CHO_DUYET: { label: "Chờ duyệt", cls: "badge warning" },
@@ -54,6 +55,7 @@ function DangKy() {
   const [rejectLoading, setRejectLoading] = useState(false);
 
   const [hoSoTarget, setHoSoTarget] = useState(null);
+  const [ketQuaTarget, setKetQuaTarget] = useState(null);
 
   const load = useCallback(
     async (isCancelled = () => false) => {
@@ -312,22 +314,39 @@ function DangKy() {
                           </>
                         )}
                         {role === "SV" && isApproved(item.trangThai) && (
-                          <button
-                            className="btn-secondary"
-                            onClick={() =>
-                              setHoSoTarget({
-                                maDeTai: item.maDeTai,
-                                tenDeTai: dtName,
-                                giangVienHuongDan: gvName,
-                                maGV: gvCode,
-                                trangThai: dtStatusKey,
-                              })
-                            }
-                            title="Xem và nộp hồ sơ đề tài"
-                          >
-                            <FolderOpen size={15} />
-                            Hồ sơ
-                          </button>
+                          <>
+                            <button
+                              className="btn-secondary"
+                              onClick={() =>
+                                setHoSoTarget({
+                                  maDeTai: item.maDeTai,
+                                  tenDeTai: dtName,
+                                  giangVienHuongDan: gvName,
+                                  maGV: gvCode,
+                                  trangThai: dtStatusKey,
+                                })
+                              }
+                              title="Xem và nộp hồ sơ đề tài"
+                            >
+                              <FolderOpen size={15} />
+                              Hồ sơ
+                            </button>
+                            {["CHO_NGHIEM_THU", "DA_NGHIEM_THU"].includes(dtStatusKey) && (
+                              <button
+                                className="btn-edit"
+                                onClick={() =>
+                                  setKetQuaTarget({
+                                    maDeTai: item.maDeTai,
+                                    tenDeTai: dtName,
+                                  })
+                                }
+                                title="Xem lịch hội đồng và kết quả chấm điểm nghiệm thu"
+                              >
+                                <Award size={15} />
+                                Kết quả
+                              </button>
+                            )}
+                          </>
                         )}
                         {role === "SV" && isPending(item.trangThai) && (
                           <button
@@ -437,6 +456,12 @@ function DangKy() {
         maDeTai={hoSoTarget?.maDeTai}
         fallbackTopic={hoSoTarget}
         onClose={() => setHoSoTarget(null)}
+      />
+
+      <KetQuaNghiemThuModal
+        maDeTai={ketQuaTarget?.maDeTai}
+        fallbackTenDeTai={ketQuaTarget?.tenDeTai}
+        onClose={() => setKetQuaTarget(null)}
       />
 
       <ConfirmDialog

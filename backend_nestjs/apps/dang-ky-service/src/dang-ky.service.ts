@@ -711,10 +711,12 @@ export class DangKyService {
 
     if (maSVs.length > 0) {
       try {
-        const queryIds =
-          user.role === 'SV' && user.maDinhDanh ? [user.maDinhDanh] : maSVs;
+        const lookupUrl =
+          user.role === 'SV'
+            ? `${this.sinhVienUrl}/danh-ba?maSV=${encodeURIComponent(maSVs.join(','))}`
+            : `${this.sinhVienUrl}?maSV=${encodeURIComponent(maSVs.join(','))}`;
         const body = await this.callService(
-          `${this.sinhVienUrl}?maSV=${encodeURIComponent(queryIds.join(','))}`,
+          lookupUrl,
           'Không tìm thấy sinh viên',
           auth,
         );

@@ -54,6 +54,7 @@ const rules: Rule[] = [
   { methods: ['POST'], pattern: /^\/dang-ky\/?$/, roles: ['SV'] },
   { pattern: /^\/dang-ky(\/|$)/, roles: ['QTV'] },
   // Hội đồng nghiệm thu
+  { methods: READ, pattern: /^\/hoi-dong\/ket-qua-de-tai\/\d+$/, roles: ALL },
   { pattern: /^\/hoi-dong\/[^/]+\/(diem|chot-diem)$/, roles: ['GV'] },
   { methods: READ, pattern: /^\/hoi-dong(\/|$)/, roles: ['GV', 'QTV'] },
   { pattern: /^\/hoi-dong(\/|$)/, roles: ['QTV'] },

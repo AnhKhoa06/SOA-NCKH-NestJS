@@ -74,6 +74,7 @@ const VALID_ROLES = new Set<string>(VAI_TRO_HOI_DONG);
 export class HoiDongService {
   private readonly logger = new Logger(HoiDongService.name);
   private readonly academicUrl: string;
+  private readonly registrationUrl: string;
   private readonly minMembers: number;
   private readonly passScore: number;
   private readonly excludeSameFaculty: boolean;
@@ -98,6 +99,10 @@ export class HoiDongService {
     this.academicUrl = config.get<string>(
       'ACADEMIC_URL',
       'http://localhost:3001',
+    );
+    this.registrationUrl = config.get<string>(
+      'REGISTRATION_URL',
+      'http://localhost:3003',
     );
     const minCfg = Number(config.get('COUNCIL_MIN_MEMBERS', 3));
     this.minMembers =
@@ -621,6 +626,139 @@ export class HoiDongService {
     }
 
     return this.dinhDangHoiDong(saved, deTai);
+  }
+
+  /**
+   * Tra cứu lịch họp & kết quả nghiệm thu theo mã đề tài cho QTV, GV và SV đã được duyệt của đề tài.
+   * - Hội đồng NHAP: chưa công bố cho SV.
+   * - Hội đồng DA_CHOT (đang chấm): SV chỉ thấy lịch họp, phòng họp & danh sách thành viên (ẩn điểm).
+   * - Hội đồng DA_CHOT_DIEM: SV xem đủ điểm từng tiêu chí, nhận xét, điểm TB và kết luận.
+   */
+  async ketQuaTheoDeTai(
+    maDeTai: number,
+    user: CurrentUserPayload,
+    auth?: string,
+    correlationId?: string,
+  ) {
+    const deTai = await this.deTaiRepo.findOne({
+      where: { maDeTai, daXoa: false },
+    });
+    if (!deTai) {
+      throw new NotFoundException({
+        statusCode: 404,
+        code: 'KHONG_TIM_THAY',
+        message: `Không tìm thấy đề tài #${maDeTai}`,
+      });
+    }
+
+    if (user.role === 'SV') {
+      let daDuyet = false;
+      try {
+        const res = await fetch(
+          `${this.registrationUrl}/dang-ky?maDeTai=${maDeTai}&trangThai=DA_DUYET&size=1&khongLamGiau=1`,
+          {
+            headers: {
+              ...(auth ? { Authorization: auth } : {}),
+              ...(correlationId ? { 'X-Correlation-Id': correlationId } : {}),
+            },
+            signal: AbortSignal.timeout(2500),
+          },
+        );
+        if (res.ok) {
+          const body = (await res.json()) as { total?: number; data?: any[] };
+          daDuyet = (body.total ?? body.data?.length ?? 0) > 0;
+        }
+      } catch {
+        daDuyet = false;
+      }
+      if (!daDuyet) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'KHONG_DU_QUYEN',
+          message: 'Bạn chỉ được xem kết quả nghiệm thu của đề tài mình đã được duyệt',
+        });
+      }
+    }
+
+    const hoiDong = await this.repo.findOne({
+      where: {
+        maDeTai,
+        trangThai: In(['DA_CHOT', 'DA_CHOT_DIEM']),
+      },
+      relations: { thanhViens: true, diems: true },
+      order: { maHoiDong: 'DESC' },
+    });
+
+    if (!hoiDong) {
+      return { coKetQua: false, hoiDong: null };
+    }
+
+    const formatted = this.dinhDangHoiDong(hoiDong, deTai);
+
+    // Làm giàu tên & khoa thành viên hội đồng (từ Academic Service)
+    const memberCodes = [
+      ...new Set((hoiDong.thanhViens ?? []).map((tv) => this.chuanHoaMa(tv.maGV))),
+    ];
+    const gvInfoEntries = await Promise.all(
+      memberCodes.map(async (code) => {
+        try {
+          const info = await this.layGiangVienAcademic(code, auth, correlationId);
+          return [code, info] as const;
+        } catch {
+          return [code, null] as const;
+        }
+      }),
+    );
+    const gvMap = new Map(gvInfoEntries);
+
+    const chiTietCoTen = (formatted.chiTietDiemThanhVien ?? []).map((row: any) => {
+      const info = gvMap.get(this.chuanHoaMa(row.maGV));
+      const hideScores = user.role === 'SV' && hoiDong.trangThai !== 'DA_CHOT_DIEM';
+      return {
+        ...row,
+        hoTen: info?.hoTen ?? null,
+        maKhoa: info?.maKhoa ?? null,
+        ...(hideScores
+          ? {
+              diemThanhVien: null,
+              daChamDu: false,
+              chiTiet: (row.chiTiet ?? []).map((c: any) => ({
+                ...c,
+                diem: null,
+                nhanXet: null,
+              })),
+            }
+          : {}),
+      };
+    });
+
+    const thanhViensCoTen = (formatted.thanhViens ?? []).map((tv: any) => {
+      const info = gvMap.get(this.chuanHoaMa(tv.maGV));
+      return {
+        ...tv,
+        hoTen: info?.hoTen ?? null,
+        maKhoa: info?.maKhoa ?? null,
+      };
+    });
+
+    const hideScores = user.role === 'SV' && hoiDong.trangThai !== 'DA_CHOT_DIEM';
+
+    return {
+      coKetQua: true,
+      congBoDiem: !hideScores,
+      hoiDong: {
+        ...formatted,
+        thanhViens: thanhViensCoTen,
+        chiTietDiemThanhVien: chiTietCoTen,
+        ...(hideScores
+          ? {
+              diems: [],
+              diemTrungBinh: null,
+              ketLuan: null,
+            }
+          : {}),
+      },
+    };
   }
 
   /** B7: Tra cứu danh sách hội đồng (hỗ trợ lọc ?maDeTai= và ?trangThai=) */

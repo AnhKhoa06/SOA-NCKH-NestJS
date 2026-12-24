@@ -212,6 +212,25 @@ export class SinhVienService {
     };
   }
 
+  // Danh bạ công khai nội bộ (chỉ mã SV, họ tên, lớp, ngành — không lộ email/GPA)
+  async danhBa(maSVRaw?: string) {
+    const ids = [
+      ...new Set(
+        String(maSVRaw ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    ].slice(0, 100);
+    if (!ids.length) return { data: [] };
+    const rows = await this.sinhVienRepository
+      .createQueryBuilder('sv')
+      .select(['sv.maSV', 'sv.hoTen', 'sv.lop', 'sv.maNganh'])
+      .where('sv.maSV IN (:...ids)', { ids })
+      .getMany();
+    return { data: rows };
+  }
+
   // READ ONE - Lấy 1 sinh viên theo MaSV
   async findOne(maSV: string): Promise<SinhVien> {
     const sinhVien = await this.sinhVienRepository.findOne({
