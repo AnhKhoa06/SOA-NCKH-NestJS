@@ -8,6 +8,7 @@ import {
   Download,
   Filter,
   RefreshCw,
+  Wallet,
 } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
@@ -16,6 +17,7 @@ import {
   fmtDate,
   getDeadlineBadge,
 } from "../utils/deadline";
+import { TRANG_THAI_KINH_PHI_MAP, fmtVnd } from "../components/KinhPhiModal";
 
 const TRANG_THAI_MAP = {
   CHO_DUYET: { label: "Chờ duyệt", color: "#f59e0b", bg: "#fef3c7" },
@@ -50,6 +52,8 @@ function ThongKeDeTai() {
     soDeTaiQuaHan: 0,
     soDeTaiSapDenHan: 0,
     soDeTaiDungHan: 0,
+    tongKinhPhiDuToan: 0,
+    tongKinhPhiDaCap: 0,
     thongKeTheoNganh: [],
     thongKeTheoGiangVien: [],
   });
@@ -324,6 +328,18 @@ function ThongKeDeTai() {
             Chưa nghiệm thu quá hạn (bấm lọc)
           </div>
         </button>
+
+        <div className="card" style={{ padding: "16px", margin: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: "#0369a1", fontWeight: 600 }}>
+            <Wallet size={14} /> KINH PHÍ DỰ TOÁN
+          </div>
+          <div style={{ fontSize: "20px", fontWeight: 700, color: "#0369a1", marginTop: "6px" }}>
+            {fmtVnd(data.tongKinhPhiDuToan)}
+          </div>
+          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+            Đã cấp: {fmtVnd(data.tongKinhPhiDaCap)}
+          </div>
+        </div>
       </div>
 
       {/* Bộ lọc */}
@@ -456,6 +472,7 @@ function ThongKeDeTai() {
                   <th style={{ padding: "12px 16px", textAlign: "center", width: "100px" }}>CHỈ TIÊU</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "150px" }}>TỶ LỆ LẤP ĐẦY</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "190px" }}>LỘ TRÌNH & HẠN</th>
+                  <th style={{ padding: "12px 16px", textAlign: "right", width: "150px" }}>KINH PHÍ</th>
                   <th style={{ padding: "12px 16px", textAlign: "center", width: "130px" }}>TRẠNG THÁI</th>
                 </tr>
               </thead>
@@ -520,6 +537,36 @@ function ThongKeDeTai() {
                           >
                             {dlBadge.label}
                           </span>
+                        )}
+                      </td>
+                      <td style={{ padding: "12px 16px", textAlign: "right", whiteSpace: "nowrap" }}>
+                        {row.kinhPhiDuToan > 0 ? (
+                          <div>
+                            <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                              {fmtVnd(row.kinhPhiDuToan)}
+                            </div>
+                            {row.trangThaiKinhPhi && (
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  marginTop: 3,
+                                  padding: "2px 8px",
+                                  borderRadius: 10,
+                                  fontSize: 10.5,
+                                  fontWeight: 600,
+                                  background:
+                                    TRANG_THAI_KINH_PHI_MAP[row.trangThaiKinhPhi]?.bg || "#f1f5f9",
+                                  color:
+                                    TRANG_THAI_KINH_PHI_MAP[row.trangThaiKinhPhi]?.color || "#475569",
+                                }}
+                              >
+                                {TRANG_THAI_KINH_PHI_MAP[row.trangThaiKinhPhi]?.label ||
+                                  row.trangThaiKinhPhi}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span style={{ color: "#94a3b8", fontSize: 12 }}>Chưa lập</span>
                         )}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center", whiteSpace: "nowrap" }}>

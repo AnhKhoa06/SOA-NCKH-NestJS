@@ -93,6 +93,17 @@ export class DangKyController {
     return this.service.tuChoi(id, maGVTuToken(user), dto.lyDo, auth);
   }
 
+  // Đợt 2: Chọn Trưởng nhóm đại diện nhận kinh phí cho đề tài
+  @Roles('GV', 'QTV')
+  @Patch(':id/truong-nhom')
+  chonTruongNhom(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth: string,
+  ) {
+    return this.service.chonTruongNhom(id, user, auth);
+  }
+
   // B6 (FR-14): kết quả tự lọc theo vai trò trong service
   @Get()
   findAll(

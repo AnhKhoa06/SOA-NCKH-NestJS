@@ -16,12 +16,17 @@ import {
   Sparkles,
   RefreshCw,
   AlertTriangle,
+  Wallet,
 } from "lucide-react";
 import mammoth from "mammoth";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import KinhPhiModal, {
+  TRANG_THAI_KINH_PHI_MAP,
+  fmtVnd,
+} from "../components/KinhPhiModal";
 import {
   TINH_TRANG_HAN_OPTIONS,
   computePresetTimeline,
@@ -278,6 +283,8 @@ export default function DeTai() {
   const [actionBusy, setActionBusy] = useState(false);
 
   const [detailTarget, setDetailTarget] = useState(null);
+  const [kinhPhiTarget, setKinhPhiTarget] = useState(null);
+  const [budgetByTopic, setBudgetByTopic] = useState({});
   const [hoSoList, setHoSoList] = useState([]);
   const [detailStudents, setDetailStudents] = useState([]);
   const [hoSoLoading, setHoSoLoading] = useState(false);
@@ -331,6 +338,18 @@ export default function DeTai() {
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  const fetchBudgetSummary = useCallback(() => {
+    if (!canManage) return;
+    api
+      .get("/de-tai/kinh-phi/tong-hop")
+      .then((res) => setBudgetByTopic(res?.byDeTai || {}))
+      .catch(() => null);
+  }, [canManage]);
+
+  useEffect(() => {
+    fetchBudgetSummary();
+  }, [fetchBudgetSummary]);
 
   useEffect(() => {
     const reqs = [api.get("/nganh?size=100").catch(() => [])];
@@ -1075,6 +1094,15 @@ export default function DeTai() {
                               Hạn: {fmtDate(item.hanKetThuc)}
                             </small>
                           )}
+                          {canManage && budgetByTopic[String(item.maDeTai)] && (
+                            <small style={{ color: "#0369a1", fontSize: 11, fontWeight: 500 }}>
+                              KP: {fmtVnd(budgetByTopic[String(item.maDeTai)].tongDuToan)} (
+                              {TRANG_THAI_KINH_PHI_MAP[
+                                budgetByTopic[String(item.maDeTai)].trangThai
+                              ]?.label || budgetByTopic[String(item.maDeTai)].trangThai}
+                              )
+                            </small>
+                          )}
                         </div>
                         {item.trangThai === "BI_TU_CHOI" && item.lyDoTuChoi && (
                           <div className="dt-reject-reason">
@@ -1091,6 +1119,19 @@ export default function DeTai() {
                             >
                               <FolderOpen size={15} />
                               Hồ sơ
+                            </button>
+                          )}
+
+                          {(canModifyRow(item) ||
+                            (role === "SV" &&
+                              approvedTopicIds.has(Number(item.maDeTai)))) && (
+                            <button
+                              className="btn-secondary dt-icon-btn"
+                              title="Xem / lập dự toán kinh phí đề tài (3–4 triệu)"
+                              aria-label="Kinh phí đề tài"
+                              onClick={() => setKinhPhiTarget(item)}
+                            >
+                              <Wallet size={15} />
                             </button>
                           )}
 
@@ -1721,7 +1762,7 @@ export default function DeTai() {
                   : detailStudents
                       .map(
                         (sv) =>
-                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}`,
+                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}${sv.vaiTroNhom === "TRUONG_NHOM" ? " ★ Trưởng nhóm" : ""}`,
                       )
                       .join(", ")}
               </div>
@@ -1797,6 +1838,14 @@ export default function DeTai() {
           </>
         )}
       </Modal>
+
+      {/* Modal kinh phí đề tài (Đợt 2) */}
+      <KinhPhiModal
+        maDeTai={kinhPhiTarget?.maDeTai}
+        fallbackTenDeTai={kinhPhiTarget?.tenDeTai}
+        onClose={() => setKinhPhiTarget(null)}
+        onSaved={() => fetchBudgetSummary()}
+      />
 
       {/* Modal xem trước & tải xuống tài liệu */}
       <div className="dt-preview-modal-scope">

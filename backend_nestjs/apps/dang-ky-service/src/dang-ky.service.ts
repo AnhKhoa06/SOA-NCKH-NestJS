@@ -358,10 +358,20 @@ export class DangKyService {
             });
           }
 
+          const daCoTruongNhom = await m.count(DangKy, {
+            where: {
+              maDeTai: dk.maDeTai,
+              trangThai: TrangThaiDangKy.DA_DUYET,
+              vaiTroNhom: 'TRUONG_NHOM',
+            },
+          });
           const kq = await m.update(
             DangKy,
             { maDangKy: id, trangThai: TrangThaiDangKy.CHO_DUYET },
-            { trangThai: TrangThaiDangKy.DA_DUYET },
+            {
+              trangThai: TrangThaiDangKy.DA_DUYET,
+              vaiTroNhom: daCoTruongNhom === 0 ? 'TRUONG_NHOM' : 'THANH_VIEN',
+            },
           );
           if (!kq.affected) {
             throw new ConflictException({
@@ -682,10 +692,12 @@ export class DangKyService {
     byDeTai: Record<
       string,
       Array<{
+        maDangKy: number;
         maSV: string;
         hoTen: string | null;
         lop: string | null;
         maNganh: string | null;
+        vaiTroNhom: string;
         ngayDangKy: Date;
       }>
     >;
@@ -759,10 +771,12 @@ export class DangKyService {
     const byDeTai: Record<
       string,
       Array<{
+        maDangKy: number;
         maSV: string;
         hoTen: string | null;
         lop: string | null;
         maNganh: string | null;
+        vaiTroNhom: string;
         ngayDangKy: Date;
       }>
     > = {};
@@ -775,15 +789,48 @@ export class DangKyService {
       if (!byDeTai[key]) byDeTai[key] = [];
       const info = svInfoMap.get(r.maSV);
       byDeTai[key].push({
+        maDangKy: r.maDangKy,
         maSV: r.maSV,
         hoTen: info?.hoTen ?? null,
         lop: info?.lop ?? null,
         maNganh: info?.maNganh ?? null,
+        vaiTroNhom: r.vaiTroNhom || 'THANH_VIEN',
         ngayDangKy: r.ngayDangKy,
       });
     }
 
     return { byDeTai };
+  }
+
+  /** Đợt 2: Chọn sinh viên đã duyệt làm Trưởng nhóm đại diện nhận kinh phí đề tài */
+  async chonTruongNhom(
+    id: number,
+    user: CurrentUserPayload,
+    auth?: string,
+  ): Promise<DangKy> {
+    const dk = await this.findOne(id);
+    if (dk.trangThai !== TrangThaiDangKy.DA_DUYET) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'TRANG_THAI_KHONG_HOP_LE',
+        message: 'Chỉ có thể chọn trưởng nhóm cho sinh viên đã được duyệt đăng ký',
+      });
+    }
+    if (user.role === 'GV') {
+      const maGV = this.maDinhDanhBatBuoc(user);
+      await this.layDeTaiDeXuLy(dk, maGV, auth);
+    }
+
+    await this.dataSource.transaction(async (m) => {
+      await m.update(
+        DangKy,
+        { maDeTai: dk.maDeTai, trangThai: TrangThaiDangKy.DA_DUYET },
+        { vaiTroNhom: 'THANH_VIEN' },
+      );
+      await m.update(DangKy, { maDangKy: id }, { vaiTroNhom: 'TRUONG_NHOM' });
+    });
+
+    return this.findOne(id);
   }
 
   // Xem một đăng ký: SV chỉ của mình, GV chỉ của đề tài mình, QTV tất cả

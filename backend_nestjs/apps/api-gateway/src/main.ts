@@ -42,6 +42,7 @@ const rules: Rule[] = [
   },
   // Đề tài
   { pattern: /^\/de-tai\/[^/]+\/(duyet|tu-choi|dong|mo)$/, roles: ['QTV'] },
+  { pattern: /^\/de-tai\/[^/]+\/kinh-phi\/trang-thai$/, roles: ['QTV'] },
   { methods: READ, pattern: /^\/de-tai\/[^/]+\/ho-so(\/|$)/, roles: ALL },
   { methods: ['DELETE'], pattern: /^\/de-tai\/[^/]+\/ho-so\/[^/]+$/, roles: ALL },
   { pattern: /^\/de-tai\/[^/]+\/ho-so$/, roles: ['GV', 'SV'] },
@@ -51,6 +52,7 @@ const rules: Rule[] = [
   { methods: READ, pattern: /^\/dang-ky(\/|$)/, roles: ALL },
   { pattern: /^\/dang-ky\/[^/]+\/huy$/, roles: ['SV', 'QTV'] },
   { pattern: /^\/dang-ky\/[^/]+\/(duyet|tu-choi)$/, roles: ['GV'] },
+  { pattern: /^\/dang-ky\/[^/]+\/truong-nhom$/, roles: ['GV', 'QTV'] },
   { methods: ['POST'], pattern: /^\/dang-ky\/?$/, roles: ['SV'] },
   { pattern: /^\/dang-ky(\/|$)/, roles: ['QTV'] },
   // Hội đồng nghiệm thu

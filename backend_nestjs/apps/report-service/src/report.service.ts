@@ -498,11 +498,17 @@ export class ReportService {
 
     let allMatched = await qb.orderBy('dt.MaDeTai', 'DESC').getMany();
 
-    // Kéo thêm thông tin mốc thời gian & tình trạng hạn trực tiếp từ Topic Service
-    const liveTopics = auth ? await this.fetchAllPages(topicQuery, auth) : [];
+    // Kéo thêm thông tin mốc thời gian, tình trạng hạn & tổng hợp kinh phí từ Topic Service
+    const [liveTopics, budgetSummary] = auth
+      ? await Promise.all([
+          this.fetchAllPages(topicQuery, auth),
+          this.fetchJson<any>(`${deTaiUrl}/kinh-phi/tong-hop`, auth),
+        ])
+      : [[], null];
     const liveTopicMap = new Map<number, any>(
       liveTopics.map((t) => [Number(t.maDeTai), t]),
     );
+    const budgetByTopic: Record<string, any> = budgetSummary?.byDeTai ?? {};
 
     // Nếu bản sao đọc chưa có dữ liệu sự kiện, tổng hợp trực tiếp từ Topic + Registration
     if (allMatched.length === 0 && (await this.dtRepo.count()) === 0) {
@@ -604,6 +610,9 @@ export class ReportService {
         tinhTrangHan,
         soNgayConLai: live?.soNgayConLai ?? null,
         soNgayQuaHan: live?.soNgayQuaHan ?? 0,
+        kinhPhiDuToan: budgetByTopic[String(dt.MaDeTai)]?.tongDuToan ?? 0,
+        kinhPhiDaCap: budgetByTopic[String(dt.MaDeTai)]?.soTienDaCap ?? 0,
+        trangThaiKinhPhi: budgetByTopic[String(dt.MaDeTai)]?.trangThai ?? null,
         ngayCapNhat: dt.NgayCapNhat,
       };
     });
@@ -622,6 +631,15 @@ export class ReportService {
     const offset = (page - 1) * size;
     const paginatedData = formattedData.slice(offset, offset + size);
 
+    const tongKinhPhiDuToan = allFormatted.reduce(
+      (s, x) => s + Number(x.kinhPhiDuToan || 0),
+      0,
+    );
+    const tongKinhPhiDaCap = allFormatted.reduce(
+      (s, x) => s + Number(x.kinhPhiDaCap || 0),
+      0,
+    );
+
     return {
       data: paginatedData,
       total: formattedData.length,
@@ -637,6 +655,8 @@ export class ReportService {
       soDeTaiQuaHan,
       soDeTaiSapDenHan,
       soDeTaiDungHan,
+      tongKinhPhiDuToan,
+      tongKinhPhiDaCap,
       thongKeTheoNganh: Object.entries(theoNganhMap).map(([nganh, v]) => ({
         maNganh: nganh,
         ...v,

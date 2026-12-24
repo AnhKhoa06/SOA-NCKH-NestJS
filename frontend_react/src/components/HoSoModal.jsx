@@ -431,7 +431,7 @@ export default function HoSoModal({ maDeTai, fallbackTopic, onClose }) {
                   : nhomSV
                       .map(
                         (sv) =>
-                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}`,
+                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}${sv.vaiTroNhom === "TRUONG_NHOM" ? " ★ Trưởng nhóm" : ""}`,
                       )
                       .join(", ")}
               </div>

@@ -27,6 +27,14 @@ export class DangKy {
   })
   trangThai: TrangThaiDangKy;
 
+  @Column({
+    name: 'VaiTroNhom',
+    type: 'varchar',
+    length: 20,
+    default: 'THANH_VIEN',
+  })
+  vaiTroNhom: string;
+
   @Column({ name: 'LyDoTuChoi', type: 'varchar', length: 500, nullable: true })
   lyDoTuChoi: string | null;
 

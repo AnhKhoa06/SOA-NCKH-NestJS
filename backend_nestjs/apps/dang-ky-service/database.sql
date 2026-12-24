@@ -7,6 +7,7 @@ CREATE TABLE DangKy (
     MaDeTai INT NOT NULL,
     NgayDangKy DATETIME DEFAULT CURRENT_TIMESTAMP,
     TrangThai VARCHAR(20) NOT NULL DEFAULT 'CHO_DUYET',
+    VaiTroNhom VARCHAR(20) NOT NULL DEFAULT 'THANH_VIEN',
     LyDoTuChoi VARCHAR(500) NULL,
     -- 1 khi đăng ký còn hiệu lực, NULL khi không; kết hợp UNIQUE để mỗi SV tối đa một đăng ký còn hiệu lực (BR-05)
     HieuLuc TINYINT GENERATED ALWAYS AS (CASE WHEN TrangThai IN ('CHO_DUYET', 'DA_DUYET') THEN 1 ELSE NULL END) STORED,

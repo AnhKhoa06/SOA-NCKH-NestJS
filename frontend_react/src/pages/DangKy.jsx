@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Check, X, Trash2, FolderOpen, Award } from "lucide-react";
+import { Plus, Check, X, Trash2, FolderOpen, Award, Wallet, Crown } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import HoSoModal from "../components/HoSoModal";
 import KetQuaNghiemThuModal from "../components/KetQuaNghiemThuModal";
+import KinhPhiModal from "../components/KinhPhiModal";
 import { fmtDate, getDeadlineBadge } from "../utils/deadline";
 
 const STATUS = {
@@ -57,6 +58,7 @@ function DangKy() {
 
   const [hoSoTarget, setHoSoTarget] = useState(null);
   const [ketQuaTarget, setKetQuaTarget] = useState(null);
+  const [kinhPhiTarget, setKinhPhiTarget] = useState(null);
 
   const load = useCallback(
     async (isCancelled = () => false) => {
@@ -156,6 +158,16 @@ function DangKy() {
     try {
       await api.patch(`/dang-ky/${item.maDangKy}/duyet`);
       toast.success("Đã duyệt đăng ký");
+      await load();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+
+  const handleSetLeader = async (item) => {
+    try {
+      await api.patch(`/dang-ky/${item.maDangKy}/truong-nhom`);
+      toast.success(`Đã chỉ định ${item.maSV} làm Trưởng nhóm đại diện nhận kinh phí`);
       await load();
     } catch (e) {
       toast.error(e.message);
@@ -275,7 +287,17 @@ function DangKy() {
                   <tr key={item.maDangKy}>
                     <td>{item.maDangKy}</td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      {svName} <br />
+                      {svName}
+                      {isApproved(item.trangThai) && item.vaiTroNhom === "TRUONG_NHOM" && (
+                        <span
+                          className="badge warning"
+                          style={{ marginLeft: 6, fontSize: 11 }}
+                          title="Trưởng nhóm đại diện nhận kinh phí đề tài"
+                        >
+                          ★ Trưởng nhóm
+                        </span>
+                      )}
+                      <br />
                       <small>{item.maSV}</small>
                     </td>
                     <td style={{ maxWidth: 260 }}>{dtName}</td>
@@ -334,6 +356,19 @@ function DangKy() {
                             </button>
                           </>
                         )}
+                        {(role === "GV" || role === "QTV") &&
+                          isApproved(item.trangThai) &&
+                          item.vaiTroNhom !== "TRUONG_NHOM" && (
+                            <button
+                              className="btn-secondary"
+                              style={{ whiteSpace: "nowrap" }}
+                              title="Chỉ định làm Trưởng nhóm đại diện nhận kinh phí"
+                              onClick={() => handleSetLeader(item)}
+                            >
+                              <Crown size={15} />
+                              Trưởng nhóm
+                            </button>
+                          )}
                         {role === "SV" && isApproved(item.trangThai) && (
                           <>
                             <button
@@ -352,6 +387,20 @@ function DangKy() {
                             >
                               <FolderOpen size={15} />
                               Hồ sơ
+                            </button>
+                            <button
+                              className="btn-secondary"
+                              style={{ whiteSpace: "nowrap" }}
+                              onClick={() =>
+                                setKinhPhiTarget({
+                                  maDeTai: item.maDeTai,
+                                  tenDeTai: dtName,
+                                })
+                              }
+                              title="Xem dự toán và trạng thái cấp kinh phí đề tài"
+                            >
+                              <Wallet size={15} />
+                              Kinh phí
                             </button>
                             {["CHO_NGHIEM_THU", "DA_NGHIEM_THU"].includes(dtStatusKey) && (
                               <button
@@ -492,6 +541,12 @@ function DangKy() {
         maDeTai={ketQuaTarget?.maDeTai}
         fallbackTenDeTai={ketQuaTarget?.tenDeTai}
         onClose={() => setKetQuaTarget(null)}
+      />
+
+      <KinhPhiModal
+        maDeTai={kinhPhiTarget?.maDeTai}
+        fallbackTenDeTai={kinhPhiTarget?.tenDeTai}
+        onClose={() => setKinhPhiTarget(null)}
       />
 
       <ConfirmDialog
