@@ -58,8 +58,8 @@
 }
 
 .hd-modal-scope .modal {
-  width: min(840px, 94vw);
-  max-width: 94vw;
+  width: min(1060px, 95vw);
+  max-width: 95vw;
 }
 
 .hd-modal-desc {
@@ -331,5 +331,17 @@
 .hd-scoreboard-table th,
 .hd-scoreboard-table td {
   font-size: 13px;
-  padding: 8px 10px;
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+
+.hd-scoreboard-table th,
+.hd-scoreboard-table td:nth-child(2),
+.hd-scoreboard-table td:last-child,
+.hd-scoreboard-table .badge {
+  white-space: nowrap;
+}
+
+.hd-scoreboard-table td:first-child {
+  min-width: 170px;
 }

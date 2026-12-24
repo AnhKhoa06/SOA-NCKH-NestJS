@@ -141,19 +141,16 @@ export default function HoiDong() {
       if (filterTrangThai) params.set("trangThai", filterTrangThai);
       const hdQuery = params.toString() ? `/hoi-dong?${params.toString()}` : "/hoi-dong";
 
-      const reqs = [
+      const [hdRes, dtRes, gvRes] = await Promise.all([
         api.get(hdQuery).catch(() => []),
         api.get("/de-tai?size=100").catch(() => []),
-      ];
-      if (isQTV) {
-        reqs.push(api.get("/giang-vien?size=100").catch(() => []));
-      }
-      const [hdRes, dtRes, gvRes] = await Promise.all(reqs);
+        api.get("/giang-vien?size=100").catch(() => []),
+      ]);
       const hdList = toList(hdRes);
       const dtList = toList(dtRes);
       setCouncils(hdList);
       setTopics(dtList);
-      if (isQTV) setLecturers(toList(gvRes));
+      setLecturers(toList(gvRes));
 
       const topicIds = [
         ...new Set([
@@ -1189,7 +1186,11 @@ export default function HoiDong() {
               <div className="hd-ai-meta">
                 Đề tài: <strong>#{scoreTarget.maDeTai}</strong>{" "}
                 {scoreTarget.tenDeTai || topicMap.get(Number(scoreTarget.maDeTai))?.tenDeTai || ""}
-                {" • "}Thành viên chấm: <strong>{myGV}</strong>
+                {" • "}Thành viên chấm:{" "}
+                <strong>
+                  {myGV}
+                  {gvMap.get(myGV)?.hoTen ? ` (${gvMap.get(myGV).hoTen})` : ""}
+                </strong>
               </div>
               {renderStudentGroupBox(scoreTarget.maDeTai)}
               <div className="hd-hint" style={{ marginTop: 6, marginBottom: 12 }}>
