@@ -83,6 +83,7 @@ export default function HoiDong() {
   const [councils, setCouncils] = useState([]);
   const [topics, setTopics] = useState([]);
   const [lecturers, setLecturers] = useState([]);
+  const [studentGroups, setStudentGroups] = useState({});
   const [loading, setLoading] = useState(true);
 
   // Bộ lọc (B7)
@@ -148,9 +149,30 @@ export default function HoiDong() {
         reqs.push(api.get("/giang-vien?size=100").catch(() => []));
       }
       const [hdRes, dtRes, gvRes] = await Promise.all(reqs);
-      setCouncils(toList(hdRes));
-      setTopics(toList(dtRes));
+      const hdList = toList(hdRes);
+      const dtList = toList(dtRes);
+      setCouncils(hdList);
+      setTopics(dtList);
       if (isQTV) setLecturers(toList(gvRes));
+
+      const topicIds = [
+        ...new Set([
+          ...hdList.map((h) => Number(h.maDeTai)),
+          ...dtList
+            .filter((t) => t.trangThai === "CHO_NGHIEM_THU")
+            .map((t) => Number(t.maDeTai)),
+        ].filter((n) => Number.isInteger(n) && n > 0)),
+      ];
+      if (topicIds.length > 0) {
+        api
+          .get(`/dang-ky/nhom-sinh-vien?maDeTai=${topicIds.join(",")}`)
+          .then((res) => {
+            if (res?.byDeTai) {
+              setStudentGroups((prev) => ({ ...prev, ...res.byDeTai }));
+            }
+          })
+          .catch(() => null);
+      }
     } catch (e) {
       toast.error(e.message || "Không tải được danh sách hội đồng");
     } finally {
@@ -206,6 +228,53 @@ export default function HoiDong() {
     }
     return { gvhdMatches, sameFaculty };
   }, [members, gvhdCode, gvhdKhoa, gvMap]);
+
+  const formatStudentLabel = (sv) =>
+    sv.hoTen
+      ? `${sv.hoTen} (${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""})`
+      : `${sv.maSV}${sv.lop ? ` (${sv.lop})` : ""}`;
+
+  const renderStudentGroupBox = (maDeTai, compact = false) => {
+    const list = studentGroups[String(maDeTai)] || [];
+    if (compact) {
+      return (
+        <div className="hd-hint" style={{ marginTop: 4 }}>
+          <strong>Nhóm SV ({list.length}):</strong>{" "}
+          {list.length === 0
+            ? "Chưa có sinh viên được duyệt"
+            : list.map(formatStudentLabel).join(", ")}
+        </div>
+      );
+    }
+    return (
+      <div className="hd-ai-meta" style={{ marginTop: 8 }}>
+        <strong>Nhóm sinh viên thực hiện ({list.length}):</strong>{" "}
+        {list.length === 0 ? (
+          <span>Chưa có sinh viên được duyệt</span>
+        ) : (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+            {list.map((sv) => (
+              <span key={sv.maSV} className="badge info">
+                {formatStudentLabel(sv)}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  useEffect(() => {
+    if (!selectedTopicId || studentGroups[String(selectedTopicId)]) return;
+    api
+      .get(`/dang-ky/nhom-sinh-vien?maDeTai=${selectedTopicId}`)
+      .then((res) => {
+        if (res?.byDeTai) {
+          setStudentGroups((prev) => ({ ...prev, ...res.byDeTai }));
+        }
+      })
+      .catch(() => null);
+  }, [selectedTopicId, studentGroups]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -635,6 +704,7 @@ export default function HoiDong() {
                             Trạng thái đề tài: {hd.trangThaiDeTai || dt?.trangThai}
                           </div>
                         )}
+                        {renderStudentGroupBox(hd.maDeTai, true)}
                       </td>
                       <td>
                         <div className="hd-member-tags">
@@ -801,6 +871,7 @@ export default function HoiDong() {
                 </span>
               </div>
             )}
+            {selectedTopicId && renderStudentGroupBox(selectedTopicId)}
           </div>
 
           <div className="form-group">
@@ -1120,6 +1191,7 @@ export default function HoiDong() {
                 {scoreTarget.tenDeTai || topicMap.get(Number(scoreTarget.maDeTai))?.tenDeTai || ""}
                 {" • "}Thành viên chấm: <strong>{myGV}</strong>
               </div>
+              {renderStudentGroupBox(scoreTarget.maDeTai)}
               <div className="hd-hint" style={{ marginTop: 6, marginBottom: 12 }}>
                 Nhập điểm từ 0 đến 10 cho từng tiêu chí. Bạn có thể chỉnh sửa lại điểm
                 cho đến khi Chủ tịch hội đồng chốt điểm.
@@ -1271,6 +1343,8 @@ export default function HoiDong() {
                   </div>
                 </div>
               </div>
+
+              {renderStudentGroupBox(detailData.maDeTai)}
 
               {detailData.lyDoNgoaiLe && (
                 <div className="hd-ai-alert">

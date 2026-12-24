@@ -103,6 +103,16 @@ export class DangKyController {
     return this.service.timKiem(user, q, auth);
   }
 
+  // Tra cứu danh sách sinh viên đã được duyệt thực hiện theo mã đề tài (?maDeTai=25 hoặc 25,21)
+  @Get('nhom-sinh-vien')
+  nhomSinhVien(
+    @Query('maDeTai') maDeTai: string,
+    @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth: string,
+  ) {
+    return this.service.nhomSinhVienTheoDeTai(maDeTai, user, auth);
+  }
+
   @Get(':id')
   findOne(
     @Param('id', ParseIntPipe) id: number,

@@ -267,6 +267,7 @@ export default function DeTai() {
 
   const [detailTarget, setDetailTarget] = useState(null);
   const [hoSoList, setHoSoList] = useState([]);
+  const [detailStudents, setDetailStudents] = useState([]);
   const [hoSoLoading, setHoSoLoading] = useState(false);
   const [hoSoLoai, setHoSoLoai] = useState("THUYET_MINH");
   const [hoSoFile, setHoSoFile] = useState(null);
@@ -674,14 +675,19 @@ export default function DeTai() {
     setHoSoFile(null);
     setOpenSwipeHoSoId(null);
     setHoSoList([]);
+    setDetailStudents([]);
     setHoSoLoading(true);
     try {
-      const [detailRes, hoSoRes] = await Promise.all([
+      const [detailRes, hoSoRes, groupRes] = await Promise.all([
         api.get(`/de-tai/${item.maDeTai}`).catch(() => item),
         api.get(`/de-tai/${item.maDeTai}/ho-so`).catch(() => []),
+        api
+          .get(`/dang-ky/nhom-sinh-vien?maDeTai=${item.maDeTai}`)
+          .catch(() => ({ byDeTai: {} })),
       ]);
       setDetailTarget(detailRes || item);
       setHoSoList(toList(hoSoRes));
+      setDetailStudents(groupRes?.byDeTai?.[String(item.maDeTai)] || []);
     } finally {
       setHoSoLoading(false);
     }
@@ -1503,6 +1509,17 @@ export default function DeTai() {
               </div>
               <div>
                 <strong>Từ khóa:</strong> {detailTarget.tuKhoa || "—"}
+              </div>
+              <div>
+                <strong>Nhóm sinh viên thực hiện ({detailStudents.length}):</strong>{" "}
+                {detailStudents.length === 0
+                  ? "Chưa có sinh viên được duyệt"
+                  : detailStudents
+                      .map(
+                        (sv) =>
+                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}`,
+                      )
+                      .join(", ")}
               </div>
               {canManage && (
                 <div>

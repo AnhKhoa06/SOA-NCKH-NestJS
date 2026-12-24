@@ -650,6 +650,120 @@ export class DangKyService {
     };
   }
 
+  /**
+   * Trả danh sách sinh viên đã được duyệt (DA_DUYET) theo 1 hoặc nhiều mã đề tài
+   * (dùng cho Hội đồng nghiệm thu, Chấm điểm, Chi tiết & Hồ sơ đề tài).
+   */
+  async nhomSinhVienTheoDeTai(
+    maDeTaiRaw: string | undefined,
+    user: CurrentUserPayload,
+    auth?: string,
+  ): Promise<{
+    byDeTai: Record<
+      string,
+      Array<{
+        maSV: string;
+        hoTen: string | null;
+        lop: string | null;
+        maNganh: string | null;
+        ngayDangKy: Date;
+      }>
+    >;
+  }> {
+    const ids = [
+      ...new Set(
+        String(maDeTaiRaw ?? '')
+          .split(',')
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isInteger(n) && n > 0),
+      ),
+    ].slice(0, 100);
+
+    if (!ids.length) {
+      return { byDeTai: {} };
+    }
+
+    const rows = await this.repo.find({
+      where: {
+        maDeTai: In(ids),
+        trangThai: TrangThaiDangKy.DA_DUYET,
+      },
+      order: { maDangKy: 'ASC' },
+    });
+
+    // Nếu là SV: chỉ cho xem nhóm sinh viên của đề tài mà chính SV đó đã được duyệt
+    let visibleRows = rows;
+    if (user.role === 'SV') {
+      const mySV = (user.maDinhDanh ?? '').trim().toUpperCase();
+      const allowedTopics = new Set(
+        rows
+          .filter((r) => r.maSV.trim().toUpperCase() === mySV)
+          .map((r) => r.maDeTai),
+      );
+      visibleRows = rows.filter((r) => allowedTopics.has(r.maDeTai));
+    }
+
+    const maSVs = [...new Set(visibleRows.map((r) => r.maSV))];
+    const svInfoMap = new Map<
+      string,
+      { hoTen: string | null; lop: string | null; maNganh: string | null }
+    >();
+
+    if (maSVs.length > 0) {
+      try {
+        const queryIds =
+          user.role === 'SV' && user.maDinhDanh ? [user.maDinhDanh] : maSVs;
+        const body = await this.callService(
+          `${this.sinhVienUrl}?maSV=${encodeURIComponent(queryIds.join(','))}`,
+          'Không tìm thấy sinh viên',
+          auth,
+        );
+        const ds: any[] = Array.isArray(body) ? body : (body?.data ?? []);
+        for (const sv of ds) {
+          const ma = sv.maSV ?? sv.MaSV;
+          if (ma) {
+            svInfoMap.set(String(ma), {
+              hoTen: sv.hoTen ?? sv.HoTen ?? null,
+              lop: sv.lop ?? sv.Lop ?? null,
+              maNganh: sv.maNganh ?? sv.MaNganh ?? null,
+            });
+          }
+        }
+      } catch {
+        // giảm chức năng: vẫn trả danh sách theo maSV
+      }
+    }
+
+    const byDeTai: Record<
+      string,
+      Array<{
+        maSV: string;
+        hoTen: string | null;
+        lop: string | null;
+        maNganh: string | null;
+        ngayDangKy: Date;
+      }>
+    > = {};
+
+    for (const id of ids) {
+      byDeTai[String(id)] = [];
+    }
+    for (const r of visibleRows) {
+      const key = String(r.maDeTai);
+      if (!byDeTai[key]) byDeTai[key] = [];
+      const info = svInfoMap.get(r.maSV);
+      byDeTai[key].push({
+        maSV: r.maSV,
+        hoTen: info?.hoTen ?? null,
+        lop: info?.lop ?? null,
+        maNganh: info?.maNganh ?? null,
+        ngayDangKy: r.ngayDangKy,
+      });
+    }
+
+    return { byDeTai };
+  }
+
   // Xem một đăng ký: SV chỉ của mình, GV chỉ của đề tài mình, QTV tất cả
   async xemMot(id: number, user: CurrentUserPayload, auth?: string) {
     const dk = await this.findOne(id);

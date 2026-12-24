@@ -203,6 +203,7 @@ export default function HoSoModal({ maDeTai, fallbackTopic, onClose }) {
 
   const [detail, setDetail] = useState(fallbackTopic || null);
   const [hoSoList, setHoSoList] = useState([]);
+  const [nhomSV, setNhomSV] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [hoSoLoai, setHoSoLoai] = useState("THUYET_MINH");
@@ -222,11 +223,13 @@ export default function HoSoModal({ maDeTai, fallbackTopic, onClose }) {
     if (!maDeTai) {
       setDetail(null);
       setHoSoList([]);
+      setNhomSV([]);
       return;
     }
     let cancelled = false;
     setDetail(fallbackTopic || { maDeTai });
     setHoSoList([]);
+    setNhomSV([]);
     setHoSoFile(null);
     setHoSoInputKey((k) => k + 1);
     setOpenSwipeId(null);
@@ -235,11 +238,15 @@ export default function HoSoModal({ maDeTai, fallbackTopic, onClose }) {
     Promise.all([
       api.get(`/de-tai/${maDeTai}`).catch(() => fallbackTopic || { maDeTai }),
       api.get(`/de-tai/${maDeTai}/ho-so`).catch(() => []),
+      api
+        .get(`/dang-ky/nhom-sinh-vien?maDeTai=${maDeTai}`)
+        .catch(() => ({ byDeTai: {} })),
     ])
-      .then(([dtRes, hsRes]) => {
+      .then(([dtRes, hsRes, groupRes]) => {
         if (cancelled) return;
         setDetail(dtRes || fallbackTopic || { maDeTai });
         setHoSoList(toList(hsRes));
+        setNhomSV(groupRes?.byDeTai?.[String(maDeTai)] || []);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -395,6 +402,17 @@ export default function HoSoModal({ maDeTai, fallbackTopic, onClose }) {
               </div>
               <div>
                 <strong>Từ khóa:</strong> {detail.tuKhoa || "—"}
+              </div>
+              <div>
+                <strong>Nhóm sinh viên thực hiện ({nhomSV.length}):</strong>{" "}
+                {nhomSV.length === 0
+                  ? "Chưa có sinh viên được duyệt"
+                  : nhomSV
+                      .map(
+                        (sv) =>
+                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}`,
+                      )
+                      .join(", ")}
               </div>
             </div>
 
