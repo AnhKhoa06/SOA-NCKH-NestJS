@@ -790,8 +790,28 @@ export class DangKyService {
     return dk;
   }
 
-  async remove(id: number): Promise<{ message: string }> {
+  async remove(id: number, auth?: string): Promise<{ message: string }> {
     const dk = await this.findOne(id);
+    if (dk.trangThai === TrangThaiDangKy.DA_DUYET && auth) {
+      try {
+        const dt = await this.callService(
+          `${this.deTaiUrl}/${dk.maDeTai}`,
+          'Không tìm thấy đề tài',
+          auth,
+        );
+        const st = String(dt?.trangThai ?? dt?.TrangThai ?? '').toUpperCase();
+        if (['DANG_THUC_HIEN', 'CHO_NGHIEM_THU', 'DA_NGHIEM_THU'].includes(st)) {
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'TRANG_THAI_KHONG_HOP_LE',
+            message:
+              'Không thể xóa đăng ký đã duyệt khi đề tài đang thực hiện, chờ nghiệm thu hoặc đã nghiệm thu',
+          });
+        }
+      } catch (e) {
+        if (e instanceof ConflictException) throw e;
+      }
+    }
     await this.repo.remove(dk);
     return { message: `Đã hủy đăng ký ${id} thành công` };
   }

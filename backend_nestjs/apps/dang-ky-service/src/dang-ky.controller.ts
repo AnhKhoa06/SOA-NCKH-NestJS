@@ -135,7 +135,10 @@ export class DangKyController {
 
   @Roles('QTV')
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.service.remove(id);
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Headers('authorization') auth?: string,
+  ) {
+    return this.service.remove(id, auth);
   }
 }

@@ -361,15 +361,22 @@ function DangKy() {
                             Hủy
                           </button>
                         )}
-                        {role === "QTV" && (
-                          <button
-                            className="btn-delete"
-                            onClick={() => setDeleting(item)}
-                          >
-                            <Trash2 size={16} />
-                            Xóa
-                          </button>
-                        )}
+                        {role === "QTV" &&
+                          !(
+                            isApproved(item.trangThai) &&
+                            ["DANG_THUC_HIEN", "CHO_NGHIEM_THU", "DA_NGHIEM_THU"].includes(
+                              dtStatusKey,
+                            )
+                          ) && (
+                            <button
+                              className="btn-delete"
+                              style={{ whiteSpace: "nowrap" }}
+                              onClick={() => setDeleting(item)}
+                            >
+                              <Trash2 size={16} />
+                              Xóa
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>
