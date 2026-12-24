@@ -1429,6 +1429,9 @@ export default function HoiDong() {
       {/* Xác nhận Chủ tịch chốt điểm & kết luận (B6) */}
       <ConfirmDialog
         open={!!chotDiemTarget}
+        title="Xác nhận chốt điểm & kết luận"
+        confirmText="Chốt điểm"
+        confirmClassName=""
         message={`Chốt điểm và kết luận nghiệm thu cho hội đồng "${chotDiemTarget?.tenHoiDong}"? Sau khi chốt sẽ không thể sửa điểm, hệ thống tự động tính điểm trung bình, chuyển trạng thái đề tài và phát sự kiện kết quả nghiệm thu (EV-16).`}
         loading={chotDiemLoading}
         onConfirm={handleChotDiem}
