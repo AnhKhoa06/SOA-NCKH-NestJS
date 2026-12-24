@@ -1050,22 +1050,20 @@ export default function DeTai() {
                           {canModifyRow(item) && (
                             <>
                               <button
-                                className={`btn-edit ${isQTV ? "dt-icon-btn" : ""}`}
+                                className="btn-edit dt-icon-btn"
                                 title="Sửa đề tài"
                                 aria-label="Sửa đề tài"
                                 onClick={() => openEdit(item)}
                               >
                                 <Pencil size={15} />
-                                {!isQTV && "Sửa"}
                               </button>
                               <button
-                                className={`btn-delete ${isQTV ? "dt-icon-btn" : ""}`}
+                                className="btn-delete dt-icon-btn"
                                 title="Xóa đề tài"
                                 aria-label="Xóa đề tài"
                                 onClick={() => setDeleteTarget(item)}
                               >
                                 <Trash2 size={15} />
-                                {!isQTV && "Xóa"}
                               </button>
                             </>
                           )}
@@ -1150,7 +1148,7 @@ export default function DeTai() {
                           {canModifyRow(item) &&
                             item.trangThai === "DANG_THUC_HIEN" && (
                               <button
-                                className={`btn-edit ${isQTV ? "dt-icon-btn" : ""}`}
+                                className="btn-edit dt-icon-btn"
                                 title="Chuyển sang Chờ nghiệm thu"
                                 aria-label="Chuyển sang Chờ nghiệm thu"
                                 onClick={() =>
@@ -1167,7 +1165,6 @@ export default function DeTai() {
                                 }
                               >
                                 <Send size={15} />
-                                {!isQTV && "Nghiệm thu"}
                               </button>
                             )}
                         </div>
