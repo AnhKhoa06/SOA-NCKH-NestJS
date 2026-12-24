@@ -214,7 +214,15 @@ function DangKy() {
     }
   };
 
-  const formatDate = (v) => (v ? new Date(v).toLocaleString("vi-VN") : "");
+  const formatDateParts = (v) => {
+    if (!v) return { date: "", time: "" };
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return { date: "", time: "" };
+    return {
+      date: d.toLocaleDateString("vi-VN"),
+      time: d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+    };
+  };
   const isPending = (st) => st === "CHO_DUYET" || st === "Cho duyet";
   const isApproved = (st) => st === "DA_DUYET" || st === "Da duyet";
   const hasActiveReg = useMemo(
@@ -247,92 +255,99 @@ function DangKy() {
         ) : list.length === 0 ? (
           <div className="empty-state">Chưa có đăng ký nào.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th style={{ whiteSpace: "nowrap" }}>Mã ĐK</th>
-                <th style={{ whiteSpace: "nowrap" }}>Sinh viên</th>
-                <th style={{ maxWidth: 260 }}>Đề tài</th>
-                <th style={{ whiteSpace: "nowrap" }}>Giảng viên</th>
-                <th style={{ whiteSpace: "nowrap" }}>Ngày đăng ký</th>
-                <th style={{ whiteSpace: "nowrap" }}>Trạng thái</th>
-                <th style={{ whiteSpace: "nowrap" }}>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((item) => {
-                const st = STATUS[item.trangThai] || {
-                  label: item.trangThai,
-                  cls: "badge",
-                };
-                const sv = svMap[item.maSV];
-                const dt = dtMap[item.maDeTai];
-                const svName =
-                  sv?.hoTen || item.tenSV || (role === "SV" ? user.username : "(chưa có tên)");
-                const dtName = item.tenDeTai || dt?.tenDeTai || `Đề tài ${item.maDeTai}`;
-                const gvName = item.giangVienHuongDan || dt?.giangVienHuongDan || "";
-                const gvCode = item.maGV || dt?.maGV || "";
-                const dtStatusKey = item.trangThaiDeTai || dt?.trangThai || "";
-                const dtStatus = dtStatusKey ? TOPIC_STATUS[dtStatusKey] : null;
-                const deadlineBadge = isApproved(item.trangThai)
-                  ? getDeadlineBadge({
-                      tinhTrangHan: item.tinhTrangHan || dt?.tinhTrangHan,
-                      soNgayConLai: item.soNgayConLai ?? dt?.soNgayConLai,
-                      trangThai: dtStatusKey,
-                    })
-                  : null;
-                const hanKetThuc = item.hanKetThuc || dt?.hanKetThuc;
+          <div style={{ width: "100%", overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr>
+                  <th style={{ whiteSpace: "nowrap", width: 58 }}>Mã ĐK</th>
+                  <th style={{ whiteSpace: "nowrap", minWidth: 155 }}>Sinh viên</th>
+                  <th style={{ minWidth: 230, maxWidth: 300 }}>Đề tài</th>
+                  <th style={{ whiteSpace: "nowrap", minWidth: 125 }}>Giảng viên</th>
+                  <th style={{ whiteSpace: "nowrap", width: 96 }}>Ngày ĐK</th>
+                  <th style={{ whiteSpace: "nowrap", minWidth: 155 }}>Trạng thái</th>
+                  <th style={{ whiteSpace: "nowrap", width: 128 }}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((item) => {
+                  const st = STATUS[item.trangThai] || {
+                    label: item.trangThai,
+                    cls: "badge",
+                  };
+                  const sv = svMap[item.maSV];
+                  const dt = dtMap[item.maDeTai];
+                  const svName =
+                    sv?.hoTen || item.tenSV || (role === "SV" ? user.username : "(chưa có tên)");
+                  const dtName = item.tenDeTai || dt?.tenDeTai || `Đề tài ${item.maDeTai}`;
+                  const gvName = item.giangVienHuongDan || dt?.giangVienHuongDan || "";
+                  const gvCode = item.maGV || dt?.maGV || "";
+                  const dtStatusKey = item.trangThaiDeTai || dt?.trangThai || "";
+                  const dtStatus = dtStatusKey ? TOPIC_STATUS[dtStatusKey] : null;
+                  const deadlineBadge = isApproved(item.trangThai)
+                    ? getDeadlineBadge({
+                        tinhTrangHan: item.tinhTrangHan || dt?.tinhTrangHan,
+                        soNgayConLai: item.soNgayConLai ?? dt?.soNgayConLai,
+                        trangThai: dtStatusKey,
+                      })
+                    : null;
+                  const hanKetThuc = item.hanKetThuc || dt?.hanKetThuc;
+                  const dtParts = formatDateParts(item.ngayDangKy);
 
-                return (
-                  <tr key={item.maDangKy}>
-                    <td>{item.maDangKy}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      {svName}
-                      {isApproved(item.trangThai) && item.vaiTroNhom === "TRUONG_NHOM" && (
-                        <span
-                          className="badge warning"
-                          style={{ marginLeft: 6, fontSize: 11 }}
-                          title="Trưởng nhóm đại diện nhận kinh phí đề tài"
-                        >
-                          ★ Trưởng nhóm
-                        </span>
-                      )}
-                      <br />
-                      <small>{item.maSV}</small>
-                    </td>
-                    <td style={{ maxWidth: 260 }}>{dtName}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      {gvName || "—"}
-                      {gvCode && (
-                        <>
-                          <br />
-                          <small>{gvCode}</small>
-                        </>
-                      )}
-                    </td>
-                    <td style={{ whiteSpace: "nowrap" }}>{formatDate(item.ngayDangKy)}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
-                        <span className={st.cls} style={{ whiteSpace: "nowrap" }}>{st.label}</span>
-                        {isApproved(item.trangThai) && dtStatus && (
-                          <span className={dtStatus.cls} style={{ whiteSpace: "nowrap" }} title="Trạng thái hiện tại của đề tài">
-                            Đề tài: {dtStatus.label}
-                          </span>
-                        )}
-                        {deadlineBadge && (
-                          <span
-                            className={`badge ${deadlineBadge.cls}`}
-                            style={{ whiteSpace: "nowrap" }}
-                            title={hanKetThuc ? `Hạn nghiệm thu: ${fmtDate(hanKetThuc)}` : ""}
-                          >
-                            {deadlineBadge.label}
-                            {hanKetThuc ? ` • ${fmtDate(hanKetThuc)}` : ""}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td style={{ whiteSpace: "nowrap" }}>
-                      <div className="table-actions" style={{ flexWrap: "nowrap" }}>
+                  return (
+                    <tr key={item.maDangKy}>
+                      <td style={{ whiteSpace: "nowrap" }}>{item.maDangKy}</td>
+                      <td>
+                        <div style={{ fontWeight: 500, color: "#0f172a" }}>{svName}</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 2 }}>
+                          <small>{item.maSV}</small>
+                          {isApproved(item.trangThai) && item.vaiTroNhom === "TRUONG_NHOM" && (
+                            <span
+                              className="badge warning"
+                              style={{ fontSize: 10.5, padding: "2px 7px", whiteSpace: "nowrap" }}
+                              title="Trưởng nhóm đại diện nhận kinh phí đề tài"
+                            >
+                              ★ Trưởng nhóm
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ minWidth: 230, maxWidth: 300, whiteSpace: "normal", lineHeight: 1.45 }}>
+                        {dtName}
+                      </td>
+                      <td>
+                        <div>{gvName || "—"}</div>
+                        {gvCode && <small>{gvCode}</small>}
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <div>{dtParts.date}</div>
+                        {dtParts.time && <small>{dtParts.time}</small>}
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
+                          <span className={st.cls} style={{ whiteSpace: "nowrap" }}>{st.label}</span>
+                          {isApproved(item.trangThai) && dtStatus && (
+                            <span className={dtStatus.cls} style={{ whiteSpace: "nowrap" }} title="Trạng thái hiện tại của đề tài">
+                              {dtStatus.label}
+                            </span>
+                          )}
+                          {deadlineBadge && (
+                            <span
+                              className={`badge ${deadlineBadge.cls}`}
+                              style={{ whiteSpace: "nowrap", fontSize: 11 }}
+                              title={hanKetThuc ? `Hạn nghiệm thu: ${fmtDate(hanKetThuc)}` : ""}
+                            >
+                              {deadlineBadge.label}
+                            </span>
+                          )}
+                          {hanKetThuc && isApproved(item.trangThai) && (
+                            <small style={{ color: "#64748b", fontSize: 11, whiteSpace: "nowrap" }}>
+                              Hạn: {fmtDate(hanKetThuc)}
+                            </small>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        <div className="table-actions" style={{ flexWrap: "wrap", gap: 6 }}>
                         {role === "GV" && isPending(item.trangThai) && (
                           <>
                             <button
@@ -450,8 +465,9 @@ function DangKy() {
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
