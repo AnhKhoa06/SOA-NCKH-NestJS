@@ -1,4 +1,4 @@
-import { UserRound, LogOut, ChevronLeft, ChevronDown } from "lucide-react";
+import { UserRound, ChevronLeft, ChevronDown } from "lucide-react";
 import logoImg from "./assets/logo.png";
 import { useState, useEffect } from "react";
 import {
@@ -203,17 +203,6 @@ function App() {
                           </div>
                         );
                       })}
-                    </div>
-
-                    <div className="sidebar-footer">
-                      <button
-                        className="logout-btn"
-                        onClick={handleLogout}
-                        data-tooltip="Đăng xuất"
-                      >
-                        <LogOut size={20} />
-                        <span className="nav-text">Đăng xuất</span>
-                      </button>
                     </div>
                   </aside>
 
