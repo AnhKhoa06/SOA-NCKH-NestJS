@@ -76,6 +76,7 @@ export class HoiDongService {
   private readonly academicUrl: string;
   private readonly minMembers: number;
   private readonly passScore: number;
+  private readonly excludeSameFaculty: boolean;
   private readonly criteria: TieuChiTrongSo[];
 
   constructor(
@@ -103,6 +104,8 @@ export class HoiDongService {
       Number.isInteger(minCfg) && minCfg >= 3 ? minCfg : 3;
     const passCfg = Number(config.get('PASS_SCORE', 5.0));
     this.passScore = Number.isFinite(passCfg) && passCfg >= 0 ? passCfg : 5.0;
+    this.excludeSameFaculty =
+      String(config.get('COUNCIL_EXCLUDE_SAME_FACULTY', 'false')).toLowerCase() === 'true';
     this.criteria = this.parseScoreWeights(
       config.get<string>('SCORE_WEIGHTS'),
     );
@@ -408,6 +411,7 @@ export class HoiDongService {
       }
 
       if (
+        this.excludeSameFaculty &&
         gvhdInfo?.maKhoa &&
         info.maKhoa &&
         info.maKhoa === gvhdInfo.maKhoa

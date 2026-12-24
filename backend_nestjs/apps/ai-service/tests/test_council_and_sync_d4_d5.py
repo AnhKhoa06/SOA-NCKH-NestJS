@@ -144,12 +144,12 @@ class DeterministicDomainEmbedder:
 
 SAMPLE_LECTURERS = [
     {"maGV": "GV001", "hoTen": "TS. Nguyễn Minh Khoa", "maKhoa": "CNTT", "trangThai": "HOAT_DONG"},
-    {"maGV": "GV007", "hoTen": "ThS. Bùi Anh Đức", "maKhoa": "CNTT", "trangThai": "HOAT_DONG"},  # Cùng khoa GV001 -> loại BR-20
-    {"maGV": "GV002", "hoTen": "PGS.TS. Trần Thị Lan", "maKhoa": "KHMT", "trangThai": "HOAT_DONG"},  # Chuyên RAG/NLP -> Top 1
-    {"maGV": "GV006", "hoTen": "TS. Đặng Văn Tuấn", "maKhoa": "KHMT", "trangThai": "HOAT_DONG"},  # Chuyên Deep Learning -> Top 2
-    {"maGV": "GV004", "hoTen": "ThS. Phạm Quốc Hùng", "maKhoa": "MMT", "trangThai": "HOAT_DONG"},  # Chuyên IoT -> điểm thấp
-    {"maGV": "GV008", "hoTen": "ThS. Ngô Thanh Bình", "maKhoa": "ATTT", "trangThai": "HOAT_DONG"},  # 0 đề tài -> ít dữ liệu, xếp cuối
-    {"maGV": "GV009", "hoTen": "TS. Đã Nghỉ Hưu", "maKhoa": "HTTT", "trangThai": "NGUNG_HOAT_DONG"},  # Ngừng hoạt động -> loại
+    {"maGV": "GV007", "hoTen": "ThS. Bùi Anh Đức", "maKhoa": "CNTT", "trangThai": "HOAT_DONG"},  # Cùng khoa CNTT, 0 đề tài -> ít dữ liệu
+    {"maGV": "GV002", "hoTen": "PGS.TS. Trần Thị Lan", "maKhoa": "CNTT", "trangThai": "HOAT_DONG"},  # Cùng khoa CNTT, chuyên RAG/NLP -> Top 1
+    {"maGV": "GV006", "hoTen": "TS. Đặng Văn Tuấn", "maKhoa": "CNTT", "trangThai": "HOAT_DONG"},  # Cùng khoa CNTT, chuyên Deep Learning -> Top 2
+    {"maGV": "GV004", "hoTen": "ThS. Phạm Quốc Hùng", "maKhoa": "KTCN", "trangThai": "HOAT_DONG"},  # Khoa khác, chuyên IoT -> sau cùng khoa có dữ liệu
+    {"maGV": "GV008", "hoTen": "ThS. Ngô Thanh Bình", "maKhoa": "KTCN", "trangThai": "HOAT_DONG"},  # 0 đề tài -> ít dữ liệu, xếp cuối
+    {"maGV": "GV009", "hoTen": "TS. Đã Nghỉ Hưu", "maKhoa": "CNTT", "trangThai": "NGUNG_HOAT_DONG"},  # Ngừng hoạt động -> loại
 ]
 
 SAMPLE_TOPICS = [
@@ -284,21 +284,23 @@ def test_d4_br20_filtering_ranking_and_low_data_note(tmp_path: Path) -> None:
 
             assert body["maDeTai"] == 100
             assert body["maGVHuongDan"] == "GV001"
-            assert body["maKhoaBiLoai"] == "CNTT"
-            # Loại GV001 (GVHD) và GV007 (cùng khoa CNTT) = 2 người xung đột
-            assert body["soBiLoaiXungDot"] == 2
-            # Hợp lệ còn 4 người: GV002, GV006, GV004, GV008 (GV009 ngừng hoạt động)
-            assert body["tongGiangVienHopLe"] == 4
+            assert body["maKhoaUuTien"] == "CNTT"
+            assert body["maKhoaBiLoai"] is None
+            # Chỉ loại cứng GV001 (GVHD) = 1 người xung đột
+            assert body["soBiLoaiXungDot"] == 1
+            # Hợp lệ còn 5 người đang hoạt động (trừ GV001 là GVHD và GV009 ngừng hoạt động)
+            assert body["tongGiangVienHopLe"] == 5
 
             ranked = body["danhSachGoiY"]
             ranked_codes = [x["maGV"] for x in ranked]
             assert "GV001" not in ranked_codes
-            assert "GV007" not in ranked_codes
             assert "GV009" not in ranked_codes
-            # Thứ tự chuyên môn: GV002 (RAG/NLP=1.0) > GV006 (Deep Learning=0.8) > GV004 (IoT=0.0) > GV008 (ít dữ liệu)
-            assert ranked_codes == ["GV002", "GV006", "GV004", "GV008"]
+            # Thứ tự: cùng khoa có dữ liệu (GV002=1.0 > GV006=0.8) -> khác khoa có dữ liệu (GV004) -> ít dữ liệu (GV007 cùng khoa, GV008 khác khoa)
+            assert ranked_codes == ["GV002", "GV006", "GV004", "GV007", "GV008"]
 
             assert ranked[0]["diem"] >= 0.99
+            assert ranked[0]["cungKhoa"] is True
+            assert ranked[0]["nganhChuyenMon"] == ["KHMT"]
             assert ranked[0]["itDuLieu"] is False
             assert ranked[0]["soDeTaiDaHuongDan"] == 1
             assert "100.0%" in ranked[0]["lyDo"]

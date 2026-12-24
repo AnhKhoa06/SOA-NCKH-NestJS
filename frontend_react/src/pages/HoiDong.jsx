@@ -839,7 +839,7 @@ export default function HoiDong() {
               <div>
                 <strong>Gợi ý thành viên theo chuyên môn (AI)</strong>
                 <div className="hd-hint">
-                  Tự động loại giảng viên hướng dẫn &amp; người cùng khoa (BR-20), xếp hạng theo đề tài đã hướng dẫn.
+                  Tự động loại giảng viên hướng dẫn (BR-20), ưu tiên giảng viên cùng khoa theo chuyên môn ngành &amp; đề tài đã hướng dẫn.
                 </div>
               </div>
               <button
@@ -863,14 +863,14 @@ export default function HoiDong() {
             {aiData && (
               <div className="hd-ai-results">
                 <div className="hd-ai-meta">
-                  GVHD: <strong>{aiData.maGVHuongDan || "—"}</strong> • Khoa bị loại (BR-20):{" "}
-                  <strong>{aiData.maKhoaBiLoai || "—"}</strong> (đã loại{" "}
-                  {aiData.soBiLoaiXungDot} GV xung đột, còn {aiData.tongGiangVienHopLe} GV hợp lệ)
+                  GVHD bị loại (BR-20): <strong>{aiData.maGVHuongDan || "—"}</strong> • Khoa ưu tiên:{" "}
+                  <strong>{aiData.maKhoaUuTien || "—"}</strong> (đã loại{" "}
+                  {aiData.soBiLoaiXungDot} GVHD, còn {aiData.tongGiangVienHopLe} GV hợp lệ)
                 </div>
 
                 {aiData.danhSachGoiY.length === 0 ? (
                   <div className="empty-state">
-                    Không có giảng viên hợp lệ nào khác khoa để gợi ý.
+                    Không có giảng viên hợp lệ nào để gợi ý.
                   </div>
                 ) : (
                   <div className="hd-ai-list">
@@ -885,6 +885,12 @@ export default function HoiDong() {
                                 {cand.maGV} — {cand.hoTen}
                               </strong>
                               <span className="badge info">{cand.maKhoa}</span>
+                              {Array.isArray(cand.nganhChuyenMon) &&
+                                cand.nganhChuyenMon.length > 0 && (
+                                  <span className="badge">
+                                    Ngành: {cand.nganhChuyenMon.join(", ")}
+                                  </span>
+                                )}
                               {cand.itDuLieu ? (
                                 <span className="badge warning">Ít dữ liệu</span>
                               ) : (
@@ -964,7 +970,7 @@ export default function HoiDong() {
             </div>
           )}
 
-          {(conflictSummary.sameFaculty.length > 0 || xacNhanNgoaiLe) && (
+          {xacNhanNgoaiLe && (
             <div className="hd-exception-box">
               <div className="hd-exception-head">
                 <AlertTriangle size={16} />

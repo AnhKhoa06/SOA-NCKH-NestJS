@@ -120,6 +120,8 @@ class CouncilCandidateItem(BaseModel):
     maGV: str
     hoTen: str
     maKhoa: str
+    cungKhoa: bool = False
+    nganhChuyenMon: list[str] = Field(default_factory=list)
     diem: float = Field(..., ge=0.0, le=1.0)
     soDeTaiDaHuongDan: int = Field(..., ge=0)
     itDuLieu: bool = False
@@ -134,13 +136,14 @@ class CouncilRecommendResponse(BaseModel):
     tenDeTai: str
     maNganh: str = ""
     maGVHuongDan: str | None = None
+    maKhoaUuTien: str | None = None
     maKhoaBiLoai: str | None = None
     tongGiangVienHopLe: int
     soBiLoaiXungDot: int
     danhSachGoiY: list[CouncilCandidateItem]
     luuY: str = (
         "Danh sách gợi ý thành viên hội đồng chỉ mang tính tham khảo (BR-22); "
-        "đã lọc giảng viên hướng dẫn và giảng viên cùng khoa theo BR-20."
+        "đã loại giảng viên hướng dẫn và ưu tiên giảng viên cùng khoa theo chuyên môn ngành."
     )
 
 

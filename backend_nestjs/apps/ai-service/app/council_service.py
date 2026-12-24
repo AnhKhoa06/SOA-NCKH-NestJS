@@ -103,19 +103,16 @@ class CouncilRecommendationService:
                 if gv_detail:
                     supervisor_ma_khoa = _norm_code(gv_detail.get("maKhoa"))
 
-        # 3. Lọc xung đột lợi ích theo BR-20 (loại GVHD & GV cùng khoa)
+        # 3. Lọc xung đột lợi ích: loại cứng GV hướng dẫn và GV ngừng hoạt động;
+        # giữ lại các GV khác cùng khoa để xếp hạng theo chuyên môn ngành & đề tài (thực tế hội đồng cấp Khoa)
         eligible: list[dict[str, Any]] = []
         excluded_count = 0
         for gv in lecturers:
             gv_code = _norm_code(gv.get("maGV"))
-            gv_khoa = _norm_code(gv.get("maKhoa"))
             gv_status = _norm_code(gv.get("trangThai") or "HOAT_DONG")
             if not gv_code or gv_status == "NGUNG_HOAT_DONG":
                 continue
             if supervisor_ma_gv and gv_code == supervisor_ma_gv:
-                excluded_count += 1
-                continue
-            if supervisor_ma_khoa and gv_khoa == supervisor_ma_khoa:
                 excluded_count += 1
                 continue
             eligible.append(gv)
@@ -126,7 +123,8 @@ class CouncilRecommendationService:
                 tenDeTai=ten_de_tai,
                 maNganh=ma_nganh,
                 maGVHuongDan=supervisor_ma_gv or None,
-                maKhoaBiLoai=supervisor_ma_khoa or None,
+                maKhoaUuTien=supervisor_ma_khoa or None,
+                maKhoaBiLoai=None,
                 tongGiangVienHopLe=0,
                 soBiLoaiXungDot=excluded_count,
                 danhSachGoiY=[],
@@ -185,7 +183,13 @@ class CouncilRecommendationService:
             gv_code = _norm_code(gv.get("maGV"))
             ho_ten = str(gv.get("hoTen") or gv_code).strip()
             ma_khoa = _norm_code(gv.get("maKhoa"))
+            cung_khoa = bool(supervisor_ma_khoa and ma_khoa == supervisor_ma_khoa)
             so_de_tai = len(gv_topics)
+            gv_majors: list[str] = []
+            for t in gv_topics:
+                m = _norm_code(t.get("maNganh"))
+                if m and m not in gv_majors:
+                    gv_majors.append(m)
 
             if so_de_tai == 0:
                 candidates.append(
@@ -193,10 +197,16 @@ class CouncilRecommendationService:
                         maGV=gv_code,
                         hoTen=ho_ten,
                         maKhoa=ma_khoa,
+                        cungKhoa=cung_khoa,
+                        nganhChuyenMon=[],
                         diem=0.0,
                         soDeTaiDaHuongDan=0,
                         itDuLieu=True,
-                        lyDo="Chưa có dữ liệu đề tài hướng dẫn để so khớp chuyên môn; xếp cuối danh sách tham khảo.",
+                        lyDo=(
+                            f"Giảng viên cùng khoa {ma_khoa} nhưng chưa có dữ liệu đề tài hướng dẫn để so khớp chuyên môn; xếp cuối danh sách tham khảo."
+                            if cung_khoa
+                            else "Chưa có dữ liệu đề tài hướng dẫn để so khớp chuyên môn; xếp cuối danh sách tham khảo."
+                        ),
                         ghiChu="Giảng viên ít dữ liệu (chưa hướng dẫn đề tài nào trong hệ thống).",
                     )
                 )
@@ -226,9 +236,11 @@ class CouncilRecommendationService:
             ]
             title_hint = "; ".join(f'"{t}"' for t in sample_titles)
             kw_hint = f" (từ khóa: {', '.join(kws[:5])})" if kws else ""
+            major_hint = f" • Ngành: {', '.join(gv_majors)}" if gv_majors else ""
+            scope_hint = f"Khoa {ma_khoa}{major_hint}" if ma_khoa else major_hint.lstrip(" • ")
             pct = score * 100.0
             ly_do = (
-                f"Độ phù hợp chuyên môn {pct:.1f}% dựa trên {so_de_tai} đề tài đã hướng dẫn"
+                f"Độ phù hợp chuyên môn {pct:.1f}% ({scope_hint}) dựa trên {so_de_tai} đề tài đã hướng dẫn"
                 + (f", tiêu biểu: {title_hint}" if title_hint else "")
                 + f"{kw_hint}."
             )
@@ -243,6 +255,8 @@ class CouncilRecommendationService:
                     maGV=gv_code,
                     hoTen=ho_ten,
                     maKhoa=ma_khoa,
+                    cungKhoa=cung_khoa,
+                    nganhChuyenMon=gv_majors,
                     diem=score,
                     soDeTaiDaHuongDan=so_de_tai,
                     itDuLieu=False,
@@ -257,9 +271,17 @@ class CouncilRecommendationService:
             except Exception as exc:
                 logger.warning("Không thể lưu tạm hồ sơ giảng viên vào Chroma: %s", exc)
 
-        # Sắp xếp: ưu tiên giảng viên có dữ liệu -> điểm tương đồng giảm dần -> số đề tài hướng dẫn giảm dần
+        # Sắp xếp thực tế: có dữ liệu chuyên môn -> ưu tiên cùng Khoa (khác GVHD) -> điểm tương đồng giảm dần -> cùng ngành đề tài -> số đề tài
+        target_major_norm = _norm_code(ma_nganh)
         candidates.sort(
-            key=lambda c: (not c.itDuLieu, c.diem, c.soDeTaiDaHuongDan, c.maGV),
+            key=lambda c: (
+                not c.itDuLieu,
+                c.cungKhoa,
+                c.diem,
+                bool(target_major_norm and target_major_norm in c.nganhChuyenMon),
+                c.soDeTaiDaHuongDan,
+                c.maGV,
+            ),
             reverse=True,
         )
 
@@ -268,7 +290,8 @@ class CouncilRecommendationService:
             tenDeTai=ten_de_tai,
             maNganh=ma_nganh,
             maGVHuongDan=supervisor_ma_gv or None,
-            maKhoaBiLoai=supervisor_ma_khoa or None,
+            maKhoaUuTien=supervisor_ma_khoa or None,
+            maKhoaBiLoai=None,
             tongGiangVienHopLe=len(eligible),
             soBiLoaiXungDot=excluded_count,
             danhSachGoiY=candidates[:so_nguoi],

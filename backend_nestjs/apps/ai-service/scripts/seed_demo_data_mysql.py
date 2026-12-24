@@ -30,31 +30,28 @@ from app.config import get_settings
 
 
 DEMO_DEPARTMENTS = [
-    ("CNTT", "Công nghệ thông tin"),
-    ("KHMT", "Khoa học máy tính"),
-    ("ATTT", "An toàn thông tin"),
-    ("MMT", "Mạng máy tính và Truyền thông"),
-    ("HTTT", "Hệ thống thông tin"),
+    ("CNTT", "Khoa Công nghệ thông tin"),
 ]
 
 DEMO_MAJORS = [
+    ("CNTT", "Công nghệ thông tin", "CNTT"),
     ("KTPM", "Kỹ thuật phần mềm", "CNTT"),
-    ("HTTT", "Hệ thống thông tin", "HTTT"),
-    ("KHMT", "Khoa học máy tính", "KHMT"),
-    ("ATTT", "An toàn thông tin", "ATTT"),
-    ("MMT", "Mạng máy tính", "MMT"),
+    ("HTTT", "Hệ thống thông tin", "CNTT"),
+    ("KHMT", "Khoa học máy tính", "CNTT"),
+    ("ATTT", "An toàn thông tin", "CNTT"),
+    ("MMT", "Mạng máy tính", "CNTT"),
 ]
 
-# 8 giảng viên phân bổ đều 5 khoa (GV008 không có đề tài để test nhánh ít dữ liệu ở FR-33)
+# 8 giảng viên thuộc Khoa Công nghệ thông tin (mỗi người hướng dẫn các ngành con khác nhau)
 DEMO_LECTURERS = [
     ("GV001", "TS. Nguyễn Minh Khoa", "gv001@example.com", "CNTT"),
-    ("GV002", "PGS.TS. Trần Thị Lan", "gv002@example.com", "KHMT"),
-    ("GV003", "TS. Lê Hoàng Nam", "gv003@example.com", "ATTT"),
-    ("GV004", "ThS. Phạm Quốc Hùng", "gv004@example.com", "MMT"),
-    ("GV005", "TS. Vũ Thị Mai", "gv005@example.com", "HTTT"),
-    ("GV006", "TS. Đặng Văn Tuấn", "gv006@example.com", "KHMT"),
+    ("GV002", "PGS.TS. Trần Thị Lan", "gv002@example.com", "CNTT"),
+    ("GV003", "TS. Lê Hoàng Nam", "gv003@example.com", "CNTT"),
+    ("GV004", "ThS. Phạm Quốc Hùng", "gv004@example.com", "CNTT"),
+    ("GV005", "TS. Vũ Thị Mai", "gv005@example.com", "CNTT"),
+    ("GV006", "TS. Đặng Văn Tuấn", "gv006@example.com", "CNTT"),
     ("GV007", "ThS. Bùi Anh Đức", "gv007@example.com", "CNTT"),
-    ("GV008", "ThS. Ngô Thanh Bình", "gv008@example.com", "ATTT"),
+    ("GV008", "ThS. Ngô Thanh Bình", "gv008@example.com", "CNTT"),
 ]
 
 LECTURER_NAMES = {code: name for code, name, _, _ in DEMO_LECTURERS}

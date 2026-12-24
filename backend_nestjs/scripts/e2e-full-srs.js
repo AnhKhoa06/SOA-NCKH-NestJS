@@ -469,16 +469,13 @@ async function main() {
       assert.ok(String(r.data.luuY || '').includes('BR-22'));
     });
 
-    await step('TC-76/TC-77', 'GET /ai/goi-y-hoi-dong lọc GV hướng dẫn và GV cùng khoa (BR-20)', async () => {
+    await step('TC-76/TC-77', 'GET /ai/goi-y-hoi-dong loại GV hướng dẫn và xếp hạng theo chuyên môn ngành (BR-20)', async () => {
       if (healthData?.services?.ai?.status !== 'up') return 'SKIP';
       const r = await api(`/ai/goi-y-hoi-dong?maDeTai=${maDeTai}&soNguoi=5`, { token: adminToken });
       assert.strictEqual(r.status, 200, `Gợi ý hội đồng lỗi: ${JSON.stringify(r.data)}`);
       assert.strictEqual(r.data.maGVHuongDan, gv1Code);
       for (const item of r.data.danhSachGoiY || []) {
         assert.notStrictEqual(item.maGV, gv1Code, 'Không được gợi ý GV hướng dẫn (BR-20)');
-        if (r.data.maKhoaBiLoai) {
-          assert.notStrictEqual(item.maKhoa, r.data.maKhoaBiLoai, 'Không được gợi ý GV cùng khoa (BR-20)');
-        }
       }
     });
   } finally {
