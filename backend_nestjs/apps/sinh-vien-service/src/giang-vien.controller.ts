@@ -56,10 +56,30 @@ export class GiangVienController {
     return this.service.create(dto, user, correlationId);
   }
 
-  @Roles('QTV')
+  @Roles('QTV', 'GV')
   @Get()
-  findAll(@Query() q: QueryGiangVienDto) {
-    return this.service.findAll(q);
+  async findAll(
+    @Query() q: QueryGiangVienDto,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    const res = await this.service.findAll(q);
+    if (user.role === 'GV') {
+      const myGV = (user.maDinhDanh ?? '').trim().toUpperCase();
+      return {
+        ...res,
+        data: (res.data ?? []).map((gv: any) =>
+          String(gv.maGV ?? '').trim().toUpperCase() === myGV
+            ? gv
+            : {
+                maGV: gv.maGV,
+                hoTen: gv.hoTen,
+                maKhoa: gv.maKhoa,
+                trangThai: gv.trangThai,
+              },
+        ),
+      };
+    }
+    return res;
   }
 
   @Get(':maGV')
