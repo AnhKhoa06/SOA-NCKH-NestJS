@@ -463,7 +463,7 @@ export default function KinhPhiModal({ maDeTai, fallbackTenDeTai, onClose, onSav
               <table className="kp-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 135 }}>Nhóm chi</th>
+                    <th style={{ width: 160 }}>Nhóm chi</th>
                     <th style={{ minWidth: 210 }}>Nội dung mục chi</th>
                     <th style={{ width: 165 }}>Thành viên thực hiện</th>
                     <th style={{ width: 90 }}>Số lượng</th>

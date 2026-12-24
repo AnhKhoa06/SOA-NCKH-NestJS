@@ -162,18 +162,53 @@ button.dt-hoso-swipe-delete:disabled {
   border-collapse: collapse;
 }
 
+.dt-table th,
+.dt-table td {
+  padding: 10px 8px;
+  vertical-align: middle;
+}
+
 .dt-table th {
   white-space: nowrap;
+  font-size: 12px;
 }
 
 .dt-table .dt-col-id {
-  width: 48px;
+  width: 40px;
   white-space: nowrap;
 }
 
 .dt-table .dt-col-title {
-  min-width: 180px;
-  max-width: 240px;
+  min-width: 160px;
+  max-width: 230px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.dt-table .dt-col-wrap {
+  white-space: normal;
+  word-break: break-word;
+  max-width: 135px;
+  font-size: 13px;
+}
+
+.dt-table .dt-col-status {
+  white-space: normal;
+  max-width: 165px;
+}
+
+.dt-status-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.dt-kp-line {
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
   white-space: normal;
   word-break: break-word;
 }
@@ -184,6 +219,7 @@ button.dt-hoso-swipe-delete:disabled {
 
 .dt-table .badge {
   white-space: nowrap;
+  font-size: 11.5px;
 }
 
 .dt-table .dt-reject-reason {
@@ -192,20 +228,54 @@ button.dt-hoso-swipe-delete:disabled {
   margin-top: 4px;
 }
 
-.dt-table .table-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
+.dt-table .dt-col-actions {
+  position: sticky;
+  right: 0;
+  background: #ffffff;
+  box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.16);
+  width: 138px;
+  min-width: 132px;
 }
 
-.dt-table .table-actions button {
+.dt-table thead th:last-child {
+  position: sticky;
+  right: 0;
+  background: #f8fafc;
+  box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.12);
+}
+
+.dt-table tbody tr:hover .dt-col-actions {
+  background: #f8fafc;
+}
+
+.dt-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.dt-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.dt-actions-row button {
   white-space: nowrap;
 }
 
+.dt-actions-row button.dt-compact-btn {
+  padding: 5px 9px;
+  font-size: 12.5px;
+  gap: 4px;
+}
+
+.dt-actions-row button.dt-icon-btn,
 .dt-table .table-actions button.dt-icon-btn {
-  padding: 7px 9px;
-  min-width: 34px;
+  padding: 6px 7px;
+  min-width: 30px;
   justify-content: center;
 }
 
