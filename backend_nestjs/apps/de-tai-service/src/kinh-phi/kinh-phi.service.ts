@@ -150,7 +150,7 @@ export class KinhPhiService {
 
     const kp = await this.kinhPhiRepo.findOne({
       where: { maDeTai },
-      relations: ['mucChis'],
+      relations: { mucChis: true },
       order: { mucChis: { maMucChi: 'ASC' } },
     });
 
