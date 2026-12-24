@@ -6,7 +6,8 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { KinhPhiDeTai } from './kinh-phi-de-tai.entity';
+import type { Relation } from 'typeorm';
+import type { KinhPhiDeTai } from './kinh-phi-de-tai.entity';
 
 @Entity('MucChiKinhPhi')
 export class MucChiKinhPhi {
@@ -58,7 +59,7 @@ export class MucChiKinhPhi {
   @CreateDateColumn({ name: 'NgayTao' })
   ngayTao: Date;
 
-  @ManyToOne(() => KinhPhiDeTai, (kp) => kp.mucChis, { onDelete: 'CASCADE' })
+  @ManyToOne('KinhPhiDeTai', 'mucChis', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'MaKinhPhi' })
-  kinhPhi?: KinhPhiDeTai;
+  kinhPhi?: Relation<KinhPhiDeTai>;
 }

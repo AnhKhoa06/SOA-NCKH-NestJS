@@ -6,7 +6,8 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { MucChiKinhPhi } from './muc-chi-kinh-phi.entity';
+import type { Relation } from 'typeorm';
+import type { MucChiKinhPhi } from './muc-chi-kinh-phi.entity';
 
 @Entity('KinhPhiDeTai')
 export class KinhPhiDeTai {
@@ -60,6 +61,6 @@ export class KinhPhiDeTai {
   @UpdateDateColumn({ name: 'NgayCapNhat' })
   ngayCapNhat: Date;
 
-  @OneToMany(() => MucChiKinhPhi, (m) => m.kinhPhi)
-  mucChis?: MucChiKinhPhi[];
+  @OneToMany('MucChiKinhPhi', 'kinhPhi')
+  mucChis?: Relation<MucChiKinhPhi>[];
 }
