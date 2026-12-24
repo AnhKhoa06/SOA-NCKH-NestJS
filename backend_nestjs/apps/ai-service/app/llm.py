@@ -158,7 +158,7 @@ class CommentaryGenerator:
         payload = {
             "model": self.settings.ai_llm_model,
             "temperature": 0.2,
-            "max_tokens": 350,
+            "max_tokens": 1500,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
