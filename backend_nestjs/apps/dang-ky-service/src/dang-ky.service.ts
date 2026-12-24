@@ -514,12 +514,30 @@ export class DangKyService {
     return kq;
   }
 
-  // Tên đề tài: gọi song song theo từng mã khác nhau, dịch vụ lỗi thì để rỗng
-  private async layTenDeTai(
+  // Thông tin đề tài: gọi song song theo từng mã khác nhau, dịch vụ lỗi thì giảm chức năng
+  private async layThongTinDeTai(
     maDeTais: number[],
     auth?: string,
-  ): Promise<Map<number, string>> {
-    const kq = new Map<number, string>();
+  ): Promise<
+    Map<
+      number,
+      {
+        tenDeTai: string | null;
+        maGV: string | null;
+        giangVienHuongDan: string | null;
+        trangThaiDeTai: string | null;
+      }
+    >
+  > {
+    const kq = new Map<
+      number,
+      {
+        tenDeTai: string | null;
+        maGV: string | null;
+        giangVienHuongDan: string | null;
+        trangThaiDeTai: string | null;
+      }
+    >();
     const kqs = await Promise.allSettled(
       maDeTais.map((id) =>
         this.callService(
@@ -530,8 +548,14 @@ export class DangKyService {
       ),
     );
     kqs.forEach((r, i) => {
-      if (r.status === 'fulfilled') {
-        kq.set(maDeTais[i], r.value.tenDeTai ?? r.value.TenDeTai ?? null);
+      if (r.status === 'fulfilled' && r.value) {
+        kq.set(maDeTais[i], {
+          tenDeTai: r.value.tenDeTai ?? r.value.TenDeTai ?? null,
+          maGV: r.value.maGV ?? r.value.MaGV ?? null,
+          giangVienHuongDan:
+            r.value.giangVienHuongDan ?? r.value.GiangVienHuongDan ?? null,
+          trangThaiDeTai: r.value.trangThai ?? r.value.TrangThai ?? null,
+        });
       }
     });
     return kq;
@@ -591,17 +615,23 @@ export class DangKyService {
             [...new Set(rows.map((r) => r.maSV))],
             auth,
           );
-    const tenDT = await this.layTenDeTai(
+    const thongTinDT = await this.layThongTinDeTai(
       [...new Set(rows.map((r) => r.maDeTai))],
       auth,
     );
 
     return {
-      data: rows.map((r) => ({
-        ...r,
-        tenSV: tenSV.get(r.maSV) ?? null,
-        tenDeTai: tenDT.get(r.maDeTai) ?? null,
-      })),
+      data: rows.map((r) => {
+        const dt = thongTinDT.get(r.maDeTai);
+        return {
+          ...r,
+          tenSV: tenSV.get(r.maSV) ?? null,
+          tenDeTai: dt?.tenDeTai ?? null,
+          maGV: dt?.maGV ?? null,
+          giangVienHuongDan: dt?.giangVienHuongDan ?? null,
+          trangThaiDeTai: dt?.trangThaiDeTai ?? null,
+        };
+      }),
       page,
       size,
       total,

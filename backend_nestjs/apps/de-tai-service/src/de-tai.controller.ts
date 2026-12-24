@@ -51,8 +51,9 @@ export class DeTaiController {
   getDeTaiById(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: CurrentUserPayload,
+    @Headers('authorization') auth?: string,
   ) {
-    return this.deTaiService.findOneForUser(id, user);
+    return this.deTaiService.findOneForUser(id, user, auth);
   }
 
   // PATCH / PUT /de-tai/:id: chỉ GV sở hữu đề tài hoặc QTV

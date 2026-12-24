@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Check, X, Trash2 } from "lucide-react";
+import { Plus, Check, X, Trash2, FolderOpen } from "lucide-react";
 import { api, auth } from "../api";
 import { useToast } from "../components/Toast";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
+import HoSoModal from "../components/HoSoModal";
 
 const STATUS = {
   CHO_DUYET: { label: "Chờ duyệt", cls: "badge warning" },
@@ -13,6 +14,17 @@ const STATUS = {
   "Cho duyet": { label: "Chờ duyệt", cls: "badge warning" },
   "Da duyet": { label: "Đã duyệt", cls: "badge success" },
   "Tu choi": { label: "Từ chối", cls: "badge danger" },
+};
+
+const TOPIC_STATUS = {
+  CHO_DUYET: { label: "Chờ duyệt", cls: "badge warning" },
+  DANG_MO: { label: "Đang mở", cls: "badge success" },
+  DA_DONG: { label: "Đã đóng", cls: "badge info" },
+  DANG_THUC_HIEN: { label: "Đang thực hiện", cls: "badge info" },
+  CHO_NGHIEM_THU: { label: "Chờ nghiệm thu", cls: "badge warning" },
+  DA_NGHIEM_THU: { label: "Đã nghiệm thu", cls: "badge success" },
+  DA_HUY: { label: "Đã hủy", cls: "badge danger" },
+  BI_TU_CHOI: { label: "Bị từ chối", cls: "badge danger" },
 };
 
 const EMPTY_FORM = { maDeTai: "" };
@@ -40,6 +52,8 @@ function DangKy() {
   const [rejecting, setRejecting] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectLoading, setRejectLoading] = useState(false);
+
+  const [hoSoTarget, setHoSoTarget] = useState(null);
 
   const load = useCallback(
     async (isCancelled = () => false) => {
@@ -187,6 +201,11 @@ function DangKy() {
 
   const formatDate = (v) => (v ? new Date(v).toLocaleString("vi-VN") : "");
   const isPending = (st) => st === "CHO_DUYET" || st === "Cho duyet";
+  const isApproved = (st) => st === "DA_DUYET" || st === "Da duyet";
+  const hasActiveReg = useMemo(
+    () => list.some((d) => isPending(d.trangThai) || isApproved(d.trangThai)),
+    [list],
+  );
 
   const pageTitle =
     role === "SV"
@@ -199,7 +218,7 @@ function DangKy() {
     <div>
       <div className="page-header">
         <h2>{pageTitle}</h2>
-        {role === "SV" && (
+        {role === "SV" && !hasActiveReg && (
           <button onClick={openAdd}>
             <Plus size={18} />
             Đăng ký đề tài
@@ -235,7 +254,11 @@ function DangKy() {
                 const dt = dtMap[item.maDeTai];
                 const svName =
                   sv?.hoTen || item.tenSV || (role === "SV" ? user.username : "(chưa có tên)");
-                const dtName = dt?.tenDeTai || item.tenDeTai || `Đề tài ${item.maDeTai}`;
+                const dtName = item.tenDeTai || dt?.tenDeTai || `Đề tài ${item.maDeTai}`;
+                const gvName = item.giangVienHuongDan || dt?.giangVienHuongDan || "";
+                const gvCode = item.maGV || dt?.maGV || "";
+                const dtStatusKey = item.trangThaiDeTai || dt?.trangThai || "";
+                const dtStatus = dtStatusKey ? TOPIC_STATUS[dtStatusKey] : null;
 
                 return (
                   <tr key={item.maDangKy}>
@@ -246,17 +269,24 @@ function DangKy() {
                     </td>
                     <td>{dtName}</td>
                     <td>
-                      {dt?.giangVienHuongDan || "—"}
-                      {dt?.maGV && (
+                      {gvName || "—"}
+                      {gvCode && (
                         <>
                           <br />
-                          <small>{dt.maGV}</small>
+                          <small>{gvCode}</small>
                         </>
                       )}
                     </td>
                     <td>{formatDate(item.ngayDangKy)}</td>
                     <td>
-                      <span className={st.cls}>{st.label}</span>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
+                        <span className={st.cls}>{st.label}</span>
+                        {isApproved(item.trangThai) && dtStatus && (
+                          <span className={dtStatus.cls} title="Trạng thái hiện tại của đề tài">
+                            Đề tài: {dtStatus.label}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <div className="table-actions">
@@ -280,6 +310,24 @@ function DangKy() {
                               Từ chối
                             </button>
                           </>
+                        )}
+                        {role === "SV" && isApproved(item.trangThai) && (
+                          <button
+                            className="btn-secondary"
+                            onClick={() =>
+                              setHoSoTarget({
+                                maDeTai: item.maDeTai,
+                                tenDeTai: dtName,
+                                giangVienHuongDan: gvName,
+                                maGV: gvCode,
+                                trangThai: dtStatusKey,
+                              })
+                            }
+                            title="Xem và nộp hồ sơ đề tài"
+                          >
+                            <FolderOpen size={15} />
+                            Hồ sơ
+                          </button>
                         )}
                         {role === "SV" && isPending(item.trangThai) && (
                           <button
@@ -384,6 +432,12 @@ function DangKy() {
           />
         </div>
       </Modal>
+
+      <HoSoModal
+        maDeTai={hoSoTarget?.maDeTai}
+        fallbackTopic={hoSoTarget}
+        onClose={() => setHoSoTarget(null)}
+      />
 
       <ConfirmDialog
         open={!!deleting}

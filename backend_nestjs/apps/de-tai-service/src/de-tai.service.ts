@@ -443,15 +443,39 @@ export class DeTaiService {
     };
   }
 
+  /** Kiểm tra SV có đăng ký vào đề tài này hay không (để vẫn xem được đề tài sau khi đóng / đang thực hiện) */
+  private async svCoDangKyDeTai(maDeTai: number, auth?: string): Promise<boolean> {
+    if (!auth) return false;
+    try {
+      const res = await fetch(
+        `${this.registrationUrl}/dang-ky?maDeTai=${maDeTai}&size=1`,
+        {
+          headers: { Authorization: auth },
+          signal: AbortSignal.timeout(2500),
+        },
+      );
+      if (!res.ok) return false;
+      const body = (await res.json()) as RegistrationPage;
+      const total = body.total ?? body.data?.length ?? 0;
+      return total > 0;
+    } catch {
+      return false;
+    }
+  }
+
   /** FR-09 (A5) & A0: Lấy 1 đề tài kèm mốc đợt, số chỗ còn lại và lọc theo vai trò */
-  async findOneForUser(id: number, user: CurrentUserPayload) {
+  async findOneForUser(id: number, user: CurrentUserPayload, auth?: string) {
     const deTai = await this.findOne(id);
     if (user.role === 'SV' && deTai.trangThai !== 'DANG_MO') {
-      throw new ForbiddenException({
-        statusCode: 403,
-        code: 'KHONG_DU_QUYEN',
-        message: 'Sinh viên chỉ được xem đề tài đang mở',
-      });
+      const choPhepKiemTraDangKy = !['CHO_DUYET', 'BI_TU_CHOI'].includes(deTai.trangThai);
+      const daDangKy = choPhepKiemTraDangKy && (await this.svCoDangKyDeTai(deTai.maDeTai, auth));
+      if (!daDangKy) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'KHONG_DU_QUYEN',
+          message: 'Sinh viên chỉ được xem đề tài đang mở hoặc đề tài mình đã đăng ký',
+        });
+      }
     }
     if (user.role === 'GV') {
       const myGV = this.chuanHoaMa(user.maDinhDanh);
