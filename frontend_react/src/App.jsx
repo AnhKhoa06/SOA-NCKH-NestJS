@@ -12,7 +12,7 @@ import Login from "./pages/Login";
 import "./App.css";
 import { ToastProvider } from "./components/Toast";
 import Topbar from "./components/Topbar";
-import { auth, logout } from "./api";
+import { api, auth, logout } from "./api";
 import { HOME, MENU_BY_ROLE, ROLES, ROLE_LABEL } from "./config/menu";
 import { ROUTES } from "./config/routes";
 
@@ -26,8 +26,54 @@ function readSession() {
 
 function App() {
   const [user, setUser] = useState(readSession);
+  const [displayName, setDisplayName] = useState("");
   const isLoggedIn = !!user;
   const role = user?.role;
+
+  useEffect(() => {
+    if (!user) {
+      setDisplayName("");
+      return;
+    }
+    let cancelled = false;
+    const ma = (user.maDinhDanh || "").trim();
+
+    if (user.role === "SV" && ma) {
+      api
+        .get(`/sinh-vien/${encodeURIComponent(ma)}`)
+        .then((res) => {
+          if (!cancelled) setDisplayName(res?.hoTen || res?.HoTen || "");
+        })
+        .catch(() => {
+          if (!cancelled) setDisplayName("");
+        });
+    } else if (user.role === "GV" && ma) {
+      api
+        .get(`/giang-vien/${encodeURIComponent(ma)}`)
+        .then((res) => {
+          if (!cancelled) setDisplayName(res?.hoTen || res?.HoTen || "");
+        })
+        .catch(() => {
+          if (!cancelled) setDisplayName("");
+        });
+    } else {
+      setDisplayName("");
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const profileTitle =
+    displayName ||
+    (role === "QTV" ? "Quản trị hệ thống" : user?.username || ROLE_LABEL[role]);
+  const profileSubtitle =
+    role === "SV"
+      ? `${ROLE_LABEL.SV} - ${user?.maDinhDanh || user?.username || ""}`
+      : role === "GV"
+        ? `${ROLE_LABEL.GV} - ${user?.maDinhDanh || user?.username || ""}`
+        : `${ROLE_LABEL.QTV} - ${user?.username || "admin"}`;
 
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("sidebar-collapsed") === "true",
@@ -104,11 +150,15 @@ function App() {
                     <div className="sidebar-profile">
                       <div className="profile-panel">
                         <div className="avatar">
-                          <UserRound size={24} />
+                          <UserRound size={21} />
                         </div>
                         <div className="profile-info">
-                          <div className="profile-name">{ROLE_LABEL[role]}</div>
-                          <div className="profile-role">{user.username}</div>
+                          <div className="profile-name" title={profileTitle}>
+                            {profileTitle}
+                          </div>
+                          <div className="profile-role" title={profileSubtitle}>
+                            {profileSubtitle}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -168,7 +218,11 @@ function App() {
                   </aside>
 
                   <div className="main-area">
-                    <Topbar user={user} onLogout={handleLogout} />
+                    <Topbar
+                      user={user}
+                      displayName={displayName}
+                      onLogout={handleLogout}
+                    />
                     <main className="content">
                       <Routes>
                         {ROUTES.map((r) => (

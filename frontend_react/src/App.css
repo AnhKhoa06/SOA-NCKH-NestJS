@@ -48,14 +48,14 @@ body {
 .sidebar-logo {
   display: flex;
   justify-content: center;
-  padding: 14px 16px 12px;
+  padding: 10px 16px 8px;
   border-bottom: 1px solid #f1f5f9;
   transition: padding 0.3s var(--ease);
 }
 
 .sidebar-logo img {
-  width: 86px; /* trước là 104px */
-  height: 86px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
   transition:
     width 0.3s var(--ease),
@@ -63,7 +63,7 @@ body {
 }
 
 .sidebar.collapsed .sidebar-logo {
-  padding: 14px 8px 12px;
+  padding: 12px 8px 10px;
 }
 
 .sidebar.collapsed .sidebar-logo img {
@@ -73,11 +73,11 @@ body {
 
 /* ---- Thẻ người dùng ---- */
 .sidebar-profile {
-  margin: 12px 14px;
-  padding: 16px 8px 8px; /* 16px phía trên: khoảng đệm quanh avatar */
+  margin: 8px 14px 8px;
+  padding: 10px 8px 7px;
   background: #eff6ff; /* thẻ ngoài: nhạt */
   border: 1px solid #dbeafe;
-  border-radius: 18px;
+  border-radius: 16px;
   transition:
     margin 0.3s var(--ease),
     padding 0.3s var(--ease),
@@ -86,10 +86,10 @@ body {
 
 .profile-panel {
   display: flow-root; /* QUAN TRỌNG: chặn margin âm bị gộp với cha */
-  margin-top: 32px; /* = 1/2 chiều cao avatar (64px) */
-  padding: 0 10px 12px;
+  margin-top: 23px; /* = 1/2 chiều cao avatar (46px) */
+  padding: 0 10px 10px;
   background: #dbeafe; /* khung con: đậm hơn thẻ ngoài */
-  border-radius: 26px 8px 26px 8px;
+  border-radius: 22px 8px 22px 8px;
   text-align: center;
   transition:
     margin 0.3s var(--ease),
@@ -99,16 +99,16 @@ body {
 
 .avatar {
   box-sizing: border-box;
-  width: 64px; /* đã gồm viền */
-  height: 64px;
-  margin: -32px auto 6px; /* kéo lên đúng 1/2 để vắt ngang mép */
+  width: 46px; /* gọn hơn để kéo cụm profile & menu lên trên */
+  height: 46px;
+  margin: -23px auto 5px; /* kéo lên đúng 1/2 để vắt ngang mép */
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   background: linear-gradient(135deg, #3b82f6, #2563eb);
   color: white;
-  border: 5px solid #eff6ff; /* cùng màu thẻ ngoài => rãnh khoét */
+  border: 4px solid #eff6ff; /* cùng màu thẻ ngoài => rãnh khoét */
   transition:
     width 0.3s var(--ease),
     height 0.3s var(--ease),
@@ -117,14 +117,13 @@ body {
 }
 
 .avatar svg {
-  width: 26px;
-  height: 26px;
+  width: 21px;
+  height: 21px;
 }
 
 .profile-info {
-  max-height: 44px;
+  max-height: 46px;
   opacity: 1;
-  white-space: nowrap;
   overflow: hidden;
   transition:
     opacity 0.2s var(--ease) 0.08s,
@@ -132,15 +131,22 @@ body {
 }
 
 .profile-name {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .profile-role {
   font-size: 12px;
-  color: #475569;
+  font-weight: 500;
+  color: #334155;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---- Khi thu gọn: chỉ còn avatar nhỏ ---- */
@@ -297,7 +303,7 @@ body {
 /* ---- Nút thu gọn ở mép sidebar ---- */
 .sidebar-toggle {
   position: absolute;
-  top: 46px;
+  top: 38px;
   right: -14px;
   width: 28px;
   height: 28px;

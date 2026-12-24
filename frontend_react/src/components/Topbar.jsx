@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bell, ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
-import { ROLE_LABEL, findTitle } from "../config/menu";
+import { ROLE_LABEL } from "../config/menu";
 import "./Topbar.css";
 
 // unread: số thông báo chưa đọc. Lịch (Notification) sẽ nối vào đây sau.
-function Topbar({ user, onLogout, unread = 0 }) {
+function Topbar({ user, displayName, onLogout, unread = 0 }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
@@ -22,7 +22,10 @@ function Topbar({ user, onLogout, unread = 0 }) {
 
   return (
     <header className="topbar">
-      <h1 className="topbar-title">{findTitle(pathname, user.role)}</h1>
+      <div className="topbar-brand">
+        <span className="topbar-brand-bar" aria-hidden="true" />
+        <h1 className="topbar-title">TRƯỜNG ĐẠI HỌC QUY NHƠN</h1>
+      </div>
 
       <div className="topbar-right">
         <Link to="/thong-bao" className="topbar-bell" title="Thông báo">
@@ -41,7 +44,9 @@ function Topbar({ user, onLogout, unread = 0 }) {
               <UserRound size={18} />
             </span>
             <span className="topbar-user-text">
-              <span className="topbar-user-name">{user.username}</span>
+              <span className="topbar-user-name">
+                {displayName || user.username}
+              </span>
               <span className="topbar-user-role">{ROLE_LABEL[user.role]}</span>
             </span>
             <ChevronDown size={16} />
