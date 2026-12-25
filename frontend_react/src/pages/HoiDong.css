@@ -19,6 +19,14 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+}
+
+.hd-filter-group select,
+.hd-filter-group input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .hd-filter-group label {
@@ -372,7 +380,7 @@
   .hd-filter-bar,
   .hd-two-col,
   .hd-detail-summary {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hd-modal-scope .modal {
@@ -381,7 +389,16 @@
   }
 
   .hd-manual-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hd-manual-row select,
+  .hd-manual-row input,
+  .hd-two-col select,
+  .hd-two-col input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .hd-ai-card,
@@ -423,5 +440,13 @@
 
   .hd-sv-inline-item {
     white-space: normal;
+  }
+
+  .hd-table td:nth-child(2) {
+    min-width: 170px;
+  }
+
+  .hd-table td:nth-child(3) {
+    min-width: 250px;
   }
 }

@@ -1434,6 +1434,13 @@ body {
     font-size: 13px;
   }
 
+  .content select,
+  .content input:not([type="checkbox"]):not([type="radio"]),
+  .content textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .table-actions {
     flex-wrap: wrap;
     gap: 6px;
