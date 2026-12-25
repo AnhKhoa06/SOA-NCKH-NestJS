@@ -16,7 +16,7 @@ function Login({ onLogin }) {
     e.preventDefault();
     const ma = username.trim();
     if (!ma) {
-      setError("Vui lòng nhập mã sinh viên");
+      setError("Vui lòng nhập tên đăng nhập");
       return;
     }
     setError("");
@@ -59,12 +59,12 @@ function Login({ onLogin }) {
           </p>
           <form onSubmit={handleSubmit}>
             <div className="input-group">
-              <label>Mã sinh viên</label>
+              <label>Tên đăng nhập</label>
               <div className="input-with-icon">
                 <User size={18} className="input-icon" />
                 <input
                   type="text"
-                  placeholder="VD: 4651050119"
+                  placeholder="VD: 4651050119, GV001 hoặc admin"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
