@@ -1,14 +1,46 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bell, ChevronDown, KeyRound, LogOut, Menu, UserRound } from "lucide-react";
+import { api } from "../api";
 import { ROLE_LABEL } from "../config/menu";
 import "./Topbar.css";
 
-// unread: số thông báo chưa đọc. Lịch (Notification) sẽ nối vào đây sau.
-function Topbar({ user, displayName, onLogout, onOpenMobileMenu, unread = 0 }) {
+function Topbar({ user, displayName, onLogout, onOpenMobileMenu }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [hasNewNotif, setHasNewNotif] = useState(false);
+  const latestIdRef = useRef(0);
   const boxRef = useRef(null);
+
+  const seenKey = `notif-seen-${user?.username || "user"}`;
+
+  const markBellSeen = useCallback(() => {
+    if (latestIdRef.current > 0) {
+      localStorage.setItem(seenKey, String(latestIdRef.current));
+    }
+    setHasNewNotif(false);
+  }, [seenKey]);
+
+  const checkUnread = useCallback(async () => {
+    if (!user?.username) return;
+    try {
+      const res = await api.get("/thong-bao?chuaDoc=true&page=1&size=1");
+      const total = Number(res?.total || 0);
+      const topId = Number(res?.data?.[0]?.idThongBao || 0);
+      if (topId > 0) latestIdRef.current = topId;
+
+      if (pathname === "/thong-bao") {
+        if (topId > 0) localStorage.setItem(seenKey, String(topId));
+        setHasNewNotif(false);
+        return;
+      }
+
+      const lastSeen = Number(localStorage.getItem(seenKey) || 0);
+      setHasNewNotif(total > 0 && topId > lastSeen);
+    } catch {
+      // Bỏ qua lỗi mạng nền khi kiểm tra thông báo
+    }
+  }, [pathname, seenKey, user?.username]);
 
   useEffect(() => {
     const onClick = (e) => {
@@ -18,7 +50,25 @@ function Topbar({ user, displayName, onLogout, onOpenMobileMenu, unread = 0 }) {
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+    if (pathname === "/thong-bao") {
+      markBellSeen();
+    }
+    void checkUnread();
+  }, [pathname, checkUnread, markBellSeen]);
+
+  useEffect(() => {
+    const onRefresh = () => void checkUnread();
+    const timer = setInterval(onRefresh, 20000);
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("thong-bao:updated", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("thong-bao:updated", onRefresh);
+    };
+  }, [checkUnread]);
 
   return (
     <header className="topbar">
@@ -35,11 +85,14 @@ function Topbar({ user, displayName, onLogout, onOpenMobileMenu, unread = 0 }) {
       </div>
 
       <div className="topbar-right">
-        <Link to="/thong-bao" className="topbar-bell" title="Thông báo">
+        <Link
+          to="/thong-bao"
+          className="topbar-bell"
+          title={hasNewNotif ? "Có thông báo mới" : "Thông báo"}
+          onClick={markBellSeen}
+        >
           <Bell size={20} />
-          {unread > 0 && (
-            <span className="topbar-badge">{unread > 99 ? "99+" : unread}</span>
-          )}
+          {hasNewNotif && <span className="topbar-dot" aria-label="Có thông báo mới" />}
         </Link>
 
         <div className="topbar-user" ref={boxRef}>

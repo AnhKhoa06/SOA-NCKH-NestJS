@@ -51,6 +51,7 @@ function ThongBao() {
     setBusy(true);
     try {
       await api.patch(`/thong-bao/${id}/da-doc`);
+      window.dispatchEvent(new Event("thong-bao:updated"));
       load();
     } catch (e) {
       toast.error(e.message);
@@ -68,6 +69,7 @@ function ThongBao() {
           ? `Đã đánh dấu ${res.soLuong} thông báo là đã đọc`
           : "Không có thông báo chưa đọc",
       );
+      window.dispatchEvent(new Event("thong-bao:updated"));
       lamMoi();
     } catch (e) {
       toast.error(e.message);
@@ -86,8 +88,25 @@ function ThongBao() {
       </div>
 
       <div className="card">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
-          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 12,
+            fontSize: 13,
+            color: "#475569",
+          }}
+        >
+          <label
+            style={{
+              display: "flex",
+              gap: 6,
+              alignItems: "center",
+              cursor: "pointer",
+            }}
+          >
             <input
               type="checkbox"
               checked={chiChuaDoc}
@@ -98,7 +117,9 @@ function ThongBao() {
             />
             Chỉ hiện thông báo chưa đọc
           </label>
-          <span style={{ marginLeft: "auto" }}>Tổng: {total}</span>
+          <span style={{ marginLeft: "auto", fontWeight: 500 }}>
+            Tổng: {total}
+          </span>
         </div>
 
         {loading ? (
@@ -116,29 +137,53 @@ function ThongBao() {
                   gap: 12,
                   justifyContent: "space-between",
                   alignItems: "flex-start",
-                  padding: "12px 0",
+                  padding: "11px 0",
                   borderBottom: "1px solid #e5e7eb",
                 }}
               >
-                <div>
-                  <div style={{ fontWeight: tb.daDoc ? 400 : 700 }}>
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <div
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: tb.daDoc ? 500 : 700,
+                      color: "#0f172a",
+                      lineHeight: 1.45,
+                    }}
+                  >
                     {!tb.daDoc && (
-                      <span style={{ color: "#dc2626", marginRight: 8 }}>
+                      <span
+                        style={{
+                          color: "#dc2626",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          marginRight: 6,
+                        }}
+                      >
                         ● Mới
                       </span>
                     )}
                     {tb.tieuDe}
                   </div>
                   {tb.noiDung && (
-                    <div style={{ marginTop: 4 }}>{tb.noiDung}</div>
+                    <div
+                      style={{
+                        marginTop: 4,
+                        fontSize: 13,
+                        color: "#475569",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {tb.noiDung}
+                    </div>
                   )}
-                  <div style={{ marginTop: 4, fontSize: 12, color: "#6b7280" }}>
+                  <div style={{ marginTop: 4, fontSize: 11.5, color: "#94a3b8" }}>
                     {formatThoiGian(tb.ngayTao)}
                   </div>
                 </div>
                 {!tb.daDoc && (
                   <button
                     className="btn-edit"
+                    style={{ padding: "6px 12px", fontSize: 12.5, whiteSpace: "nowrap" }}
                     disabled={busy}
                     onClick={() => danhDauDaDoc(tb.idThongBao)}
                   >
@@ -153,15 +198,18 @@ function ThongBao() {
         <div
           style={{
             display: "flex",
+            alignItems: "center",
             gap: 12,
             justifyContent: "flex-end",
-            marginTop: 12,
+            marginTop: 14,
+            fontSize: 13,
+            color: "#475569",
           }}
         >
           <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             Trước
           </button>
-          <span>
+          <span style={{ lineHeight: 1 }}>
             Trang {page}/{totalPages}
           </span>
           <button

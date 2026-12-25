@@ -86,6 +86,17 @@
   line-height: 16px;
   text-align: center;
 }
+.topbar-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
+}
 
 .topbar-user {
   position: relative;
