@@ -39,9 +39,10 @@ else
   echo "[2/5] Đã có file .env -> Giữ nguyên cấu hình hiện tại."
 fi
 
-# 3. Build & khởi động toàn bộ 11 container ở chế độ Production (cổng 80 + proxy /api)
-echo "[3/5] Đang build và khởi động 11 container (lần đầu mất khoảng 3-5 phút để tải image & PyTorch CPU)..."
-$DOCKER_CMD compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# 3. Build 3 image gốc (backend chung cho 7 dịch vụ NestJS, ai-service, frontend) rồi khởi động cả 11 container
+echo "[3/5] Đang build 3 image gốc và khởi động 11 container (lần đầu mất khoảng 3-5 phút để tải image & PyTorch CPU)..."
+$DOCKER_CMD compose -f docker-compose.yml -f docker-compose.prod.yml build api-gateway ai-service frontend
+$DOCKER_CMD compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 # 4. Chờ API Gateway /health trả về sẵn sàng
 echo "[4/5] Đang chờ các dịch vụ khởi động xong..."
