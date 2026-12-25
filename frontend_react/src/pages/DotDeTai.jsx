@@ -261,13 +261,13 @@ export default function DotDeTai() {
                     <tr key={item.maDot}>
                       <td>{item.maDot}</td>
                       <td>{item.tenDot}</td>
-                      <td>{item.namHoc}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{item.namHoc}</td>
                       <td>{fmtDateTime(item.ngayMoDangKy)}</td>
                       <td>{fmtDateTime(item.ngayDongDangKy)}</td>
                       <td>{fmtDateTime(item.hanTienDo)}</td>
                       <td>{fmtDateTime(item.hanTongKet)}</td>
                       <td>{fmtDateTime(item.ngayNghiemThu)}</td>
-                      <td>
+                      <td style={{ whiteSpace: "nowrap" }}>
                         <span className={`badge ${tt.cls}`}>{tt.label}</span>
                       </td>
                       {isQTV && (

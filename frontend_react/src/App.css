@@ -630,6 +630,7 @@ body {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   background-color: #dbeafe;
   color: #1d4ed8;
 }

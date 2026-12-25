@@ -762,10 +762,10 @@ export default function HoiDong() {
                           <button
                             type="button"
                             className="btn-secondary"
+                            style={{ whiteSpace: "nowrap" }}
                             title="Xem chi tiết và bảng điểm"
                             onClick={() => openDetailModal(hd)}
                           >
-                            <Eye size={15} />
                             Chi tiết
                           </button>
 
