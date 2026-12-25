@@ -236,7 +236,7 @@ class AiRepository:
             stmt = (
                 select(KetQuaTuongDongRow)
                 .where(KetQuaTuongDongRow.ma_de_tai == ma_de_tai)
-                .order_by(desc(KetQuaTuongDongRow.ngay_kiem_tra), desc(KetQuaTuongDongRow.ma_ket_qua))
+                .order_by(desc(KetQuaTuongDongRow.ma_ket_qua))
                 .limit(1)
             )
             row = session.execute(stmt).scalar_one_or_none()
