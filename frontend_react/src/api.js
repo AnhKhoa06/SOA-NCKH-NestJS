@@ -88,16 +88,36 @@ function refreshTokens() {
 
 // ===== Request chính =====
 async function request(path, options = {}) {
-  let res = await rawFetch(path, { ...options, token: auth.getAccess() });
+  const usedToken = auth.getAccess();
+  let res = await rawFetch(path, { ...options, token: usedToken });
 
-  // Access token hết hạn: refresh rồi gọi lại đúng 1 lần
+  // Access token hết hạn: ưu tiên dùng token mới nếu tab khác vừa refresh, nếu chưa thì gọi refresh 1 lần
   if (res.status === 401 && auth.getRefresh()) {
-    try {
-      const newToken = await refreshTokens();
-      res = await rawFetch(path, { ...options, token: newToken });
-    } catch {
-      forceLogout();
-      throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
+    const latestToken = auth.getAccess();
+    if (latestToken && latestToken !== usedToken) {
+      res = await rawFetch(path, { ...options, token: latestToken });
+    } else {
+      const usedRefresh = auth.getRefresh();
+      try {
+        const newToken = await refreshTokens();
+        res = await rawFetch(path, { ...options, token: newToken });
+      } catch (err) {
+        // Nếu tab khác vừa cập nhật token mới trong lúc request này đang xoay vòng, thử lại 1 lần
+        const newerToken = auth.getAccess();
+        if (
+          newerToken &&
+          newerToken !== usedToken &&
+          auth.getRefresh() !== usedRefresh
+        ) {
+          res = await rawFetch(path, { ...options, token: newerToken });
+        } else if (err?.status === 401 || err?.status === 403) {
+          forceLogout();
+          throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
+        } else {
+          // Lỗi mạng tạm thời hoặc server đang restart (502/503): giữ nguyên phiên đăng nhập
+          throw err;
+        }
+      }
     }
   }
 
