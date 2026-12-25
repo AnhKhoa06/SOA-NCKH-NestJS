@@ -250,7 +250,8 @@ button.dt-hoso-swipe-delete:disabled {
 
 .dt-table .dt-col-status {
   white-space: normal;
-  max-width: 165px;
+  min-width: 175px;
+  max-width: 230px;
 }
 
 .dt-status-stack {
@@ -267,6 +268,60 @@ button.dt-hoso-swipe-delete:disabled {
   line-height: 1.35;
   white-space: normal;
   word-break: break-word;
+}
+
+.dt-sv-timeline-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #475569;
+}
+
+.dt-sv-roadmap {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.dt-sv-roadmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.dt-sv-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dt-sv-milestone {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.dt-sv-milestone-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.dt-sv-milestone-val {
+  font-size: 13.5px;
+  color: #0f172a;
 }
 
 .dt-table .dt-nowrap {
@@ -764,7 +819,8 @@ button.dt-ai-trigger-btn:hover {
     width: 100%;
   }
 
-  .dt-grid-2 {
+  .dt-grid-2,
+  .dt-sv-roadmap-grid {
     grid-template-columns: 1fr;
   }
 

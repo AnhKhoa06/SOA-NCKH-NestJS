@@ -283,6 +283,7 @@ export default function DeTai() {
 
   const [detailTarget, setDetailTarget] = useState(null);
   const [kinhPhiTarget, setKinhPhiTarget] = useState(null);
+  const [svDetailTarget, setSvDetailTarget] = useState(null);
   const [timelinePreset, setTimelinePreset] = useState(null);
   const [budgetByTopic, setBudgetByTopic] = useState({});
   const [actionMenu, setActionMenu] = useState(null); // { item, top, left, openUp }
@@ -1201,10 +1202,33 @@ export default function DeTai() {
                               </span>
                             ) : null;
                           })()}
-                          {item.hanKetThuc && (
-                            <small style={{ color: "#64748b", fontSize: 11 }}>
-                              Hạn: {fmtDate(item.hanKetThuc)}
-                            </small>
+                          {role === "SV" ? (
+                            <div className="dt-sv-timeline-mini">
+                              {(item.ngayMoDangKy || item.ngayDongDangKy) && (
+                                <span>
+                                  Mở ĐK: {fmtDate(item.ngayMoDangKy)} –{" "}
+                                  {fmtDate(item.ngayDongDangKy)}
+                                </span>
+                              )}
+                              {(item.ngayBatDauThucHien || item.hanKetThuc) && (
+                                <span>
+                                  Thực hiện: {fmtDate(item.ngayBatDauThucHien)}{" "}
+                                  → {fmtDate(item.hanKetThuc)}
+                                </span>
+                              )}
+                              {item.hanBaoCaoTienDo && (
+                                <span>
+                                  Báo cáo tiến độ:{" "}
+                                  {fmtDate(item.hanBaoCaoTienDo)}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            item.hanKetThuc && (
+                              <small style={{ color: "#64748b", fontSize: 11 }}>
+                                Hạn: {fmtDate(item.hanKetThuc)}
+                              </small>
+                            )
                           )}
                           {canManage && budgetByTopic[String(item.maDeTai)] && (
                             <small className="dt-kp-line">
@@ -1236,6 +1260,18 @@ export default function DeTai() {
                             >
                               <FolderOpen size={14} />
                               Hồ sơ
+                            </button>
+                          )}
+
+                          {role === "SV" && !canSeeHoSo && (
+                            <button
+                              type="button"
+                              className="btn-secondary dt-compact-btn"
+                              title="Xem mô tả và lộ trình chi tiết đề tài"
+                              onClick={() => setSvDetailTarget(item)}
+                            >
+                              <Eye size={14} />
+                              Chi tiết
                             </button>
                           )}
 
@@ -2053,6 +2089,157 @@ export default function DeTai() {
           )}
         </div>
       )}
+
+      {/* Modal chi tiết & lộ trình đề tài cho Sinh viên trước khi đăng ký */}
+      <Modal
+        open={!!svDetailTarget}
+        title={
+          svDetailTarget
+            ? `Chi tiết đề tài #${svDetailTarget.maDeTai}`
+            : "Chi tiết đề tài"
+        }
+        onClose={() => setSvDetailTarget(null)}
+        footer={(() => {
+          if (!svDetailTarget) return null;
+          const conLaiDetail = Math.max(
+            0,
+            (svDetailTarget.chiTieu ?? 1) - (svDetailTarget.soDaDuyet ?? 0),
+          );
+          const sameMajor =
+            !mySvNganh ||
+            !svDetailTarget.maNganh ||
+            String(svDetailTarget.maNganh).trim().toUpperCase() === mySvNganh;
+          const canRegisterNow =
+            role === "SV" &&
+            svDetailTarget.trangThai === "DANG_MO" &&
+            !activeReg &&
+            conLaiDetail > 0 &&
+            sameMajor;
+          return (
+            <>
+              <button
+                className="btn-secondary"
+                onClick={() => setSvDetailTarget(null)}
+              >
+                Đóng
+              </button>
+              {canRegisterNow && (
+                <button
+                  onClick={() => {
+                    const target = svDetailTarget;
+                    setSvDetailTarget(null);
+                    setRegisterTarget(target);
+                  }}
+                >
+                  <ClipboardCheck size={15} />
+                  Đăng ký đề tài này
+                </button>
+              )}
+            </>
+          );
+        })()}
+      >
+        {svDetailTarget && (
+          <div>
+            <div className="dt-detail-box">
+              <div>
+                <strong>Tên đề tài:</strong> {svDetailTarget.tenDeTai}
+              </div>
+              <div>
+                <strong>Giảng viên hướng dẫn:</strong>{" "}
+                {svDetailTarget.giangVienHuongDan || "—"}
+                {svDetailTarget.maGV ? ` (${svDetailTarget.maGV})` : ""}
+              </div>
+              <div>
+                <strong>Ngành:</strong> {svDetailTarget.maNganh || "—"} &nbsp;|&nbsp;{" "}
+                <strong>Yêu cầu:</strong> GPA ≥ {svDetailTarget.gpaYeuCau ?? 0}{" "}
+                &nbsp;|&nbsp; <strong>Chỉ tiêu:</strong>{" "}
+                {svDetailTarget.soDaDuyet ?? 0}/{svDetailTarget.chiTieu ?? 1}{" "}
+                (còn{" "}
+                {Math.max(
+                  0,
+                  (svDetailTarget.chiTieu ?? 1) -
+                    (svDetailTarget.soDaDuyet ?? 0),
+                )}{" "}
+                chỗ)
+              </div>
+              {svDetailTarget.tuKhoa && (
+                <div>
+                  <strong>Từ khóa:</strong> {svDetailTarget.tuKhoa}
+                </div>
+              )}
+              <div>
+                <strong>Mô tả:</strong>{" "}
+                {svDetailTarget.moTa || "Chưa có mô tả chi tiết."}
+              </div>
+            </div>
+
+            <div className="dt-sv-roadmap">
+              <div className="dt-sv-roadmap-head">
+                <strong>Lộ trình thực hiện đề tài</strong>
+                {svDetailTarget.soThangThucHien != null && (
+                  <span className="badge info">
+                    Khoảng {svDetailTarget.soThangThucHien} tháng
+                  </span>
+                )}
+              </div>
+              <div className="dt-sv-roadmap-grid">
+                <div className="dt-sv-milestone">
+                  <span className="dt-sv-milestone-label">
+                    1. Thời gian mở đăng ký
+                  </span>
+                  <strong className="dt-sv-milestone-val">
+                    {svDetailTarget.ngayMoDangKy || svDetailTarget.ngayDongDangKy
+                      ? `${fmtDate(svDetailTarget.ngayMoDangKy)} – ${fmtDate(svDetailTarget.ngayDongDangKy)}`
+                      : "Theo thông báo đợt"}
+                  </strong>
+                </div>
+                <div className="dt-sv-milestone">
+                  <span className="dt-sv-milestone-label">
+                    2. Bắt đầu thực hiện
+                  </span>
+                  <strong className="dt-sv-milestone-val">
+                    {fmtDate(svDetailTarget.ngayBatDauThucHien)}
+                  </strong>
+                </div>
+                <div className="dt-sv-milestone">
+                  <span className="dt-sv-milestone-label">
+                    3. Hạn báo cáo tiến độ
+                  </span>
+                  <strong className="dt-sv-milestone-val">
+                    {fmtDate(svDetailTarget.hanBaoCaoTienDo)}
+                  </strong>
+                </div>
+                <div className="dt-sv-milestone">
+                  <span className="dt-sv-milestone-label">
+                    4. Hạn nghiệm thu / kết thúc
+                  </span>
+                  <strong className="dt-sv-milestone-val">
+                    {fmtDate(svDetailTarget.hanKetThuc)}
+                  </strong>
+                  {(() => {
+                    const dl = getDeadlineBadge(svDetailTarget);
+                    return dl ? (
+                      <span
+                        className={`badge ${dl.cls}`}
+                        style={{ marginTop: 4, alignSelf: "flex-start" }}
+                      >
+                        {dl.label}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+              </div>
+              {svDetailTarget.hanTongKet && (
+                <div className="dt-hint" style={{ marginTop: 8 }}>
+                  Hạn nộp báo cáo tổng kết (theo đợt):{" "}
+                  <strong>{fmtDate(svDetailTarget.hanTongKet)}</strong>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Modal kinh phí đề tài (Đợt 2) */}
       <KinhPhiModal
