@@ -163,6 +163,19 @@
   background: #f3f4f6;
 }
 
+@media (min-width: 901px) and (max-width: 1560px) {
+  .topbar {
+    height: 54px;
+    padding: 0 20px;
+  }
+  .topbar-title {
+    font-size: 16.5px;
+  }
+  .topbar-right {
+    gap: 12px;
+  }
+}
+
 @media (max-width: 900px) {
   .main-area {
     height: 100vh;

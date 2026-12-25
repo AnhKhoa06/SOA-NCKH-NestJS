@@ -796,6 +796,33 @@ button.dt-ai-trigger-btn:hover {
   font-style: italic;
 }
 
+@media (min-width: 901px) and (max-width: 1440px) {
+  .dt-table th,
+  .dt-table td {
+    padding: 9px 7px;
+  }
+
+  .dt-table .dt-col-title {
+    min-width: 150px;
+    max-width: 210px;
+  }
+
+  .dt-table .dt-col-wrap {
+    max-width: 125px;
+    font-size: 12.5px;
+  }
+
+  .dt-table .dt-col-status {
+    min-width: 155px;
+    max-width: 205px;
+  }
+
+  .dt-table .dt-col-actions {
+    width: 110px;
+    min-width: 108px;
+  }
+}
+
 @media (max-width: 768px) {
   .dt-filters input,
   .dt-filters select {

@@ -1054,6 +1054,205 @@ body {
   display: none;
 }
 
+/* ============ TỐI ƯU TỶ LỆ HIỂN THỊ CHO MỌI LAPTOP / MÀN HÌNH SCALE 125%–150% ============ */
+@media (min-width: 901px) and (max-width: 1560px) {
+  .sidebar {
+    width: 244px;
+  }
+
+  .sidebar-logo {
+    padding: 10px 14px 8px;
+  }
+
+  .sidebar-logo img {
+    width: 82px;
+    height: 82px;
+  }
+
+  .sidebar-profile {
+    margin: 8px 12px;
+    padding: 10px 8px 8px;
+  }
+
+  .profile-panel {
+    margin-top: 24px;
+    padding: 0 8px 10px;
+  }
+
+  .avatar {
+    width: 46px;
+    height: 46px;
+    margin: -24px auto 5px;
+  }
+
+  .profile-name {
+    font-size: 13px;
+  }
+
+  .profile-role {
+    font-size: 11.5px;
+  }
+
+  .sidebar-scroll {
+    padding: 4px 12px 10px;
+  }
+
+  .nav-group-header {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .nav-link {
+    font-size: 12.5px;
+    padding: 8px 10px;
+    gap: 10px;
+  }
+
+  .content {
+    padding: 20px 24px;
+  }
+
+  .content h1,
+  .content h2 {
+    font-size: 21px;
+    margin-bottom: 14px;
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+
+  .content table {
+    font-size: 13.5px;
+  }
+
+  .content thead th {
+    padding: 11px 12px;
+    font-size: 11.5px;
+  }
+
+  .content tbody td {
+    padding: 11px 12px;
+  }
+
+  .content input,
+  .content select,
+  .content textarea {
+    padding: 8px 12px;
+    font-size: 13.5px;
+  }
+
+  .content button {
+    padding: 8px 13px;
+    font-size: 13.5px;
+  }
+
+  /* Trang đăng nhập gọn trọn 1 khung hình laptop 125%–150% */
+  .login-side {
+    width: 430px;
+    padding: 22px 26px;
+    gap: 18px;
+  }
+
+  .login-logo {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 4px;
+  }
+
+  .login-school {
+    font-size: 15px;
+  }
+
+  .login-system {
+    font-size: 18px;
+  }
+
+  .login-box {
+    padding: 30px 28px;
+  }
+
+  .login-box h2 {
+    font-size: 25px;
+  }
+
+  .login-subtitle {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .input-group {
+    margin-bottom: 14px;
+  }
+
+  .input-with-icon input {
+    padding: 10px 12px 10px 38px;
+  }
+
+  .login-box button {
+    padding: 11px;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1366px) {
+  .sidebar {
+    width: 222px;
+  }
+
+  .sidebar-logo img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .content {
+    padding: 16px 18px;
+  }
+
+  .content h1,
+  .content h2 {
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+
+  .card {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .content table {
+    font-size: 13px;
+  }
+
+  .content thead th {
+    padding: 10px 9px;
+    font-size: 11px;
+  }
+
+  .content tbody td {
+    padding: 9px 9px;
+  }
+
+  .content button {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+
+  .login-side {
+    width: 396px;
+    padding: 18px 22px;
+    gap: 14px;
+  }
+
+  .login-box {
+    padding: 24px 22px;
+  }
+}
+
 @media (max-width: 900px) {
   .sidebar-backdrop {
     display: block;
