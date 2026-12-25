@@ -274,6 +274,7 @@ export default function DeTai() {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
+  const [editingGvLabel, setEditingGvLabel] = useState("");
   const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -508,6 +509,7 @@ export default function DeTai() {
     setTimelinePreset(openDot ? "dot" : null);
     setGvSearch("");
     setEditingId(null);
+    setEditingGvLabel("");
     setFormAiResult(null);
     setFormAiError("");
     setModalOpen(true);
@@ -553,6 +555,7 @@ export default function DeTai() {
     setTimelinePreset(detectedPreset);
     setGvSearch("");
     setEditingId(item.maDeTai);
+    setEditingGvLabel(item.giangVienHuongDan || "");
     setFormAiResult(null);
     setFormAiError("");
     setModalOpen(true);
@@ -1649,6 +1652,17 @@ export default function DeTai() {
               onChange={(e) => setForm({ ...form, maGV: e.target.value })}
             >
               <option value="">-- Chọn giảng viên --</option>
+              {form.maGV &&
+                !filteredGv.some(
+                  (g) =>
+                    String(g.maGV || "").toUpperCase() ===
+                    String(form.maGV || "").toUpperCase(),
+                ) && (
+                  <option value={form.maGV}>
+                    {form.maGV}
+                    {editingGvLabel ? ` – ${editingGvLabel}` : ""} (Chưa kích hoạt / Ngoài bộ lọc)
+                  </option>
+                )}
               {filteredGv.map((g) => (
                 <option key={g.maGV} value={g.maGV}>
                   {g.maGV} – {g.hoTen} – {g.maKhoa}
