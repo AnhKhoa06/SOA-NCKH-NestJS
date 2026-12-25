@@ -28,6 +28,7 @@ export const EVENT_CATALOG = {
   EV_15: { eventType: 'HoiDongDuocLap', routingKey: 'hoidong.formed' },
   EV_16: { eventType: 'KetQuaNghiemThu', routingKey: 'nghiemthu.result' },
   EV_17: { eventType: 'HoSoDuocNop', routingKey: 'hoso.submitted' },
+  EV_18: { eventType: 'KinhPhiCapNhat', routingKey: 'kinhphi.updated' },
 } as const;
 
 export interface EventEnvelope<T = Record<string, unknown>> {

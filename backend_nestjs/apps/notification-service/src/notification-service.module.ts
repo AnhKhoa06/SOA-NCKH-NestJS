@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CommonModule, HealthModule } from '@app/common';
+import { EventsModule } from '@app/events';
 import { ThongBao } from './thong-bao/thong-bao.entity';
 import { ThongBaoController } from './thong-bao/thong-bao.controller';
 import { ThongBaoService } from './thong-bao/thong-bao.service';
@@ -13,6 +14,7 @@ import { LichNhacService } from './lich-nhac/lich-nhac.service';
 import { SuKienDaXuLy } from './su-kien/su-kien-da-xu-ly.entity';
 import { EventHandlerService } from './su-kien/event-handler.service';
 import { EventHandlerController } from './su-kien/event-handler.controller';
+import { NotificationEventsConsumer } from './su-kien/notification-events.consumer';
 import { EmailService } from './email/email.service';
 
 @Module({
@@ -36,6 +38,7 @@ import { EmailService } from './email/email.service';
     }),
     TypeOrmModule.forFeature([ThongBao, NhatKy, LichNhac, SuKienDaXuLy]),
     CommonModule,
+    EventsModule.forRoot(),
     HealthModule.forRoot({ service: 'notification-service' }),
   ],
   controllers: [ThongBaoController, NhatKyController, EventHandlerController],
@@ -44,6 +47,7 @@ import { EmailService } from './email/email.service';
     NhatKyService,
     LichNhacService,
     EventHandlerService,
+    NotificationEventsConsumer,
     EmailService,
   ],
 })

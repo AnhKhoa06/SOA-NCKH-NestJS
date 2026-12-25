@@ -35,6 +35,9 @@ const HANH_DONG = {
   THEM_NGANH: "Thêm ngành",
   SUA_NGANH: "Cập nhật ngành",
   XOA_NGANH: "Xóa ngành",
+  DUYET_DU_TOAN_KINH_PHI: "Duyệt dự toán kinh phí",
+  TAM_UNG_KINH_PHI: "Tạm ứng kinh phí (50%)",
+  QUYET_TOAN_KINH_PHI: "Quyết toán kinh phí (100%)",
 };
 const BO_LOC_RONG = { tu: "", den: "", nguoiThucHien: "", hanhDong: "" };
 

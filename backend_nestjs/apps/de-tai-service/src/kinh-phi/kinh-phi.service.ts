@@ -3,12 +3,19 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import type { CurrentUserPayload } from '@app/common';
+import {
+  EVENT_CATALOG,
+  RabbitMqService,
+  buildEventEnvelope,
+} from '@app/events';
 import { DeTai } from '../de-tai.entity';
 import { KinhPhiDeTai } from './kinh-phi-de-tai.entity';
 import { MucChiKinhPhi } from './muc-chi-kinh-phi.entity';
@@ -19,6 +26,7 @@ import {
 
 @Injectable()
 export class KinhPhiService {
+  private readonly logger = new Logger(KinhPhiService.name);
   private readonly defaultMaxBudget: number;
   private readonly registrationUrl: string;
 
@@ -31,6 +39,7 @@ export class KinhPhiService {
     private readonly deTaiRepo: Repository<DeTai>,
     private readonly dataSource: DataSource,
     config: ConfigService,
+    @Optional() private readonly rabbitmq?: RabbitMqService,
   ) {
     this.defaultMaxBudget = Number(config.get('BUDGET_MAX_VND', 4_000_000));
     this.registrationUrl = config.get<string>(
@@ -405,7 +414,70 @@ export class KinhPhiService {
       kp.ghiChu = dto.ghiChu.trim() || null;
     }
 
+    // Đảm bảo có mã SV trưởng nhóm đại diện nhận kinh phí để gửi thông báo chính xác
+    if (!kp.maSVDaiDien) {
+      const nhomSV = await this.layNhomSinhVien(maDeTai, auth);
+      const lead =
+        nhomSV.find((s) => s.vaiTroNhom === 'TRUONG_NHOM') ?? nhomSV[0] ?? null;
+      if (lead?.maSV) {
+        kp.maSVDaiDien = lead.maSV;
+        kp.tenSVDaiDien = lead.hoTen ?? kp.tenSVDaiDien ?? null;
+      }
+    }
+
     await this.kinhPhiRepo.save(kp);
+
+    // Phát sự kiện bất đồng bộ EV-18 sang RabbitMQ -> notification-service báo Trưởng nhóm & GVHD
+    if (
+      this.rabbitmq &&
+      ['DA_DUYET_DU_TOAN', 'DA_TAM_UNG', 'DA_QUYET_TOAN'].includes(kp.trangThai)
+    ) {
+      const envelope = buildEventEnvelope({
+        eventType: EVENT_CATALOG.EV_18.eventType,
+        producer: 'topic-service',
+        data: {
+          maDeTai: deTai.maDeTai,
+          tenDeTai: deTai.tenDeTai,
+          maGV: deTai.maGV,
+          maSVDaiDien: kp.maSVDaiDien,
+          tenSVDaiDien: kp.tenSVDaiDien,
+          trangThai: kp.trangThai,
+          tongDuToan: Number(kp.tongDuToan || 0),
+          soTienDaCap: Number(kp.soTienDaCap || 0),
+          nguoiDuyet: actor,
+          ghiChu: kp.ghiChu,
+        },
+      });
+      void this.rabbitmq
+        .publish(EVENT_CATALOG.EV_18.routingKey, envelope)
+        .catch((err) => {
+          this.logger.warn(
+            `Phát sự kiện EV_18 (${EVENT_CATALOG.EV_18.routingKey}) thất bại: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
+
+      const auditAction =
+        kp.trangThai === 'DA_TAM_UNG'
+          ? 'TAM_UNG_KINH_PHI'
+          : kp.trangThai === 'DA_QUYET_TOAN'
+            ? 'QUYET_TOAN_KINH_PHI'
+            : 'DUYET_DU_TOAN_KINH_PHI';
+      const auditEnvelope = buildEventEnvelope({
+        eventType: EVENT_CATALOG.EV_11.eventType,
+        producer: 'topic-service',
+        data: {
+          nguoiThucHien: actor,
+          vaiTro: user.role,
+          hanhDong: auditAction,
+          doiTuong: `KinhPhiDeTai:${deTai.maDeTai}`,
+          ketQua: 'THANH_CONG',
+        },
+      });
+      void this.rabbitmq
+        .publish(EVENT_CATALOG.EV_11.routingKey, auditEnvelope)
+        .catch(() => undefined);
+    }
+
     return this.xemKinhPhi(maDeTai, user, auth);
   }
 

@@ -218,6 +218,79 @@ export class EventHandlerService {
         break;
       }
 
+      case 'KinhPhiCapNhat': {
+        const fmtMoney = (v: unknown) =>
+          `${Math.round(Number(v || 0)).toLocaleString('vi-VN')} đ`;
+        const maDeTai = data.maDeTai || '';
+        const tenDeTai = data.tenDeTai || `Đề tài #${maDeTai}`;
+        const tong = fmtMoney(data.tongDuToan);
+        const daCap = fmtMoney(data.soTienDaCap);
+        const maSV = data.maSVDaiDien ? String(data.maSVDaiDien).trim() : '';
+        const tenSV = data.tenSVDaiDien ? String(data.tenSVDaiDien).trim() : '';
+        const maGV = data.maGV ? String(data.maGV).trim() : '';
+        const trangThai = String(data.trangThai || '').toUpperCase();
+
+        if (trangThai === 'DA_DUYET_DU_TOAN') {
+          if (maSV) {
+            await this.taoThongBao({
+              maNguoiNhan: maSV,
+              loai: eventType,
+              tieuDe: `Dự toán kinh phí đề tài #${maDeTai} đã được duyệt`,
+              noiDung: `Dự toán kinh phí (${tong}) cho đề tài "${tenDeTai}" đã được Nhà trường phê duyệt. Khi nhóm bắt đầu triển khai, Nhà trường sẽ tạm ứng đợt 1 (50%) qua tài khoản thẻ sinh viên liên kết ngân hàng BIDV gắn với MSSV ${maSV}.`,
+              maSuKien: eventId,
+            });
+          }
+          if (maGV) {
+            await this.taoThongBao({
+              maNguoiNhan: maGV,
+              loai: eventType,
+              tieuDe: `Dự toán kinh phí đề tài #${maDeTai} đã được duyệt`,
+              noiDung: `Dự toán kinh phí (${tong}) cho đề tài "${tenDeTai}" đã được Quản trị viên phê duyệt.`,
+              maSuKien: eventId,
+            });
+          }
+        } else if (trangThai === 'DA_TAM_UNG') {
+          if (maSV) {
+            await this.taoThongBao({
+              maNguoiNhan: maSV,
+              loai: eventType,
+              tieuDe: `Thông báo tạm ứng kinh phí đề tài #${maDeTai}`,
+              noiDung: `Nhà trường đã duyệt tạm ứng đợt 1 (${daCap} / ${tong}) cho đề tài "${tenDeTai}". Kinh phí sẽ được Phòng Kế hoạch – Tài chính chuyển khoản vào tài khoản thẻ sinh viên liên kết ngân hàng BIDV gắn với MSSV ${maSV}. Vui lòng kiểm tra thông tin thẻ hoặc liên hệ Phòng KH-TC nếu cần xác minh lại số tài khoản.`,
+              maSuKien: eventId,
+            });
+          }
+          if (maGV) {
+            await this.taoThongBao({
+              maNguoiNhan: maGV,
+              loai: eventType,
+              tieuDe: `Đề tài #${maDeTai} đã được duyệt tạm ứng kinh phí`,
+              noiDung: `Đề tài "${tenDeTai}" đã được duyệt tạm ứng ${daCap} / ${tong} (giải ngân qua tài khoản thẻ SV liên kết BIDV của trưởng nhóm ${tenSV ? `${tenSV} - ` : ''}${maSV || 'đại diện'}).`,
+              maSuKien: eventId,
+            });
+          }
+        } else if (trangThai === 'DA_QUYET_TOAN') {
+          if (maSV) {
+            await this.taoThongBao({
+              maNguoiNhan: maSV,
+              loai: eventType,
+              tieuDe: `Hoàn tất quyết toán kinh phí đề tài #${maDeTai}`,
+              noiDung: `Kinh phí đề tài "${tenDeTai}" đã được quyết toán hoàn tất (${daCap} / ${tong}). Phần kinh phí còn lại sẽ được chuyển vào tài khoản thẻ sinh viên liên kết ngân hàng BIDV gắn với MSSV ${maSV}.`,
+              maSuKien: eventId,
+            });
+          }
+          if (maGV) {
+            await this.taoThongBao({
+              maNguoiNhan: maGV,
+              loai: eventType,
+              tieuDe: `Đề tài #${maDeTai} đã hoàn tất quyết toán kinh phí`,
+              noiDung: `Kinh phí đề tài "${tenDeTai}" đã được quyết toán đủ ${daCap} / ${tong}.`,
+              maSuKien: eventId,
+            });
+          }
+        }
+        break;
+      }
+
       case 'ThaoTacQuanTrong': {
         try {
           await this.nhatKyRepo.insert({
