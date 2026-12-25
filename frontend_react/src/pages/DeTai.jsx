@@ -257,6 +257,7 @@ export default function DeTai() {
   const [totalPages, setTotalPages] = useState(1);
   const [q, setQ] = useState("");
   const [filterNganh, setFilterNganh] = useState("");
+  const [filterNamHoc, setFilterNamHoc] = useState("");
   const [filterTrangThai, setFilterTrangThai] = useState("");
   const [filterHan, setFilterHan] = useState("");
   const [loading, setLoading] = useState(true);
@@ -321,6 +322,7 @@ export default function DeTai() {
       const params = new URLSearchParams({ page: String(page), size: "10" });
       if (q.trim()) params.set("q", q.trim());
       if (filterNganh) params.set("maNganh", filterNganh);
+      if (filterNamHoc) params.set("namHoc", filterNamHoc);
       if (role !== "SV" && filterTrangThai) {
         params.set("trangThai", filterTrangThai);
       }
@@ -335,7 +337,7 @@ export default function DeTai() {
     } finally {
       setLoading(false);
     }
-  }, [page, q, filterNganh, filterTrangThai, filterHan, role, toast]);
+  }, [page, q, filterNganh, filterNamHoc, filterTrangThai, filterHan, role, toast]);
 
   useEffect(() => {
     fetchList();
@@ -390,10 +392,10 @@ export default function DeTai() {
   };
 
   useEffect(() => {
-    const reqs = [api.get("/nganh?size=100").catch(() => [])];
-    if (canManage) {
-      reqs.push(api.get("/dot-de-tai?size=100").catch(() => []));
-    }
+    const reqs = [
+      api.get("/nganh?size=100").catch(() => []),
+      api.get("/dot-de-tai?size=100").catch(() => []),
+    ];
     if (isQTV) {
       reqs.push(api.get("/giang-vien?size=100").catch(() => []));
     } else if (role === "GV" && myMaGV) {
@@ -409,17 +411,15 @@ export default function DeTai() {
       }
     }
 
-    Promise.all(reqs).then(([nganhRes, dotOrExtra, extraRes]) => {
+    Promise.all(reqs).then(([nganhRes, dotRes, extraRes, extraRes2]) => {
       setNganhList(toList(nganhRes));
-      if (canManage) {
-        setDotList(toList(dotOrExtra));
-      }
+      setDotList(toList(dotRes));
       if (isQTV) {
         setGiangVien(toList(extraRes));
       } else if (role === "GV" && extraRes) {
         setMyGvName(extraRes.hoTen || extraRes.HoTen || "");
       } else if (role === "SV") {
-        const dkList = toList(dotOrExtra);
+        const dkList = toList(extraRes);
         setApprovedTopicIds(
           new Set(
             dkList
@@ -438,7 +438,7 @@ export default function DeTai() {
               }
             : null,
         );
-        const svNganh = String(extraRes?.maNganh || extraRes?.MaNganh || "")
+        const svNganh = String(extraRes2?.maNganh || extraRes2?.MaNganh || "")
           .trim()
           .toUpperCase();
         if (svNganh) {
@@ -447,7 +447,7 @@ export default function DeTai() {
         }
       }
     });
-  }, [canManage, isQTV, myMaGV, role]);
+  }, [isQTV, myMaGV, role]);
 
   const filteredGv = useMemo(() => {
     const kw = gvSearch.trim().toLowerCase();
@@ -459,6 +459,14 @@ export default function DeTai() {
 
   const dotMap = useMemo(
     () => new Map(dotList.map((d) => [d.maDot, d])),
+    [dotList],
+  );
+
+  const namHocOptions = useMemo(
+    () =>
+      [...new Set(dotList.map((d) => (d.namHoc || "").trim()).filter(Boolean))]
+        .sort()
+        .reverse(),
     [dotList],
   );
 
@@ -1041,6 +1049,20 @@ export default function DeTai() {
             </option>
           ))}
         </select>
+        <select
+          value={filterNamHoc}
+          onChange={(e) => {
+            setPage(1);
+            setFilterNamHoc(e.target.value);
+          }}
+        >
+          <option value="">Tất cả năm học</option>
+          {namHocOptions.map((nh) => (
+            <option key={nh} value={nh}>
+              Năm học {nh}
+            </option>
+          ))}
+        </select>
         {role !== "SV" && (
           <>
             <select
@@ -1086,7 +1108,7 @@ export default function DeTai() {
                 <tr>
                   <th className="dt-col-id">Mã</th>
                   <th className="dt-col-title">Tên đề tài</th>
-                  <th>Ngành / Đợt</th>
+                  <th>Ngành / Năm học</th>
                   <th>Giảng viên</th>
                   <th>GPA / Chỉ tiêu</th>
                   {canManage && <th>Trùng AI</th>}
@@ -1123,13 +1145,21 @@ export default function DeTai() {
                       </td>
                       <td className="dt-col-wrap">
                         <strong>{item.maNganh || "—"}</strong>
+                        {(item.namHoc || dotInfo?.namHoc) && (
+                          <div>
+                            <span className="dt-year-tag">
+                              {item.namHoc || dotInfo?.namHoc}
+                            </span>
+                          </div>
+                        )}
                         <div>
                           <small>
-                            {dotInfo
-                              ? dotInfo.tenDot
-                              : item.maDot
-                                ? `Đợt ${item.maDot}`
-                                : "—"}
+                            {item.tenDot ||
+                              (dotInfo
+                                ? dotInfo.tenDot
+                                : item.maDot
+                                  ? `Đợt ${item.maDot}`
+                                  : "—")}
                           </small>
                         </div>
                       </td>
@@ -2151,7 +2181,17 @@ export default function DeTai() {
                 {svDetailTarget.maGV ? ` (${svDetailTarget.maGV})` : ""}
               </div>
               <div>
-                <strong>Ngành:</strong> {svDetailTarget.maNganh || "—"} &nbsp;|&nbsp;{" "}
+                <strong>Ngành:</strong> {svDetailTarget.maNganh || "—"}
+                {(svDetailTarget.namHoc ||
+                  dotMap.get(svDetailTarget.maDot)?.namHoc) && (
+                  <>
+                    {" "}
+                    &nbsp;|&nbsp; <strong>Năm học:</strong>{" "}
+                    {svDetailTarget.namHoc ||
+                      dotMap.get(svDetailTarget.maDot)?.namHoc}
+                  </>
+                )}{" "}
+                &nbsp;|&nbsp;{" "}
                 <strong>Yêu cầu:</strong> GPA ≥ {svDetailTarget.gpaYeuCau ?? 0}{" "}
                 &nbsp;|&nbsp; <strong>Chỉ tiêu:</strong>{" "}
                 {svDetailTarget.soDaDuyet ?? 0}/{svDetailTarget.chiTieu ?? 1}{" "}

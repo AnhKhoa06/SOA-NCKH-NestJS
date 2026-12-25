@@ -38,6 +38,7 @@ function ThongKeDeTai() {
 
   const [loading, setLoading] = useState(true);
   const [nganhList, setNganhList] = useState([]);
+  const [namHocList, setNamHocList] = useState([]);
   const [data, setData] = useState({
     data: [],
     total: 0,
@@ -60,6 +61,7 @@ function ThongKeDeTai() {
 
   const [filter, setFilter] = useState(() => ({
     maNganh: searchParams.get("maNganh") || "",
+    namHoc: searchParams.get("namHoc") || "",
     maGV: searchParams.get("maGV") || "",
     trangThai: searchParams.get("trangThai") || "",
     tinhTrangHan: searchParams.get("tinhTrangHan") || "",
@@ -67,10 +69,19 @@ function ThongKeDeTai() {
   }));
 
   useEffect(() => {
-    api
-      .get("/nganh?size=100")
-      .then((res) => setNganhList(Array.isArray(res) ? res : res?.data || []))
-      .catch(() => null);
+    Promise.all([
+      api.get("/nganh?size=100").catch(() => []),
+      api.get("/dot-de-tai?size=100").catch(() => []),
+    ]).then(([nganhRes, dotRes]) => {
+      setNganhList(Array.isArray(nganhRes) ? nganhRes : nganhRes?.data || []);
+      const dots = Array.isArray(dotRes) ? dotRes : dotRes?.data || [];
+      const years = [
+        ...new Set(dots.map((d) => (d.namHoc || "").trim()).filter(Boolean)),
+      ]
+        .sort()
+        .reverse();
+      setNamHocList(years);
+    });
   }, []);
 
   const loadData = useCallback(async () => {
@@ -81,6 +92,7 @@ function ThongKeDeTai() {
         size: "15",
       });
       if (filter.maNganh) params.set("maNganh", filter.maNganh);
+      if (filter.namHoc) params.set("namHoc", filter.namHoc);
       if (filter.maGV && isQtv) params.set("maGV", filter.maGV);
       if (filter.trangThai) params.set("trangThai", filter.trangThai);
       if (filter.tinhTrangHan) params.set("tinhTrangHan", filter.tinhTrangHan);
@@ -110,6 +122,7 @@ function ThongKeDeTai() {
       toast.info("Đang tạo file xuất...");
       const params = new URLSearchParams({ loai: "de-tai", dinhDang: "json" });
       if (filter.maNganh) params.set("maNganh", filter.maNganh);
+      if (filter.namHoc) params.set("namHoc", filter.namHoc);
       const res = await api.get(`/bao-cao/xuat?${params}`);
 
       if (res?.data && res.data.length > 0) {
@@ -380,6 +393,19 @@ function ThongKeDeTai() {
           )}
         </select>
 
+        <select
+          value={filter.namHoc}
+          onChange={(e) => setFilter((f) => ({ ...f, namHoc: e.target.value, page: 1 }))}
+          style={{ padding: "7px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }}
+        >
+          <option value="">-- Tất cả năm học --</option>
+          {namHocList.map((nh) => (
+            <option key={nh} value={nh}>
+              Năm học {nh}
+            </option>
+          ))}
+        </select>
+
         {isQtv && (
           <input
             type="text"
@@ -427,10 +453,10 @@ function ThongKeDeTai() {
           ))}
         </select>
 
-        {(filter.maNganh || filter.maGV || filter.trangThai || filter.tinhTrangHan) && (
+        {(filter.maNganh || filter.namHoc || filter.maGV || filter.trangThai || filter.tinhTrangHan) && (
           <button
             onClick={() => {
-              setFilter({ maNganh: "", maGV: "", trangThai: "", tinhTrangHan: "", page: 1 });
+              setFilter({ maNganh: "", namHoc: "", maGV: "", trangThai: "", tinhTrangHan: "", page: 1 });
               setSearchParams({});
             }}
             style={{
@@ -468,7 +494,7 @@ function ThongKeDeTai() {
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "70px" }}>MÃ</th>
                   <th style={{ padding: "12px 16px", textAlign: "left" }}>TÊN ĐỀ TÀI</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "110px" }}>GVHD</th>
-                  <th style={{ padding: "12px 16px", textAlign: "left", width: "100px" }}>NGÀNH</th>
+                  <th style={{ padding: "12px 16px", textAlign: "left", width: "125px" }}>NGÀNH / NĂM</th>
                   <th style={{ padding: "12px 16px", textAlign: "center", width: "100px" }}>CHỈ TIÊU</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "150px" }}>TỶ LỆ LẤP ĐẦY</th>
                   <th style={{ padding: "12px 16px", textAlign: "left", width: "190px" }}>LỘ TRÌNH & HẠN</th>
@@ -506,6 +532,13 @@ function ThongKeDeTai() {
                         <span style={{ padding: "3px 8px", background: "#f1f5f9", borderRadius: "6px", fontWeight: 500, fontSize: "12px" }}>
                           {row.maNganh || "Chung"}
                         </span>
+                        {row.namHoc && (
+                          <div style={{ marginTop: 4 }}>
+                            <span style={{ padding: "2px 7px", background: "#eff6ff", color: "#1d4ed8", borderRadius: "6px", fontWeight: 600, fontSize: "11px", whiteSpace: "nowrap" }}>
+                              {row.namHoc}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600, whiteSpace: "nowrap" }}>
                         <span style={{ color: "#2563eb" }}>{row.soDaDuyet}</span> / {row.chiTieu}

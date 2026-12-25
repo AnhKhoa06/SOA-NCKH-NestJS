@@ -39,6 +39,11 @@ export class QueryDeTaiDto {
   maDot?: number;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  namHoc?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)

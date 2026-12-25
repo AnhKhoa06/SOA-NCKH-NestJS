@@ -467,6 +467,7 @@ export class ReportService {
       maGV?: string;
       trangThai?: string;
       tinhTrangHan?: string;
+      namHoc?: string;
       page?: number;
       size?: number;
     },
@@ -544,6 +545,15 @@ export class ReportService {
         })) as DeTaiBanSao[];
     }
 
+    // Lọc theo năm học (từ thông tin đợt đề tài live của Topic Service)
+    const filterNamHoc = (filter.namHoc || '').trim();
+    if (filterNamHoc) {
+      allMatched = allMatched.filter((dt) => {
+        const live = liveTopicMap.get(Number(dt.MaDeTai));
+        return String(live?.namHoc || '').trim() === filterNamHoc;
+      });
+    }
+
     // Tính toán số liệu thống kê (kèm tình trạng hạn)
     let tongChiTieu = 0;
     let tongDaDuyet = 0;
@@ -598,6 +608,9 @@ export class ReportService {
         maGV: dt.MaGV,
         giangVienHuongDan: live?.giangVienHuongDan || null,
         maNganh: dt.MaNganh,
+        maDot: live?.maDot ?? null,
+        tenDot: live?.tenDot || null,
+        namHoc: live?.namHoc || null,
         chiTieu: dt.ChiTieu,
         soDaDuyet: dt.SoDaDuyet,
         soChoTrong: Math.max(0, dt.ChiTieu - dt.SoDaDuyet),
@@ -1108,6 +1121,7 @@ export class ReportService {
           user,
           {
             maNganh: options.maNganh,
+            namHoc: options.namHoc,
             size: maxRows,
           },
           auth,

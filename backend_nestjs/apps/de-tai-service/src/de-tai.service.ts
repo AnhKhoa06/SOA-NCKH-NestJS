@@ -562,6 +562,8 @@ export class DeTaiService {
 
     return {
       ...deTai,
+      tenDot: dot?.tenDot ?? null,
+      namHoc: dot?.namHoc ?? null,
       soChoConLai: Math.max(0, Number(deTai.chiTieu) - Number(deTai.soDaDuyet ?? 0)),
       ngayMoDangKy: dot?.ngayMoDangKy ? new Date(dot.ngayMoDangKy).toISOString() : null,
       ngayDongDangKy: dot?.ngayDongDangKy ? new Date(dot.ngayDongDangKy).toISOString() : null,
@@ -615,6 +617,18 @@ export class DeTaiService {
     }
     if (query.maDot !== undefined) {
       qb.andWhere('dt.maDot = :maDot', { maDot: query.maDot });
+    }
+    const filterNamHoc = (query.namHoc ?? '').trim();
+    if (filterNamHoc) {
+      const matchingDots = await this.dotRepository.find({
+        where: { namHoc: filterNamHoc },
+        select: { maDot: true },
+      });
+      const dotIds = matchingDots.map((d) => d.maDot);
+      if (dotIds.length === 0) {
+        return { data: [], page, size, total: 0, totalPages: 0 };
+      }
+      qb.andWhere('dt.maDot IN (:...namHocDotIds)', { namHocDotIds: dotIds });
     }
 
     const filterHan = (query.tinhTrangHan ?? '').trim().toUpperCase();
