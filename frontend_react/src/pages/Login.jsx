@@ -64,7 +64,7 @@ function Login({ onLogin }) {
                 <User size={18} className="input-icon" />
                 <input
                   type="text"
-                  placeholder="VD: 4651050119, GV001 hoặc admin"
+                  placeholder="Nhập tên đăng nhập"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
