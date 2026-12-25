@@ -235,11 +235,21 @@ export default function HoiDong() {
     const list = studentGroups[String(maDeTai)] || [];
     if (compact) {
       return (
-        <div className="hd-hint" style={{ marginTop: 4 }}>
-          <strong>Nhóm SV ({list.length}):</strong>{" "}
-          {list.length === 0
-            ? "Chưa có sinh viên được duyệt"
-            : list.map(formatStudentLabel).join(", ")}
+        <div className="hd-hint hd-sv-inline" style={{ marginTop: 4 }}>
+          <strong className="hd-sv-inline-label">
+            Nhóm SV ({list.length}):
+          </strong>
+          {list.length === 0 ? (
+            <span>Chưa có sinh viên được duyệt</span>
+          ) : (
+            <div className="hd-sv-inline-list">
+              {list.map((sv, idx) => (
+                <div key={sv.maSV || idx} className="hd-sv-inline-item">
+                  {formatStudentLabel(sv)}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       );
     }

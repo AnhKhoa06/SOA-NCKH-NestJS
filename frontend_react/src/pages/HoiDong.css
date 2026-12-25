@@ -81,6 +81,28 @@
   margin-top: 2px;
 }
 
+.hd-sv-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.hd-sv-inline-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.hd-sv-inline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-sv-inline-item {
+  white-space: nowrap;
+}
+
 .hd-ai-section {
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -397,5 +419,9 @@
     align-items: flex-start;
     gap: 6px;
     font-size: 13px;
+  }
+
+  .hd-sv-inline-item {
+    white-space: normal;
   }
 }
