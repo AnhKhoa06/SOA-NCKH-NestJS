@@ -1868,15 +1868,48 @@ export default function DeTai() {
               <div>
                 <strong>
                   Nhóm sinh viên thực hiện ({detailStudents.length}):
-                </strong>{" "}
-                {detailStudents.length === 0
-                  ? "Chưa có sinh viên được duyệt"
-                  : detailStudents
-                      .map(
-                        (sv) =>
-                          `${sv.hoTen ? `${sv.hoTen} (` : ""}${sv.maSV}${sv.lop ? ` • ${sv.lop}` : ""}${sv.hoTen ? ")" : ""}${sv.vaiTroNhom === "TRUONG_NHOM" ? " ★ Trưởng nhóm" : ""}`,
+                </strong>
+                {detailStudents.length === 0 ? (
+                  <span style={{ color: "#64748b", marginLeft: 6 }}>
+                    Chưa có sinh viên được duyệt
+                  </span>
+                ) : (
+                  <div className="dt-group-list">
+                    {[...detailStudents]
+                      .sort((a, b) =>
+                        a.vaiTroNhom === "TRUONG_NHOM"
+                          ? -1
+                          : b.vaiTroNhom === "TRUONG_NHOM"
+                            ? 1
+                            : 0,
                       )
-                      .join(", ")}
+                      .map((sv, idx) => {
+                        const isLeader = sv.vaiTroNhom === "TRUONG_NHOM";
+                        return (
+                          <div
+                            key={sv.maSV || idx}
+                            className={`dt-group-row ${isLeader ? "is-leader" : ""}`}
+                          >
+                            <div className="dt-group-main">
+                              <span className="dt-group-index">{idx + 1}</span>
+                              <span className="dt-group-name">
+                                {sv.hoTen || sv.maSV}
+                              </span>
+                              <span className="dt-group-meta">
+                                {sv.maSV}
+                                {sv.lop ? ` • ${sv.lop}` : ""}
+                              </span>
+                            </div>
+                            <span
+                              className={`dt-group-role ${isLeader ? "leader" : "member"}`}
+                            >
+                              {isLeader ? "★ Trưởng nhóm" : "Thành viên"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
               </div>
               {canManage && (
                 <div>
