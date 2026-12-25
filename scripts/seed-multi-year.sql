@@ -2,6 +2,7 @@
 -- An toàn chạy nhiều lần (idempotent): chỉ tạo đợt nếu chưa có năm học đó,
 -- và chỉ chuyển một số đề tài ĐÃ NGHIỆM THU sang năm 2024-2025 / 2025-2026, không đụng đề tài đang mở/đang làm của 2026-2027.
 
+SET NAMES utf8mb4;
 USE qldatn_detai;
 
 INSERT INTO DotDeTai (TenDot, NamHoc, NgayMoDangKy, NgayDongDangKy, HanTienDo, HanTongKet, NgayNghiemThu, TrangThai)
@@ -15,6 +16,9 @@ SELECT 'Đợt NCKH Năm học 2025-2026', '2025-2026',
        '2025-09-05 08:00:00', '2025-10-01 23:59:59',
        '2025-12-01 23:59:59', '2026-01-15 23:59:59', '2026-01-31 23:59:59', 'DA_DONG'
 WHERE NOT EXISTS (SELECT 1 FROM DotDeTai WHERE NamHoc = '2025-2026');
+
+UPDATE DotDeTai SET TenDot = 'Đợt NCKH Năm học 2024-2025' WHERE NamHoc = '2024-2025';
+UPDATE DotDeTai SET TenDot = 'Đợt NCKH Năm học 2025-2026' WHERE NamHoc = '2025-2026';
 
 SET @dot2425 = (SELECT MaDot FROM DotDeTai WHERE NamHoc = '2024-2025' ORDER BY MaDot ASC LIMIT 1);
 SET @dot2526 = (SELECT MaDot FROM DotDeTai WHERE NamHoc = '2025-2026' ORDER BY MaDot ASC LIMIT 1);
