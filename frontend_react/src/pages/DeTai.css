@@ -852,7 +852,9 @@ button.dt-ai-trigger-btn:hover {
   .dt-preview-modal-scope .modal {
     width: 96vw;
     max-width: 96vw;
+    height: 90vh;
     height: 90dvh;
+    max-height: 90vh;
     max-height: 90dvh;
   }
 

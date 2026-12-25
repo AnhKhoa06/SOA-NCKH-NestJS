@@ -1070,6 +1070,7 @@ body {
     top: 0;
     left: 0;
     bottom: 0;
+    height: 100vh;
     height: 100dvh;
     width: 276px;
     max-width: 84vw;
@@ -1247,6 +1248,7 @@ body {
 
   .modal {
     max-width: 100%;
+    max-height: 92vh;
     max-height: 92dvh;
     border-radius: 14px;
   }

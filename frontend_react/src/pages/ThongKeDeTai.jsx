@@ -597,8 +597,10 @@ function ThongKeDeTai() {
           <div
             style={{
               display: "flex",
+              flexWrap: "wrap",
               justifyContent: "space-between",
               alignItems: "center",
+              gap: "10px",
               padding: "14px 20px",
               borderTop: "1px solid #f1f5f9",
             }}
@@ -608,6 +610,8 @@ function ThongKeDeTai() {
             </div>
             <div style={{ display: "flex", gap: "6px" }}>
               <button
+                type="button"
+                className="btn-secondary"
                 disabled={data.page <= 1}
                 onClick={() => setFilter((f) => ({ ...f, page: f.page - 1 }))}
                 style={{
@@ -615,6 +619,7 @@ function ThongKeDeTai() {
                   borderRadius: "6px",
                   border: "1px solid #cbd5e1",
                   background: "white",
+                  color: "#334155",
                   cursor: data.page <= 1 ? "not-allowed" : "pointer",
                   fontSize: "12px",
                 }}
@@ -622,6 +627,8 @@ function ThongKeDeTai() {
                 Trước
               </button>
               <button
+                type="button"
+                className="btn-secondary"
                 disabled={data.page >= data.totalPages}
                 onClick={() => setFilter((f) => ({ ...f, page: f.page + 1 }))}
                 style={{
@@ -629,6 +636,7 @@ function ThongKeDeTai() {
                   borderRadius: "6px",
                   border: "1px solid #cbd5e1",
                   background: "white",
+                  color: "#334155",
                   cursor: data.page >= data.totalPages ? "not-allowed" : "pointer",
                   fontSize: "12px",
                 }}

@@ -165,6 +165,7 @@
 
 @media (max-width: 900px) {
   .main-area {
+    height: 100vh;
     height: 100dvh;
   }
   .topbar {
