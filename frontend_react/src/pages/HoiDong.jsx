@@ -805,10 +805,10 @@ export default function HoiDong() {
                             <button
                               type="button"
                               className="btn-edit"
+                              style={{ whiteSpace: "nowrap" }}
                               title="Nhập / sửa điểm nghiệm thu"
                               onClick={() => openScoreModal(hd)}
                             >
-                              <ClipboardCheck size={15} />
                               Chấm điểm
                             </button>
                           )}
@@ -816,6 +816,7 @@ export default function HoiDong() {
                           {canFinalizeScores && (
                             <button
                               type="button"
+                              style={{ whiteSpace: "nowrap" }}
                               title="Chủ tịch chốt điểm và kết luận nghiệm thu"
                               onClick={() => setChotDiemTarget(hd)}
                             >

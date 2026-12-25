@@ -8,6 +8,15 @@
   border-collapse: collapse;
 }
 
+.hd-table .table-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.hd-table .table-actions button {
+  white-space: nowrap;
+}
+
 .hd-filter-bar {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

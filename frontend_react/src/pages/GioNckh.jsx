@@ -319,21 +319,21 @@ function GioNckh() {
                     <thead>
                       <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                         <th style={{ padding: "10px 14px", textAlign: "left" }}>HỘI ĐỒNG</th>
-                        <th style={{ padding: "10px 14px", textAlign: "left", width: "140px" }}>VAI TRÒ</th>
-                        <th style={{ padding: "10px 14px", textAlign: "right", width: "90px" }}>QUY ĐỔI</th>
+                        <th style={{ padding: "10px 14px", textAlign: "left", whiteSpace: "nowrap" }}>VAI TRÒ</th>
+                        <th style={{ padding: "10px 14px", textAlign: "right", width: "90px", whiteSpace: "nowrap" }}>QUY ĐỔI</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.danhSachHoiDong.map((hd, i) => (
                         <tr key={i} style={{ borderBottom: "1px solid #f8fafc" }}>
-                          <td style={{ padding: "10px 14px", color: "#334155" }}>
+                          <td style={{ padding: "10px 14px", color: "#334155", whiteSpace: "nowrap" }}>
                             Hội đồng #{hd.maHoiDong}
                             <div style={{ fontSize: "11px", color: "#94a3b8" }}>
                               {new Date(hd.ngayHop).toLocaleDateString("vi-VN")}
                             </div>
                           </td>
-                          <td style={{ padding: "10px 14px" }}>
-                            <span style={{ padding: "3px 8px", background: "#f1f5f9", borderRadius: "6px", fontSize: "12px", fontWeight: 500 }}>
+                          <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
+                            <span style={{ display: "inline-block", whiteSpace: "nowrap", padding: "3px 10px", background: "#f1f5f9", borderRadius: "6px", fontSize: "12px", fontWeight: 500 }}>
                               {VAI_TRO_HOI_DONG[hd.vaiTro] || hd.vaiTro}
                             </span>
                           </td>
