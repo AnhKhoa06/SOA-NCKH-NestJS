@@ -75,14 +75,19 @@ async function bootstrap() {
 
   // CORS tập trung tại Gateway. Phải đăng ký trước mọi middleware khác để
   // preflight (OPTIONS) được trả lời ngay, không bị chuyển tiếp xuống dịch vụ.
+  const corsRaw = (config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173').trim();
+  const corsOrigin =
+    corsRaw === '*'
+      ? true
+      : corsRaw.split(',').map((o) => o.trim()).filter(Boolean);
   app.enableCors({
-    origin: (config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173')
-      .split(',')
-      .map((o) => o.trim()),
+    origin: corsOrigin,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-Id'],
     exposedHeaders: ['X-Correlation-Id'],
   });
+
+  const swaggerServerUrl = (config.get<string>('SWAGGER_SERVER_URL') ?? '/').trim() || '/';
 
   const jwt = app.get(JwtService);
   const secret = config.get<string>('JWT_ACCESS_SECRET');
@@ -164,7 +169,7 @@ async function bootstrap() {
         description: spec?.info?.description ?? '',
         version: spec?.info?.version ?? '1.0.0',
       },
-      servers: [{ url: '/', description: 'API Gateway' }],
+      servers: [{ url: swaggerServerUrl, description: 'API Gateway' }],
       paths,
       components: {
         ...(spec?.components ?? {}),
@@ -423,7 +428,7 @@ async function bootstrap() {
             : 'Tổng hợp đầy đủ OpenAPI 3.0 từ tất cả 7 dịch vụ trong hệ thống SOA-NCKH (FR-24).',
         version: '1.0.0',
       },
-      servers: [{ url: '/', description: 'API Gateway (cổng 3000)' }],
+      servers: [{ url: swaggerServerUrl, description: 'API Gateway (cổng 3000)' }],
       paths: mergedPaths,
       components: {
         schemas: mergedSchemas,

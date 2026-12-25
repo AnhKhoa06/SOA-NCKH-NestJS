@@ -1,0 +1,4 @@
+# Biến môi trường & tệp sao lưu cục bộ (không đẩy lên GitHub)
+.env
+demo-backup.sql
+*.sql.gz

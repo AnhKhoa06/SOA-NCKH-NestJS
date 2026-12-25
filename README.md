@@ -139,6 +139,17 @@ Sau khi các container lên trạng thái `healthy`, mở trình duyệt:
 > ```
 > Giao diện quản trị RabbitMQ: http://localhost:15672 (`guest` / `guest`).
 
+### Triển khai Production lên Cloud VM (1 cổng 80 duy nhất — Đợt 3)
+
+Để triển khai lên máy chủ Cloud miễn phí (Azure for Students / DigitalOcean / GCP Free Trial) với Nginx tự reverse-proxy `/api/*`, `/health`, `/api-docs` sang API Gateway:
+
+```bash
+chmod +x scripts/deploy-cloud.sh scripts/import-demo-db.sh
+./scripts/deploy-cloud.sh
+```
+
+Xem hướng dẫn chi tiết từng bước (tạo VM miễn phí, xuất/nạp dữ liệu demo `scripts/export-demo-db.js`, bật Gemini LLM thật) tại [docs/HUONG_DAN_DEPLOY_CLOUD.md](docs/HUONG_DAN_DEPLOY_CLOUD.md).
+
 ## Hướng dẫn chạy cục bộ từng dịch vụ (sau khi clone)
 
 1. **Clone và cài thư viện:**
