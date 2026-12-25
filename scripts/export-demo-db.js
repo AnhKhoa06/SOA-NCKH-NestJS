@@ -55,7 +55,8 @@ function escapeSqlValue(val) {
   if (typeof val === 'boolean') return val ? '1' : '0';
   if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'NULL';
   if (Buffer.isBuffer(val)) return `X'${val.toString('hex')}'`;
-  const str = String(val)
+  const raw = typeof val === 'object' ? JSON.stringify(val) : String(val);
+  const str = raw
     .replace(/\\/g, '\\\\')
     .replace(/'/g, "\\'")
     .replace(/\r/g, '\\r')
