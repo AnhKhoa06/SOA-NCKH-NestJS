@@ -28,6 +28,9 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Ho_Chi_Minh
+
 COPY --from=builder /app/dist-all ./dist/apps
 RUN mkdir -p /app/uploads
 

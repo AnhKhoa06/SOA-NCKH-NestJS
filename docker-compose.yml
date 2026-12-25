@@ -21,6 +21,7 @@ x-backend-common: &backend-common
       condition: service_healthy
 
 x-backend-env: &backend-env
+  TZ: Asia/Ho_Chi_Minh
   DB_HOST: mysql
   DB_PORT: "3306"
   DB_USER: root
@@ -212,6 +213,7 @@ services:
     container_name: soa-nckh-ai
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       PORT: "3007"
       HOST: "0.0.0.0"
       LOG_LEVEL: INFO
