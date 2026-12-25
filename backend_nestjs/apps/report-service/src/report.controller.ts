@@ -105,6 +105,10 @@ export class ReportController {
     @Query('dinhDang') dinhDang?: 'xlsx' | 'csv' | 'json',
     @Query('namHoc') namHoc?: string,
     @Query('maNganh') maNganh?: string,
+    @Query('maGV') maGV?: string,
+    @Query('trangThai') trangThai?: string,
+    @Query('tinhTrangHan') tinhTrangHan?: string,
+    @Query('lop') lop?: string,
     @Res() res?: Response,
     @Headers('authorization') auth?: string,
   ) {
@@ -115,6 +119,10 @@ export class ReportController {
         dinhDang,
         namHoc,
         maNganh,
+        maGV,
+        trangThai,
+        tinhTrangHan,
+        lop,
       },
       auth,
     );

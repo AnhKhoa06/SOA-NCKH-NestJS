@@ -86,33 +86,43 @@ function ThongKeSinhVien() {
         dinhDang: "json",
       });
       if (filter.maNganh) params.set("maNganh", filter.maNganh);
+      if (filter.lop) params.set("lop", filter.lop);
       const res = await api.get(`/bao-cao/xuat?${params}`);
 
       if (res?.data && res.data.length > 0) {
-        const keys = ["maSV", "hoTen", "lop", "maNganh", "gpa", "trangThai"];
-        const headers = ["Mã SV", "Họ và tên", "Lớp", "Ngành", "GPA", "Trạng thái"];
+        const headers = [
+          "STT",
+          "Mã SV",
+          "Họ và tên",
+          "Lớp",
+          "Mã ngành",
+          "GPA",
+          "Tình trạng đăng ký",
+        ];
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csvRows = res.data.map((row, idx) => [
+          idx + 1,
+          row.maSV || "",
+          row.hoTen || "",
+          row.lop || "",
+          row.maNganh || "",
+          row.gpa != null ? Number(row.gpa).toFixed(2) : "",
+          "Chưa đăng ký",
+        ]);
         const csvContent =
           "\uFEFF" +
-          headers.join(",") +
-          "\r\n" +
-          res.data
-            .map((row) =>
-              keys
-                .map((k) => `"${String(row[k] ?? "").replace(/"/g, '""')}"`)
-                .join(","),
-            )
-            .join("\r\n");
+          [headers, ...csvRows].map((r) => r.map(esc).join(",")).join("\r\n");
 
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `SinhVien_ChuaDangKy_${Date.now()}.csv`;
+        a.download = `SinhVien_ChuaDangKy_${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        toast.success("Xuất danh sách sinh viên thành công!");
+        toast.success(`Đã xuất ${res.data.length} sinh viên chưa đăng ký!`);
       } else {
-        toast.warning("Không có sinh viên chưa đăng ký trong danh sách");
+        toast.warning("Không có sinh viên chưa đăng ký phù hợp bộ lọc");
       }
     } catch (err) {
       toast.error(err.message || "Lỗi khi xuất danh sách");

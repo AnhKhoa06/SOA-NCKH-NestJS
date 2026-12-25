@@ -123,33 +123,83 @@ function ThongKeDeTai() {
       const params = new URLSearchParams({ loai: "de-tai", dinhDang: "json" });
       if (filter.maNganh) params.set("maNganh", filter.maNganh);
       if (filter.namHoc) params.set("namHoc", filter.namHoc);
+      if (filter.maGV && isQtv) params.set("maGV", filter.maGV);
+      if (filter.trangThai) params.set("trangThai", filter.trangThai);
+      if (filter.tinhTrangHan) params.set("tinhTrangHan", filter.tinhTrangHan);
       const res = await api.get(`/bao-cao/xuat?${params}`);
 
       if (res?.data && res.data.length > 0) {
-        // Xuất file CSV từ dữ liệu json trả về
-        const keys = Object.keys(res.data[0]);
+        const HAN_LABEL = {
+          DA_HOAN_THANH: "Đã hoàn thành",
+          DUNG_HAN: "Đúng hạn",
+          SAP_DEN_HAN: "Sắp đến hạn",
+          QUA_HAN: "Quá hạn",
+          CHUA_CO_HAN: "Chưa có hạn",
+        };
+        const headers = [
+          "STT",
+          "Mã đề tài",
+          "Tên đề tài",
+          "Năm học",
+          "Đợt đề tài",
+          "Mã ngành",
+          "Mã GV",
+          "Giảng viên hướng dẫn",
+          "Chỉ tiêu",
+          "Đã duyệt",
+          "Còn trống",
+          "Tỷ lệ lấp đầy (%)",
+          "Bắt đầu thực hiện",
+          "Hạn báo cáo tiến độ",
+          "Hạn nghiệm thu/KT",
+          "Tình trạng hạn",
+          "Kinh phí dự toán (VNĐ)",
+          "Kinh phí đã cấp (VNĐ)",
+          "Trạng thái kinh phí",
+          "Trạng thái đề tài",
+        ];
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csvRows = res.data.map((row, idx) => [
+          idx + 1,
+          `#${row.maDeTai}`,
+          row.tenDeTai || "",
+          row.namHoc || "",
+          row.tenDot || "",
+          row.maNganh || "",
+          row.maGV || "",
+          row.giangVienHuongDan || "",
+          row.chiTieu ?? 0,
+          row.soDaDuyet ?? 0,
+          row.soChoTrong ?? 0,
+          row.tyLeLapDay ?? 0,
+          row.ngayBatDauThucHien ? fmtDate(row.ngayBatDauThucHien) : "",
+          row.hanBaoCaoTienDo ? fmtDate(row.hanBaoCaoTienDo) : "",
+          row.hanKetThuc ? fmtDate(row.hanKetThuc) : "",
+          HAN_LABEL[row.tinhTrangHan] || row.tinhTrangHan || "",
+          Number(row.kinhPhiDuToan || 0),
+          Number(row.kinhPhiDaCap || 0),
+          row.trangThaiKinhPhi
+            ? TRANG_THAI_KINH_PHI_MAP[row.trangThaiKinhPhi]?.label ||
+              row.trangThaiKinhPhi
+            : "Chưa lập",
+          TRANG_THAI_MAP[row.trangThai]?.label || row.trangThai || "",
+        ]);
+
         const csvContent =
           "\uFEFF" +
-          keys.join(",") +
-          "\r\n" +
-          res.data
-            .map((row) =>
-              keys
-                .map((k) => `"${String(row[k] ?? "").replace(/"/g, '""')}"`)
-                .join(","),
-            )
-            .join("\r\n");
+          [headers, ...csvRows].map((r) => r.map(esc).join(",")).join("\r\n");
 
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `BaoCao_DeTai_${Date.now()}.csv`;
+        const suffix = filter.namHoc ? `_${filter.namHoc}` : "";
+        a.download = `BaoCao_ThongKe_DeTai${suffix}_${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        toast.success("Xuất file báo cáo thành công!");
+        toast.success(`Đã xuất ${res.data.length} đề tài thành công!`);
       } else {
-        toast.warning("Không có dữ liệu để xuất");
+        toast.warning("Không có dữ liệu phù hợp bộ lọc để xuất");
       }
     } catch (err) {
       toast.error(err.message || "Lỗi khi xuất báo cáo");
@@ -266,6 +316,11 @@ function ThongKeDeTai() {
           className="card"
           onClick={() => selectHanFilter("DA_HOAN_THANH")}
           style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            justifyContent: "flex-start",
+            gap: 0,
             padding: "16px",
             margin: 0,
             textAlign: "left",
@@ -283,7 +338,7 @@ function ThongKeDeTai() {
           <div style={{ fontSize: "24px", fontWeight: 700, color: "#059669", marginTop: "4px" }}>
             {data.soDeTaiHoanThanh ?? 0}
           </div>
-          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+          <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px", fontWeight: 400 }}>
             Đã nghiệm thu (bấm để lọc)
           </div>
         </button>
@@ -293,6 +348,11 @@ function ThongKeDeTai() {
           className="card"
           onClick={() => selectHanFilter("SAP_DEN_HAN")}
           style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            justifyContent: "flex-start",
+            gap: 0,
             padding: "16px",
             margin: 0,
             textAlign: "left",
@@ -310,7 +370,7 @@ function ThongKeDeTai() {
           <div style={{ fontSize: "24px", fontWeight: 700, color: "#d97706", marginTop: "4px" }}>
             {data.soDeTaiSapDenHan ?? 0}
           </div>
-          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+          <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px", fontWeight: 400 }}>
             Còn ≤ 7 ngày (bấm để lọc)
           </div>
         </button>
@@ -320,6 +380,11 @@ function ThongKeDeTai() {
           className="card"
           onClick={() => selectHanFilter("QUA_HAN")}
           style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            justifyContent: "flex-start",
+            gap: 0,
             padding: "16px",
             margin: 0,
             textAlign: "left",
@@ -337,7 +402,7 @@ function ThongKeDeTai() {
           <div style={{ fontSize: "24px", fontWeight: 700, color: "#dc2626", marginTop: "4px" }}>
             {data.soDeTaiQuaHan ?? 0}
           </div>
-          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+          <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px", fontWeight: 400 }}>
             Chưa nghiệm thu quá hạn (bấm lọc)
           </div>
         </button>

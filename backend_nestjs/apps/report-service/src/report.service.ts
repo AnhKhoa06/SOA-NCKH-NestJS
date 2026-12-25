@@ -638,9 +638,10 @@ export class ReportService {
     const tyLeLapDayTrungBinh =
       tongChiTieu > 0 ? Number(((tongDaDuyet / tongChiTieu) * 100).toFixed(1)) : 0;
 
-    // Phân trang
+    // Phân trang (cho phép tới EXPORT_MAX_ROWS khi xuất báo cáo)
+    const maxExport = Number(this.config.get('EXPORT_MAX_ROWS') ?? 5000);
     const page = Math.max(1, filter.page || 1);
-    const size = Math.min(100, Math.max(1, filter.size || 20));
+    const size = Math.min(maxExport, Math.max(1, filter.size || 20));
     const offset = (page - 1) * size;
     const paginatedData = formattedData.slice(offset, offset + size);
 
@@ -796,9 +797,10 @@ export class ReportService {
         ? Number(((soDaDangKy / allStudents.length) * 100).toFixed(1))
         : 0;
 
-    // Phân trang danh sách chưa đăng ký
+    // Phân trang danh sách chưa đăng ký (cho phép tới EXPORT_MAX_ROWS khi xuất báo cáo)
+    const maxExport = Number(this.config.get('EXPORT_MAX_ROWS') ?? 5000);
     const page = Math.max(1, filter.page || 1);
-    const size = Math.min(100, Math.max(1, filter.size || 20));
+    const size = Math.min(maxExport, Math.max(1, filter.size || 20));
     const offset = (page - 1) * size;
     const paginatedChuaDangKy = danhSachChuaDangKy.slice(offset, offset + size);
 
@@ -1044,10 +1046,27 @@ export class ReportService {
       }
     }
 
+    // Tra cứu họ tên giảng viên từ Academic Service để hiển thị & xuất Excel đầy đủ
+    const gvNameMap = new Map<string, string>();
+    if (auth) {
+      const academicUrl = this.config.get<string>('ACADEMIC_URL', 'http://localhost:3001');
+      const gvRes = await this.fetchJson<any>(
+        `${academicUrl}/giang-vien?size=100&trangThai=TAT_CA`,
+        auth,
+      );
+      const gvRows = Array.isArray(gvRes) ? gvRes : Array.isArray(gvRes?.data) ? gvRes.data : [];
+      for (const g of gvRows) {
+        const ma = String(g?.maGV || g?.MaGV || '').trim().toUpperCase();
+        const ten = String(g?.hoTen || g?.HoTen || '').trim();
+        if (ma && ten) gvNameMap.set(ma, ten);
+      }
+    }
+
     // Nếu người dùng là GV và chưa có dữ liệu, trả về đối tượng 0
     if (targetMaGV && !gvDataMap.has(targetMaGV)) {
       return {
         maGV: targetMaGV,
+        hoTen: gvNameMap.get(targetMaGV) || null,
         namHoc: namHoc || 'Tất cả',
         hoursGuide,
         hoursCouncil,
@@ -1070,6 +1089,7 @@ export class ReportService {
 
       return {
         maGV: gv.maGV,
+        hoTen: gvNameMap.get(gv.maGV) || null,
         namHoc: namHoc || 'Tất cả',
         hoursGuide,
         hoursCouncil,
@@ -1106,6 +1126,10 @@ export class ReportService {
       dinhDang?: 'xlsx' | 'csv' | 'json';
       namHoc?: string;
       maNganh?: string;
+      maGV?: string;
+      trangThai?: string;
+      tinhTrangHan?: string;
+      lop?: string;
     },
     auth?: string,
   ) {
@@ -1122,6 +1146,9 @@ export class ReportService {
           {
             maNganh: options.maNganh,
             namHoc: options.namHoc,
+            maGV: options.maGV,
+            trangThai: options.trangThai,
+            tinhTrangHan: options.tinhTrangHan,
             size: maxRows,
           },
           auth,
@@ -1139,6 +1166,7 @@ export class ReportService {
           user,
           {
             maNganh: options.maNganh,
+            lop: options.lop,
             size: maxRows,
           },
           auth,
@@ -1149,7 +1177,7 @@ export class ReportService {
 
       case 'gio-nckh': {
         title = 'Báo cáo Quy đổi Giờ Nghiên cứu Khoa học';
-        const res = await this.getGioNckh(user, options.namHoc, undefined, auth);
+        const res = await this.getGioNckh(user, options.namHoc, options.maGV, auth);
         if (user.role === 'GV') {
           rows = [res];
         } else {

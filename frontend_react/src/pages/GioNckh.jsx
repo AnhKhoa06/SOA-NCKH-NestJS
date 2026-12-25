@@ -56,32 +56,46 @@ function GioNckh() {
       toast.info("Đang tạo file bảng quy đổi giờ NCKH...");
       const params = new URLSearchParams({ loai: "gio-nckh", dinhDang: "json" });
       if (namHoc) params.set("namHoc", namHoc);
+      if (maGV && isQtv) params.set("maGV", maGV);
       const res = await api.get(`/bao-cao/xuat?${params}`);
 
       if (res?.data && res.data.length > 0) {
-        const rows = res.data;
-        const keys = ["maGV", "soDeTaiDat", "soHoiDong", "gioHuongDan", "gioHoiDong", "tongGio"];
-        const headers = ["Mã Giảng viên", "Đề tài Đạt", "Lần Hội đồng", "Giờ HD (30h/ĐT)", "Giờ HĐ (3h/lần)", "Tổng giờ NCKH"];
+        const headers = [
+          "STT",
+          "Năm học",
+          "Mã Giảng viên",
+          "Họ tên Giảng viên",
+          "Đề tài Đạt",
+          "Lần Hội đồng",
+          "Giờ HD (30h/ĐT)",
+          "Giờ HĐ (3h/lần)",
+          "Tổng giờ NCKH",
+        ];
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csvRows = res.data.map((r, idx) => [
+          idx + 1,
+          r.namHoc || namHoc || "Tất cả",
+          r.maGV || "",
+          r.hoTen || "",
+          r.soDeTaiDat ?? 0,
+          r.soHoiDong ?? 0,
+          r.gioHuongDan ?? 0,
+          r.gioHoiDong ?? 0,
+          r.tongGio ?? 0,
+        ]);
         const csvContent =
           "\uFEFF" +
-          headers.join(",") +
-          "\r\n" +
-          rows
-            .map((r) =>
-              keys
-                .map((k) => `"${String(r[k] ?? "").replace(/"/g, '""')}"`)
-                .join(","),
-            )
-            .join("\r\n");
+          [headers, ...csvRows].map((r) => r.map(esc).join(",")).join("\r\n");
 
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `QuyDoi_GioNCKH_${Date.now()}.csv`;
+        const suffix = namHoc ? `_${namHoc}` : "";
+        a.download = `QuyDoi_GioNCKH${suffix}_${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        toast.success("Xuất bảng quy đổi thành công!");
+        toast.success(`Đã xuất bảng quy đổi (${res.data.length} giảng viên)!`);
       } else {
         toast.warning("Không có dữ liệu để xuất");
       }
@@ -363,7 +377,7 @@ function GioNckh() {
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                 <thead>
                   <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", textAlign: "left" }}>MÃ GIẢNG VIÊN</th>
+                    <th style={{ padding: "12px 16px", textAlign: "left" }}>GIẢNG VIÊN</th>
                     <th style={{ padding: "12px 16px", textAlign: "center", width: "140px" }}>ĐỀ TÀI ĐẠT</th>
                     <th style={{ padding: "12px 16px", textAlign: "center", width: "150px" }}>GIỜ HƯỚNG DẪN</th>
                     <th style={{ padding: "12px 16px", textAlign: "center", width: "140px" }}>LẦN HỘI ĐỒNG</th>
@@ -375,7 +389,12 @@ function GioNckh() {
                   {data.danhSach.map((gv) => (
                     <tr key={gv.maGV} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "12px 16px", fontWeight: 700, color: "#1e293b" }}>
-                        {gv.maGV}
+                        <div>{gv.hoTen || gv.maGV}</div>
+                        {gv.hoTen && (
+                          <div style={{ fontSize: "11.5px", fontWeight: 500, color: "#64748b" }}>
+                            {gv.maGV}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center" }}>
                         {gv.soDeTaiDat} đề tài
