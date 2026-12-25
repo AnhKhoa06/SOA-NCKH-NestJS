@@ -283,6 +283,7 @@ export default function DeTai() {
 
   const [detailTarget, setDetailTarget] = useState(null);
   const [kinhPhiTarget, setKinhPhiTarget] = useState(null);
+  const [timelinePreset, setTimelinePreset] = useState(null);
   const [budgetByTopic, setBudgetByTopic] = useState({});
   const [actionMenu, setActionMenu] = useState(null); // { item, top, left, openUp }
   const [hoSoList, setHoSoList] = useState([]);
@@ -468,6 +469,23 @@ export default function DeTai() {
         .trim()
         .toUpperCase() === myMaGV);
 
+  const openKinhPhi = (target) => {
+    if (!target) return;
+    if (target.trangThai === "CHO_DUYET") {
+      toast.error(
+        "Đề tài đang chờ Quản trị viên duyệt — vui lòng duyệt đề tài trước khi quản lý kinh phí!",
+      );
+      return;
+    }
+    if (target.trangThai === "BI_TU_CHOI" || target.trangThai === "DA_HUY") {
+      toast.error(
+        "Đề tài đã bị từ chối hoặc đã hủy, không thể lập hoặc quản lý kinh phí!",
+      );
+      return;
+    }
+    setKinhPhiTarget(target);
+  };
+
   const openAdd = () => {
     const openDot = dotList.find((d) => d.trangThai === "DANG_MO");
     setForm({
@@ -478,6 +496,7 @@ export default function DeTai() {
       hanBaoCaoTienDo: openDot ? toDateInput(openDot.hanTienDo) : "",
       hanKetThuc: openDot ? toDateInput(openDot.ngayNghiemThu) : "",
     });
+    setTimelinePreset(openDot ? "dot" : null);
     setGvSearch("");
     setEditingId(null);
     setFormAiResult(null);
@@ -486,6 +505,29 @@ export default function DeTai() {
   };
 
   const openEdit = (item) => {
+    const startStr = toDateInput(item.ngayBatDauThucHien);
+    const midStr = toDateInput(item.hanBaoCaoTienDo);
+    const endStr = toDateInput(item.hanKetThuc);
+
+    let detectedPreset = null;
+    const dot = item.maDot ? dotMap.get(Number(item.maDot)) : null;
+    if (
+      dot &&
+      startStr === toDateInput(dot.ngayDongDangKy) &&
+      midStr === toDateInput(dot.hanTienDo) &&
+      endStr === toDateInput(dot.ngayNghiemThu)
+    ) {
+      detectedPreset = "dot";
+    } else if (startStr) {
+      const p3 = computePresetTimeline(startStr, 3);
+      const p4 = computePresetTimeline(startStr, 4);
+      if (p3 && p3.hanBaoCaoTienDo === midStr && p3.hanKetThuc === endStr) {
+        detectedPreset = "3m";
+      } else if (p4 && p4.hanBaoCaoTienDo === midStr && p4.hanKetThuc === endStr) {
+        detectedPreset = "4m";
+      }
+    }
+
     setForm({
       tenDeTai: item.tenDeTai || "",
       moTa: item.moTa || "",
@@ -495,10 +537,11 @@ export default function DeTai() {
       maDot: item.maDot ? String(item.maDot) : "",
       gpaYeuCau: String(item.gpaYeuCau ?? 0),
       chiTieu: String(item.chiTieu ?? 1),
-      ngayBatDauThucHien: toDateInput(item.ngayBatDauThucHien),
-      hanBaoCaoTienDo: toDateInput(item.hanBaoCaoTienDo),
-      hanKetThuc: toDateInput(item.hanKetThuc),
+      ngayBatDauThucHien: startStr,
+      hanBaoCaoTienDo: midStr,
+      hanKetThuc: endStr,
     });
+    setTimelinePreset(detectedPreset);
     setGvSearch("");
     setEditingId(item.maDeTai);
     setFormAiResult(null);
@@ -515,12 +558,14 @@ export default function DeTai() {
       hanBaoCaoTienDo: toDateInput(d.hanTienDo),
       hanKetThuc: toDateInput(d.ngayNghiemThu),
     }));
+    setTimelinePreset("dot");
   };
 
   const applyPresetMonths = (months) => {
     const preset = computePresetTimeline(form.ngayBatDauThucHien, months);
     if (!preset) return;
     setForm((prev) => ({ ...prev, ...preset }));
+    setTimelinePreset(months === 3 ? "3m" : "4m");
   };
 
   const handleSyncAiKho = async () => {
@@ -1200,7 +1245,7 @@ export default function DeTai() {
                                 className="btn-secondary dt-icon-btn"
                                 title="Xem dự toán kinh phí đề tài"
                                 aria-label="Kinh phí đề tài"
-                                onClick={() => setKinhPhiTarget(item)}
+                                onClick={() => openKinhPhi(item)}
                               >
                                 <Wallet size={14} />
                               </button>
@@ -1378,6 +1423,7 @@ export default function DeTai() {
               onChange={(e) => {
                 const nextDot = e.target.value;
                 const d = dotMap.get(Number(nextDot));
+                if (d && !editingId) setTimelinePreset("dot");
                 setForm((prev) => ({
                   ...prev,
                   maDot: nextDot,
@@ -1442,31 +1488,34 @@ export default function DeTai() {
             <strong style={{ fontSize: 13, color: "#0f172a" }}>
               Lộ trình thực hiện đề tài (chuẩn 3–4 tháng)
             </strong>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="dt-preset-group">
               {form.maDot && (
                 <button
                   type="button"
-                  className="btn-secondary"
-                  style={{ padding: "4px 8px", fontSize: 12 }}
+                  className={`dt-preset-btn ${timelinePreset === "dot" ? "is-active" : ""}`}
+                  aria-pressed={timelinePreset === "dot"}
                   onClick={() => applyTimelineFromDot(form.maDot)}
                 >
+                  {timelinePreset === "dot" && <Check size={13} />}
                   Theo đợt
                 </button>
               )}
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ padding: "4px 8px", fontSize: 12 }}
+                className={`dt-preset-btn ${timelinePreset === "3m" ? "is-active" : ""}`}
+                aria-pressed={timelinePreset === "3m"}
                 onClick={() => applyPresetMonths(3)}
               >
+                {timelinePreset === "3m" && <Check size={13} />}
                 Chuẩn 3 tháng
               </button>
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ padding: "4px 8px", fontSize: 12 }}
+                className={`dt-preset-btn ${timelinePreset === "4m" ? "is-active" : ""}`}
+                aria-pressed={timelinePreset === "4m"}
                 onClick={() => applyPresetMonths(4)}
               >
+                {timelinePreset === "4m" && <Check size={13} />}
                 Chuẩn 4 tháng
               </button>
             </div>
@@ -1477,9 +1526,10 @@ export default function DeTai() {
               <input
                 type="date"
                 value={form.ngayBatDauThucHien}
-                onChange={(e) =>
-                  setForm({ ...form, ngayBatDauThucHien: e.target.value })
-                }
+                onChange={(e) => {
+                  setTimelinePreset(null);
+                  setForm({ ...form, ngayBatDauThucHien: e.target.value });
+                }}
               />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1487,9 +1537,10 @@ export default function DeTai() {
               <input
                 type="date"
                 value={form.hanBaoCaoTienDo}
-                onChange={(e) =>
-                  setForm({ ...form, hanBaoCaoTienDo: e.target.value })
-                }
+                onChange={(e) => {
+                  setTimelinePreset(null);
+                  setForm({ ...form, hanBaoCaoTienDo: e.target.value });
+                }}
               />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1497,9 +1548,10 @@ export default function DeTai() {
               <input
                 type="date"
                 value={form.hanKetThuc}
-                onChange={(e) =>
-                  setForm({ ...form, hanKetThuc: e.target.value })
-                }
+                onChange={(e) => {
+                  setTimelinePreset(null);
+                  setForm({ ...form, hanKetThuc: e.target.value });
+                }}
               />
             </div>
           </div>
@@ -1831,14 +1883,34 @@ export default function DeTai() {
         >
           <button
             type="button"
-            className="dt-dropdown-item"
+            className={`dt-dropdown-item ${
+              ["CHO_DUYET", "BI_TU_CHOI", "DA_HUY"].includes(
+                actionMenu.item.trangThai,
+              )
+                ? "is-locked"
+                : ""
+            }`}
+            title={
+              actionMenu.item.trangThai === "CHO_DUYET"
+                ? "Cần Quản trị viên duyệt đề tài trước khi quản lý kinh phí"
+                : undefined
+            }
             onClick={() => {
               const target = actionMenu.item;
               setActionMenu(null);
-              setKinhPhiTarget(target);
+              openKinhPhi(target);
             }}
           >
-            <Wallet size={15} color="#0369a1" />
+            <Wallet
+              size={15}
+              color={
+                ["CHO_DUYET", "BI_TU_CHOI", "DA_HUY"].includes(
+                  actionMenu.item.trangThai,
+                )
+                  ? "#94a3b8"
+                  : "#0369a1"
+              }
+            />
             <span>Kinh phí đề tài</span>
           </button>
 

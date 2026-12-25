@@ -137,6 +137,24 @@ export class KinhPhiService {
     });
   }
 
+  private kiemTraTrangThaiDeTaiChoKinhPhi(deTai: DeTai): void {
+    if (deTai.trangThai === 'CHO_DUYET') {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'DE_TAI_CHUA_DUOC_DUYET',
+        message:
+          'Đề tài đang chờ Quản trị viên duyệt, chưa thể lập hoặc quản lý kinh phí',
+      });
+    }
+    if (deTai.trangThai === 'BI_TU_CHOI' || deTai.trangThai === 'DA_HUY') {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'DE_TAI_KHONG_HIEU_LUC',
+        message: 'Đề tài đã bị từ chối hoặc đã hủy, không thể lập kinh phí',
+      });
+    }
+  }
+
   /** GET /de-tai/:id/kinh-phi */
   async xemKinhPhi(
     maDeTai: number,
@@ -144,6 +162,7 @@ export class KinhPhiService {
     auth?: string,
   ) {
     const deTai = await this.timDeTai(maDeTai);
+    this.kiemTraTrangThaiDeTaiChoKinhPhi(deTai);
     const nhomSV = await this.kiemTraQuyenXem(deTai, user, auth);
     const truongNhom =
       nhomSV.find((s) => s.vaiTroNhom === 'TRUONG_NHOM') ?? nhomSV[0] ?? null;
@@ -205,6 +224,7 @@ export class KinhPhiService {
     auth?: string,
   ) {
     const deTai = await this.timDeTai(maDeTai);
+    this.kiemTraTrangThaiDeTaiChoKinhPhi(deTai);
     this.kiemTraQuyenSua(deTai, user);
 
     const existing = await this.kinhPhiRepo.findOneBy({ maDeTai });
@@ -327,7 +347,8 @@ export class KinhPhiService {
         message: 'Chỉ quản trị viên mới được duyệt/tạm ứng/quyết toán kinh phí',
       });
     }
-    await this.timDeTai(maDeTai);
+    const deTai = await this.timDeTai(maDeTai);
+    this.kiemTraTrangThaiDeTaiChoKinhPhi(deTai);
     const kp = await this.kinhPhiRepo.findOneBy({ maDeTai });
     if (!kp) {
       throw new NotFoundException(
