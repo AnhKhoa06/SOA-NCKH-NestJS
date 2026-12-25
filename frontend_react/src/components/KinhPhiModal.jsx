@@ -427,7 +427,7 @@ export default function KinhPhiModal({ maDeTai, fallbackTenDeTai, onClose, onSav
                 </div>
               )}
               <div style={{ width: "100%", fontSize: 12, color: "#1e40af", marginTop: 2 }}>
-                💡 Kinh phí tạm ứng / quyết toán được Phòng KH-TC giải ngân qua tài khoản thẻ sinh viên liên kết ngân hàng BIDV gắn với MSSV trưởng nhóm; hệ thống tự động gửi thông báo khi QTV duyệt.
+                Lưu ý: Kinh phí tạm ứng / quyết toán được Phòng KH-TC giải ngân qua tài khoản thẻ sinh viên liên kết ngân hàng BIDV gắn với MSSV trưởng nhóm; hệ thống tự động gửi thông báo khi QTV duyệt.
               </div>
             </div>
 
