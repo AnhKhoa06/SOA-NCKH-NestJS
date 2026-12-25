@@ -16,6 +16,12 @@
   gap: 12px;
 }
 
+.dt-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .dt-pagination {
   display: flex;
   align-items: center;
@@ -674,4 +680,78 @@ button.dt-ai-trigger-btn:hover {
   font-size: 11.5px;
   opacity: 0.85;
   font-style: italic;
+}
+
+@media (max-width: 768px) {
+  .dt-filters input,
+  .dt-filters select {
+    max-width: 100%;
+    flex: 1 1 180px;
+  }
+
+  .dt-header-actions {
+    flex-wrap: wrap;
+  }
+
+  .dt-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .dt-filters input,
+  .dt-filters select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .dt-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  /* Tắt cột sticky trên màn hình nhỏ để vùng vuốt ngang bảng rộng rãi hơn */
+  .dt-table .dt-col-actions,
+  .dt-table thead th:last-child {
+    position: static;
+    box-shadow: none;
+  }
+
+  .dt-pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .dt-hoso-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  button.dt-hoso-preview-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dt-preview-modal-scope .modal {
+    width: 96vw;
+    max-width: 96vw;
+    height: 90dvh;
+    max-height: 90dvh;
+  }
+
+  .dt-preview-docx {
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+
+  .ai-box-head {
+    flex-wrap: wrap;
+  }
+
+  .ai-match-item {
+    flex-direction: column;
+    gap: 3px;
+  }
 }

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Bell, ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
+import { Bell, ChevronDown, KeyRound, LogOut, Menu, UserRound } from "lucide-react";
 import { ROLE_LABEL } from "../config/menu";
 import "./Topbar.css";
 
 // unread: số thông báo chưa đọc. Lịch (Notification) sẽ nối vào đây sau.
-function Topbar({ user, displayName, onLogout, unread = 0 }) {
+function Topbar({ user, displayName, onLogout, onOpenMobileMenu, unread = 0 }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
@@ -22,7 +22,17 @@ function Topbar({ user, displayName, onLogout, unread = 0 }) {
 
   return (
     <header className="topbar">
-      <h1 className="topbar-title">TRƯỜNG ĐẠI HỌC QUY NHƠN</h1>
+      <div className="topbar-left">
+        <button
+          type="button"
+          className="topbar-menu-btn"
+          onClick={onOpenMobileMenu}
+          aria-label="Mở menu điều hướng"
+        >
+          <Menu size={22} />
+        </button>
+        <h1 className="topbar-title">TRƯỜNG ĐẠI HỌC QUY NHƠN</h1>
+      </div>
 
       <div className="topbar-right">
         <Link to="/thong-bao" className="topbar-bell" title="Thông báo">

@@ -248,7 +248,7 @@ function TaiKhoan() {
       </div>
 
       <div className="card">
-        <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
           <input
             placeholder="Tìm theo mã tài khoản"
             value={q}
@@ -276,70 +276,72 @@ function TaiKhoan() {
         ) : rows.length === 0 ? (
           <div className="empty-state">Không có tài khoản nào.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Mã tài khoản</th>
-                <th>Vai trò</th>
-                <th>Email</th>
-                <th>Trạng thái</th>
-                <th>Đổi MK lần đầu</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((tk) => {
-                const isFirstAdmin =
-                  tk.vaiTro === "QTV" &&
-                  (tk.id === 1 || tk.tenDangNhap?.toLowerCase() === "admin");
-                return (
-                  <tr key={tk.id}>
-                    <td>{tk.tenDangNhap}</td>
-                    <td>{VAI_TRO[tk.vaiTro]}</td>
-                    <td>{tk.email || "—"}</td>
-                    <td>{TRANG_THAI[tk.trangThai] || tk.trangThai}</td>
-                    <td>{tk.batBuocDoiMatKhau ? "Bắt buộc" : "Đã xong"}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          className="btn-edit"
-                          onClick={() => {
-                            setResetTarget(tk);
-                            setNewPass("");
-                          }}
-                        >
-                          Đặt lại mật khẩu
-                        </button>
-                        {tk.trangThai === "HOAT_DONG" ? (
-                          <button
-                            className="btn-delete"
-                            onClick={() => setLockTarget(tk)}
-                          >
-                            Khóa
-                          </button>
-                        ) : (
+          <div className="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã tài khoản</th>
+                  <th>Vai trò</th>
+                  <th>Email</th>
+                  <th>Trạng thái</th>
+                  <th>Đổi MK lần đầu</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((tk) => {
+                  const isFirstAdmin =
+                    tk.vaiTro === "QTV" &&
+                    (tk.id === 1 || tk.tenDangNhap?.toLowerCase() === "admin");
+                  return (
+                    <tr key={tk.id}>
+                      <td>{tk.tenDangNhap}</td>
+                      <td>{VAI_TRO[tk.vaiTro]}</td>
+                      <td>{tk.email || "—"}</td>
+                      <td>{TRANG_THAI[tk.trangThai] || tk.trangThai}</td>
+                      <td>{tk.batBuocDoiMatKhau ? "Bắt buộc" : "Đã xong"}</td>
+                      <td>
+                        <div className="table-actions">
                           <button
                             className="btn-edit"
-                            onClick={() => unlock(tk)}
+                            onClick={() => {
+                              setResetTarget(tk);
+                              setNewPass("");
+                            }}
                           >
-                            Mở khóa
+                            Đặt lại mật khẩu
                           </button>
-                        )}
-                        {!isFirstAdmin && (
-                          <button
-                            className="btn-delete"
-                            onClick={() => setDeleteTarget(tk)}
-                          >
-                            Xóa
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                          {tk.trangThai === "HOAT_DONG" ? (
+                            <button
+                              className="btn-delete"
+                              onClick={() => setLockTarget(tk)}
+                            >
+                              Khóa
+                            </button>
+                          ) : (
+                            <button
+                              className="btn-edit"
+                              onClick={() => unlock(tk)}
+                            >
+                              Mở khóa
+                            </button>
+                          )}
+                          {!isFirstAdmin && (
+                            <button
+                              className="btn-delete"
+                              onClick={() => setDeleteTarget(tk)}
+                            >
+                              Xóa
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <div

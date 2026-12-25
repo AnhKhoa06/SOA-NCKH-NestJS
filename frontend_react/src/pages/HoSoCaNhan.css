@@ -155,12 +155,29 @@
 }
 
 @media (max-width: 640px) {
-  .hs-grid {
-    grid-template-columns: 1fr;
-  }
   .hs-head {
     flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .hs-title {
+    margin-top: 4px;
+    width: 100%;
+  }
+  .hs-name {
+    font-size: 19px;
+  }
+  .hs-grid {
+    grid-template-columns: 1fr;
+    padding: 16px 16px 8px;
     gap: 10px;
+  }
+  .hs-edit-form {
+    padding: 16px 16px 8px;
+  }
+  .hs-actions {
+    margin: 14px 16px 18px;
+    padding-top: 14px;
   }
 }

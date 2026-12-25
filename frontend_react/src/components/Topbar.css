@@ -22,6 +22,30 @@
   background: #fff;
   border-bottom: 1px solid #e5e7eb;
 }
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.topbar-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+}
+.topbar-menu-btn:hover {
+  background: #f1f5f9;
+  color: #0b63c5;
+}
 .topbar-title {
   margin: 0;
   font-size: 18px;
@@ -139,8 +163,52 @@
   background: #f3f4f6;
 }
 
+@media (max-width: 900px) {
+  .main-area {
+    height: 100dvh;
+  }
+  .topbar {
+    height: 56px;
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .topbar-menu-btn {
+    display: inline-flex;
+  }
+  .topbar-title {
+    font-size: 16px;
+  }
+  .topbar-right {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 640px) {
+  .topbar {
+    padding: 0 10px;
+  }
+  .topbar-left {
+    gap: 6px;
+  }
+  .topbar-title {
+    font-size: 14px;
+    letter-spacing: 0.1px;
+  }
   .topbar-user-text {
     display: none;
+  }
+  .topbar-user-btn {
+    padding: 4px;
+    gap: 4px;
+  }
+  .topbar-menu {
+    min-width: 170px;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-title {
+    font-size: 12.5px;
   }
 }

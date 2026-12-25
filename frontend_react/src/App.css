@@ -1038,3 +1038,285 @@ body {
   background-color: #dbeafe;
   color: #1d4ed8;
 }
+
+/* ============ HỖ TRỢ RESPONSIVE & MOBILE DRAWER (không ảnh hưởng Desktop) ============ */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+.sidebar-mobile-close {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(15, 23, 42, 0.45);
+    animation: fade-in 0.18s ease;
+  }
+
+  .sidebar,
+  .sidebar.collapsed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100dvh;
+    width: 276px;
+    max-width: 84vw;
+    z-index: 90;
+    transform: translateX(-100%);
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+    transition: transform 0.26s var(--ease);
+  }
+
+  .sidebar.mobile-open,
+  .sidebar.collapsed.mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Luôn hiển thị đầy đủ nhãn & hồ sơ trong drawer mobile dù desktop từng bấm thu gọn */
+  .sidebar.collapsed .sidebar-logo {
+    padding: 12px 16px 10px;
+  }
+
+  .sidebar.collapsed .sidebar-logo img {
+    width: 84px;
+    height: 84px;
+  }
+
+  .sidebar.collapsed .sidebar-profile {
+    margin: 10px 14px;
+    padding: 12px 8px 8px;
+    background: #eff6ff;
+    border-color: #dbeafe;
+  }
+
+  .sidebar.collapsed .profile-panel {
+    margin-top: 28px;
+    padding: 0 10px 12px;
+    background: #dbeafe;
+  }
+
+  .sidebar.collapsed .avatar {
+    width: 52px;
+    height: 52px;
+    margin: -28px auto 6px;
+    border-width: 4px;
+  }
+
+  .sidebar.collapsed .profile-info {
+    opacity: 1;
+    max-height: 46px;
+  }
+
+  .sidebar.collapsed .sidebar-scroll {
+    overflow-y: auto;
+    padding: 4px 14px 12px;
+  }
+
+  .sidebar.collapsed .nav-group-header {
+    height: auto;
+    padding: 8px 12px;
+    margin: 0 0 4px;
+    background: #f1f5f9;
+    pointer-events: auto;
+  }
+
+  .sidebar.collapsed .nav-group-title,
+  .sidebar.collapsed .nav-group-header svg {
+    display: inline-block;
+  }
+
+  .sidebar.collapsed .nav-text,
+  .sidebar.collapsed .brand-text {
+    opacity: 1;
+    max-width: 190px;
+  }
+
+  .sidebar.collapsed .nav-link,
+  .sidebar.collapsed .logout-btn {
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 9px 12px;
+  }
+
+  .sidebar.collapsed .nav-link::after,
+  .sidebar.collapsed .logout-btn::after {
+    display: none;
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .sidebar-mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    z-index: 35;
+  }
+
+  .sidebar-mobile-close:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .content {
+    padding: 20px 18px;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 14px 12px 24px;
+  }
+
+  .content h1,
+  .content h2 {
+    font-size: 20px;
+    margin-bottom: 14px;
+  }
+
+  .page-header {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .page-header > div:last-child {
+    flex-wrap: wrap;
+  }
+
+  .card {
+    padding: 14px 12px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+  }
+
+  .content thead th {
+    padding: 10px 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .content tbody td {
+    padding: 10px 10px;
+    font-size: 13px;
+  }
+
+  .content button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .table-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Modal gọn đẹp trên điện thoại */
+  .modal-overlay {
+    padding: 10px;
+    align-items: flex-end;
+  }
+
+  .modal {
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 14px;
+  }
+
+  .modal-header {
+    padding: 14px 16px;
+  }
+
+  .modal-header h3 {
+    font-size: 15.5px;
+  }
+
+  .modal-body {
+    padding: 14px 16px;
+  }
+
+  .modal-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Toast không bị tràn mép */
+  .toast-stack {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .toast {
+    max-width: 100%;
+    width: 100%;
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+
+  /* Trang đăng nhập mobile */
+  .login-side {
+    padding: 20px 16px;
+    gap: 18px;
+  }
+
+  .login-logo {
+    width: 78px;
+    height: 78px;
+    margin-bottom: 4px;
+  }
+
+  .login-school {
+    font-size: 14px;
+  }
+
+  .login-system {
+    font-size: 17px;
+  }
+
+  .login-box {
+    padding: 26px 20px;
+  }
+
+  .login-box h2 {
+    font-size: 24px;
+  }
+
+  .login-subtitle {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .input-with-icon input {
+    font-size: 16px;
+  }
+}

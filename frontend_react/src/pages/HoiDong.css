@@ -345,3 +345,57 @@
 .hd-scoreboard-table td:first-child {
   min-width: 170px;
 }
+
+@media (max-width: 640px) {
+  .hd-filter-bar,
+  .hd-two-col,
+  .hd-detail-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .hd-modal-scope .modal {
+    width: 96vw;
+    max-width: 96vw;
+  }
+
+  .hd-manual-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hd-ai-card,
+  .hd-selected-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hd-selected-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hd-selected-actions select {
+    flex: 1;
+    width: auto;
+  }
+
+  .hd-add-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .hd-score-label {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .hd-score-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .hd-score-preview {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+  }
+}

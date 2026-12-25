@@ -86,7 +86,7 @@ function ThongBao() {
       </div>
 
       <div className="card">
-        <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
           <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input
               type="checkbox"
@@ -112,6 +112,7 @@ function ThongBao() {
                 key={tb.idThongBao}
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
                   gap: 12,
                   justifyContent: "space-between",
                   alignItems: "flex-start",

@@ -179,43 +179,45 @@ export default function Nganh() {
           <div className="empty-state">Không có ngành nào</div>
         ) : (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã Ngành</th>
-                  <th>Tên Ngành</th>
-                  <th>Mã Khoa</th>
-                  <th>Trạng thái</th>
-                  <th style={{ width: 140 }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((nganh) => (
-                  <tr key={nganh.maNganh}>
-                    <td>{nganh.maNganh}</td>
-                    <td>{nganh.tenNganh}</td>
-                    <td>{nganh.maKhoa}</td>
-                    <td>{nganh.trangThai}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          className="btn-edit"
-                          onClick={() => openEdit(nganh)}
-                        >
-                          <Pencil size={14} /> Sửa
-                        </button>
-                        <button
-                          className="btn-delete"
-                          onClick={() => setDeleteTarget(nganh)}
-                        >
-                          <Trash2 size={14} /> Xóa
-                        </button>
-                      </div>
-                    </td>
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã Ngành</th>
+                    <th>Tên Ngành</th>
+                    <th>Mã Khoa</th>
+                    <th>Trạng thái</th>
+                    <th style={{ width: 140 }}>Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.map((nganh) => (
+                    <tr key={nganh.maNganh}>
+                      <td>{nganh.maNganh}</td>
+                      <td>{nganh.tenNganh}</td>
+                      <td>{nganh.maKhoa}</td>
+                      <td>{nganh.trangThai}</td>
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            className="btn-edit"
+                            onClick={() => openEdit(nganh)}
+                          >
+                            <Pencil size={14} /> Sửa
+                          </button>
+                          <button
+                            className="btn-delete"
+                            onClick={() => setDeleteTarget(nganh)}
+                          >
+                            <Trash2 size={14} /> Xóa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div
               style={{
                 display: "flex",

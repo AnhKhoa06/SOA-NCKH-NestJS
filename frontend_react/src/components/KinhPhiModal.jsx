@@ -397,7 +397,7 @@ export default function KinhPhiModal({ maDeTai, fallbackTenDeTai, onClose, onSav
                 </div>
               </div>
               {canEdit && (
-                <div style={{ minWidth: 260 }}>
+                <div className="kp-rep-select">
                   {nhomSV.length > 0 ? (
                     <select
                       value={maSVDaiDien}

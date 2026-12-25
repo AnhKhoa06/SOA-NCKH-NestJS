@@ -194,32 +194,34 @@ function NhatKy() {
         ) : rows.length === 0 ? (
           <div className="empty-state">Không có bản ghi nào.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Thời điểm</th>
-                <th>Người thực hiện</th>
-                <th>Vai trò</th>
-                <th>Hành động</th>
-                <th>Đối tượng</th>
-                <th>Kết quả</th>
-                <th>IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((nk) => (
-                <tr key={nk.idNhatKy}>
-                  <td>{formatThoiGian(nk.thoiDiem)}</td>
-                  <td>{nk.nguoiThucHien || "—"}</td>
-                  <td>{VAI_TRO[nk.vaiTro] || nk.vaiTro || "—"}</td>
-                  <td>{HANH_DONG[nk.hanhDong] || nk.hanhDong}</td>
-                  <td>{nk.doiTuong || "—"}</td>
-                  <td>{KET_QUA[nk.ketQua] || nk.ketQua || "—"}</td>
-                  <td>{nk.diaChiIp || "—"}</td>
+          <div className="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời điểm</th>
+                  <th>Người thực hiện</th>
+                  <th>Vai trò</th>
+                  <th>Hành động</th>
+                  <th>Đối tượng</th>
+                  <th>Kết quả</th>
+                  <th>IP</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((nk) => (
+                  <tr key={nk.idNhatKy}>
+                    <td>{formatThoiGian(nk.thoiDiem)}</td>
+                    <td>{nk.nguoiThucHien || "—"}</td>
+                    <td>{VAI_TRO[nk.vaiTro] || nk.vaiTro || "—"}</td>
+                    <td>{HANH_DONG[nk.hanhDong] || nk.hanhDong}</td>
+                    <td>{nk.doiTuong || "—"}</td>
+                    <td>{KET_QUA[nk.ketQua] || nk.ketQua || "—"}</td>
+                    <td>{nk.diaChiIp || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <div

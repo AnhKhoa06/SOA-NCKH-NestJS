@@ -132,3 +132,57 @@
   padding: 4px 10px;
   border-radius: 999px;
 }
+
+.kp-rep-select {
+  min-width: 260px;
+}
+
+@media (max-width: 640px) {
+  .kp-modal-scope .modal {
+    width: 96vw;
+    max-width: 96vw;
+  }
+
+  .kp-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kp-summary-card {
+    padding: 8px 10px;
+  }
+
+  .kp-summary-value {
+    font-size: 15px;
+  }
+
+  .kp-rep-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kp-rep-select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .kp-qtv-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kp-qtv-actions {
+    width: 100%;
+  }
+
+  .kp-qtv-actions > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .kp-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}

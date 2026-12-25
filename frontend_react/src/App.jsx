@@ -1,4 +1,4 @@
-import { UserRound, ChevronLeft, ChevronDown } from "lucide-react";
+import { UserRound, ChevronLeft, ChevronDown, X } from "lucide-react";
 import logoImg from "./assets/logo.png";
 import { useState, useEffect } from "react";
 import {
@@ -78,9 +78,25 @@ function App() {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("sidebar-collapsed") === "true",
   );
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [closedGroups, setClosedGroups] = useState({});
   const toggleGroup = (key) =>
     setClosedGroups((g) => ({ ...g, [key]: !g[key] }));
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth > 900) setMobileOpen(false);
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, []);
 
   // api.js phát sự kiện này khi phiên hết hạn hẳn
   useEffect(() => {
@@ -106,6 +122,7 @@ function App() {
   }, []);
 
   const handleLogout = async () => {
+    setMobileOpen(false);
     await logout();
     setUser(null);
   };
@@ -131,7 +148,24 @@ function App() {
             element={
               isLoggedIn ? (
                 <div className="layout">
-                  <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+                  {mobileOpen && (
+                    <div
+                      className="sidebar-backdrop"
+                      onClick={() => setMobileOpen(false)}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <aside
+                    className={`sidebar ${collapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className="sidebar-mobile-close"
+                      onClick={() => setMobileOpen(false)}
+                      aria-label="Đóng menu"
+                    >
+                      <X size={20} />
+                    </button>
                     <button
                       className="sidebar-toggle"
                       onClick={() => setCollapsed((c) => !c)}
@@ -192,6 +226,7 @@ function App() {
                                       to={to}
                                       className="nav-link"
                                       data-tooltip={label}
+                                      onClick={() => setMobileOpen(false)}
                                     >
                                       <Icon size={20} />
                                       <span className="nav-text">{label}</span>
@@ -211,6 +246,7 @@ function App() {
                       user={user}
                       displayName={displayName}
                       onLogout={handleLogout}
+                      onOpenMobileMenu={() => setMobileOpen(true)}
                     />
                     <main className="content">
                       <Routes>

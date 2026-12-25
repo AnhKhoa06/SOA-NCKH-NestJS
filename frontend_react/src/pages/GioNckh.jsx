@@ -203,7 +203,7 @@ function GioNckh() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
               gap: "18px",
               marginBottom: "24px",
             }}
@@ -243,7 +243,7 @@ function GioNckh() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))",
               gap: "24px",
             }}
           >
@@ -259,30 +259,32 @@ function GioNckh() {
                   Chưa có đề tài nào đạt nghiệm thu trong năm học này.
                 </div>
               ) : (
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
-                  <thead>
-                    <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <th style={{ padding: "10px 14px", textAlign: "left" }}>TÊN ĐỀ TÀI</th>
-                      <th style={{ padding: "10px 14px", textAlign: "center", width: "90px" }}>ĐIỂM TB</th>
-                      <th style={{ padding: "10px 14px", textAlign: "right", width: "90px" }}>QUY ĐỔI</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.danhSachDeTaiDat.map((dt) => (
-                      <tr key={dt.maDeTai} style={{ borderBottom: "1px solid #f8fafc" }}>
-                        <td style={{ padding: "10px 14px", fontWeight: 500, color: "#1e293b" }}>
-                          {dt.tenDeTai}
-                        </td>
-                        <td style={{ padding: "10px 14px", textAlign: "center", fontWeight: 700, color: "#059669" }}>
-                          {Number(dt.diemTB).toFixed(2)}
-                        </td>
-                        <td style={{ padding: "10px 14px", textAlign: "right", fontWeight: 700, color: "#2563eb" }}>
-                          +{dt.gioQuyDoi}h
-                        </td>
+                <div className="table-responsive">
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <th style={{ padding: "10px 14px", textAlign: "left" }}>TÊN ĐỀ TÀI</th>
+                        <th style={{ padding: "10px 14px", textAlign: "center", width: "90px" }}>ĐIỂM TB</th>
+                        <th style={{ padding: "10px 14px", textAlign: "right", width: "90px" }}>QUY ĐỔI</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data.danhSachDeTaiDat.map((dt) => (
+                        <tr key={dt.maDeTai} style={{ borderBottom: "1px solid #f8fafc" }}>
+                          <td style={{ padding: "10px 14px", fontWeight: 500, color: "#1e293b" }}>
+                            {dt.tenDeTai}
+                          </td>
+                          <td style={{ padding: "10px 14px", textAlign: "center", fontWeight: 700, color: "#059669" }}>
+                            {Number(dt.diemTB).toFixed(2)}
+                          </td>
+                          <td style={{ padding: "10px 14px", textAlign: "right", fontWeight: 700, color: "#2563eb" }}>
+                            +{dt.gioQuyDoi}h
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
 
@@ -298,35 +300,37 @@ function GioNckh() {
                   Chưa tham gia hội đồng nào trong năm học này.
                 </div>
               ) : (
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
-                  <thead>
-                    <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <th style={{ padding: "10px 14px", textAlign: "left" }}>HỘI ĐỒNG</th>
-                      <th style={{ padding: "10px 14px", textAlign: "left", width: "140px" }}>VAI TRÒ</th>
-                      <th style={{ padding: "10px 14px", textAlign: "right", width: "90px" }}>QUY ĐỔI</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.danhSachHoiDong.map((hd, i) => (
-                      <tr key={i} style={{ borderBottom: "1px solid #f8fafc" }}>
-                        <td style={{ padding: "10px 14px", color: "#334155" }}>
-                          Hội đồng #{hd.maHoiDong}
-                          <div style={{ fontSize: "11px", color: "#94a3b8" }}>
-                            {new Date(hd.ngayHop).toLocaleDateString("vi-VN")}
-                          </div>
-                        </td>
-                        <td style={{ padding: "10px 14px" }}>
-                          <span style={{ padding: "3px 8px", background: "#f1f5f9", borderRadius: "6px", fontSize: "12px", fontWeight: 500 }}>
-                            {VAI_TRO_HOI_DONG[hd.vaiTro] || hd.vaiTro}
-                          </span>
-                        </td>
-                        <td style={{ padding: "10px 14px", textAlign: "right", fontWeight: 700, color: "#10b981" }}>
-                          +{hd.gioQuyDoi}h
-                        </td>
+                <div className="table-responsive">
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <th style={{ padding: "10px 14px", textAlign: "left" }}>HỘI ĐỒNG</th>
+                        <th style={{ padding: "10px 14px", textAlign: "left", width: "140px" }}>VAI TRÒ</th>
+                        <th style={{ padding: "10px 14px", textAlign: "right", width: "90px" }}>QUY ĐỔI</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data.danhSachHoiDong.map((hd, i) => (
+                        <tr key={i} style={{ borderBottom: "1px solid #f8fafc" }}>
+                          <td style={{ padding: "10px 14px", color: "#334155" }}>
+                            Hội đồng #{hd.maHoiDong}
+                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                              {new Date(hd.ngayHop).toLocaleDateString("vi-VN")}
+                            </div>
+                          </td>
+                          <td style={{ padding: "10px 14px" }}>
+                            <span style={{ padding: "3px 8px", background: "#f1f5f9", borderRadius: "6px", fontSize: "12px", fontWeight: 500 }}>
+                              {VAI_TRO_HOI_DONG[hd.vaiTro] || hd.vaiTro}
+                            </span>
+                          </td>
+                          <td style={{ padding: "10px 14px", textAlign: "right", fontWeight: 700, color: "#10b981" }}>
+                            +{hd.gioQuyDoi}h
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>

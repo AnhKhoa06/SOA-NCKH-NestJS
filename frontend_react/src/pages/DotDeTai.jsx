@@ -235,77 +235,79 @@ export default function DotDeTai() {
         ) : rows.length === 0 ? (
           <div className="empty-state">Chưa có đợt đề tài nào.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Mã</th>
-                <th>Tên đợt</th>
-                <th>Năm học</th>
-                <th>Mở ĐK</th>
-                <th>Đóng ĐK</th>
-                <th>Hạn tiến độ</th>
-                <th>Hạn tổng kết</th>
-                <th>Nghiệm thu</th>
-                <th>Trạng thái</th>
-                {isQTV && <th>Thao tác</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((item) => {
-                const tt = TRANG_THAI_DOT[item.trangThai] || {
-                  label: item.trangThai,
-                  cls: "info",
-                };
-                return (
-                  <tr key={item.maDot}>
-                    <td>{item.maDot}</td>
-                    <td>{item.tenDot}</td>
-                    <td>{item.namHoc}</td>
-                    <td>{fmtDateTime(item.ngayMoDangKy)}</td>
-                    <td>{fmtDateTime(item.ngayDongDangKy)}</td>
-                    <td>{fmtDateTime(item.hanTienDo)}</td>
-                    <td>{fmtDateTime(item.hanTongKet)}</td>
-                    <td>{fmtDateTime(item.ngayNghiemThu)}</td>
-                    <td>
-                      <span className={`badge ${tt.cls}`}>{tt.label}</span>
-                    </td>
-                    {isQTV && (
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        <div className="table-actions">
-                          <button
-                            className="btn-edit dt-icon-btn"
-                            title="Sửa đợt"
-                            aria-label="Sửa đợt"
-                            onClick={() => openEdit(item)}
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          {item.trangThai !== "DA_DONG" && (
-                            <button
-                              className="btn-secondary dt-icon-btn"
-                              title="Đóng đợt"
-                              aria-label="Đóng đợt"
-                              onClick={() => setCloseTarget(item)}
-                            >
-                              <Lock size={15} />
-                            </button>
-                          )}
-                          <button
-                            className="btn-delete dt-icon-btn"
-                            title="Xóa đợt"
-                            aria-label="Xóa đợt"
-                            onClick={() => setDeleteTarget(item)}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
+          <div className="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã</th>
+                  <th>Tên đợt</th>
+                  <th>Năm học</th>
+                  <th>Mở ĐK</th>
+                  <th>Đóng ĐK</th>
+                  <th>Hạn tiến độ</th>
+                  <th>Hạn tổng kết</th>
+                  <th>Nghiệm thu</th>
+                  <th>Trạng thái</th>
+                  {isQTV && <th>Thao tác</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((item) => {
+                  const tt = TRANG_THAI_DOT[item.trangThai] || {
+                    label: item.trangThai,
+                    cls: "info",
+                  };
+                  return (
+                    <tr key={item.maDot}>
+                      <td>{item.maDot}</td>
+                      <td>{item.tenDot}</td>
+                      <td>{item.namHoc}</td>
+                      <td>{fmtDateTime(item.ngayMoDangKy)}</td>
+                      <td>{fmtDateTime(item.ngayDongDangKy)}</td>
+                      <td>{fmtDateTime(item.hanTienDo)}</td>
+                      <td>{fmtDateTime(item.hanTongKet)}</td>
+                      <td>{fmtDateTime(item.ngayNghiemThu)}</td>
+                      <td>
+                        <span className={`badge ${tt.cls}`}>{tt.label}</span>
                       </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      {isQTV && (
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <div className="table-actions">
+                            <button
+                              className="btn-edit dt-icon-btn"
+                              title="Sửa đợt"
+                              aria-label="Sửa đợt"
+                              onClick={() => openEdit(item)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            {item.trangThai !== "DA_DONG" && (
+                              <button
+                                className="btn-secondary dt-icon-btn"
+                                title="Đóng đợt"
+                                aria-label="Đóng đợt"
+                                onClick={() => setCloseTarget(item)}
+                              >
+                                <Lock size={15} />
+                              </button>
+                            )}
+                            <button
+                              className="btn-delete dt-icon-btn"
+                              title="Xóa đợt"
+                              aria-label="Xóa đợt"
+                              onClick={() => setDeleteTarget(item)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {totalPages > 1 && (

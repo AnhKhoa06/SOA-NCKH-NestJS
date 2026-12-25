@@ -231,75 +231,77 @@ export default function GiangVien() {
           <div className="empty-state">Không có giảng viên nào</div>
         ) : (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã GV</th>
-                  <th>Họ Tên</th>
-                  <th>Email</th>
-                  <th>Mã Khoa</th>
-                  <th>Trạng thái</th>
-                  <th style={{ width: 220 }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((gv) => {
-                  const isActive = gv.trangThai === "HOAT_DONG";
-                  return (
-                    <tr key={gv.maGV}>
-                      <td>{gv.maGV}</td>
-                      <td>{gv.hoTen}</td>
-                      <td>{gv.email || "—"}</td>
-                      <td>{gv.maKhoa}</td>
-                      <td>
-                        <span
-                          className={`badge ${isActive ? "success" : "danger"}`}
-                        >
-                          {isActive ? "Hoạt động" : "Ngừng hoạt động"}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="table-actions">
-                          <button
-                            className="btn-edit"
-                            onClick={() => openEdit(gv)}
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã GV</th>
+                    <th>Họ Tên</th>
+                    <th>Email</th>
+                    <th>Mã Khoa</th>
+                    <th>Trạng thái</th>
+                    <th style={{ width: 220 }}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((gv) => {
+                    const isActive = gv.trangThai === "HOAT_DONG";
+                    return (
+                      <tr key={gv.maGV}>
+                        <td>{gv.maGV}</td>
+                        <td>{gv.hoTen}</td>
+                        <td>{gv.email || "—"}</td>
+                        <td>{gv.maKhoa}</td>
+                        <td>
+                          <span
+                            className={`badge ${isActive ? "success" : "danger"}`}
                           >
-                            <Pencil size={14} /> Sửa
-                          </button>
-                          {isActive ? (
+                            {isActive ? "Hoạt động" : "Ngừng hoạt động"}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="table-actions">
                             <button
-                              className="btn-delete"
-                              onClick={() => setDeleteTarget(gv)}
+                              className="btn-edit"
+                              onClick={() => openEdit(gv)}
                             >
-                              <Trash2 size={14} /> Xóa
+                              <Pencil size={14} /> Sửa
                             </button>
-                          ) : (
-                            <button
-                              className="btn-secondary"
-                              title="Kích hoạt lại"
-                              onClick={async () => {
-                                try {
-                                  await api.patch(
-                                    `/giang-vien/${gv.maGV}/trang-thai`,
-                                    { trangThai: "HOAT_DONG" },
-                                  );
-                                  toast.success(`Đã kích hoạt ${gv.maGV}`);
-                                  fetchList();
-                                } catch (e) {
-                                  toast.error(e.message);
-                                }
-                              }}
-                            >
-                              <Power size={14} /> Kích hoạt
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {isActive ? (
+                              <button
+                                className="btn-delete"
+                                onClick={() => setDeleteTarget(gv)}
+                              >
+                                <Trash2 size={14} /> Xóa
+                              </button>
+                            ) : (
+                              <button
+                                className="btn-secondary"
+                                title="Kích hoạt lại"
+                                onClick={async () => {
+                                  try {
+                                    await api.patch(
+                                      `/giang-vien/${gv.maGV}/trang-thai`,
+                                      { trangThai: "HOAT_DONG" },
+                                    );
+                                    toast.success(`Đã kích hoạt ${gv.maGV}`);
+                                    fetchList();
+                                  } catch (e) {
+                                    toast.error(e.message);
+                                  }
+                                }}
+                              >
+                                <Power size={14} /> Kích hoạt
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
             <div
               style={{
                 display: "flex",

@@ -258,77 +258,79 @@ export default function SinhVien() {
           <div className="empty-state">Không có sinh viên nào</div>
         ) : (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã SV</th>
-                  <th>Họ Tên</th>
-                  <th>Lớp</th>
-                  <th>Mã Ngành</th>
-                  <th>GPA</th>
-                  <th>Trạng thái</th>
-                  <th style={{ width: 220 }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((sv) => {
-                  const isActive = sv.trangThai === "HOAT_DONG";
-                  return (
-                    <tr key={sv.maSV}>
-                      <td>{sv.maSV}</td>
-                      <td>{sv.hoTen}</td>
-                      <td>{sv.lop || "—"}</td>
-                      <td>{sv.maNganh || "—"}</td>
-                      <td>{sv.gpa ?? "—"}</td>
-                      <td>
-                        <span
-                          className={`badge ${isActive ? "success" : "danger"}`}
-                        >
-                          {isActive ? "Hoạt động" : "Ngừng hoạt động"}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="table-actions">
-                          <button
-                            className="btn-edit"
-                            onClick={() => openEdit(sv)}
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã SV</th>
+                    <th>Họ Tên</th>
+                    <th>Lớp</th>
+                    <th>Mã Ngành</th>
+                    <th>GPA</th>
+                    <th>Trạng thái</th>
+                    <th style={{ width: 220 }}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((sv) => {
+                    const isActive = sv.trangThai === "HOAT_DONG";
+                    return (
+                      <tr key={sv.maSV}>
+                        <td>{sv.maSV}</td>
+                        <td>{sv.hoTen}</td>
+                        <td>{sv.lop || "—"}</td>
+                        <td>{sv.maNganh || "—"}</td>
+                        <td>{sv.gpa ?? "—"}</td>
+                        <td>
+                          <span
+                            className={`badge ${isActive ? "success" : "danger"}`}
                           >
-                            <Pencil size={14} /> Sửa
-                          </button>
-                          {isActive ? (
+                            {isActive ? "Hoạt động" : "Ngừng hoạt động"}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="table-actions">
                             <button
-                              className="btn-delete"
-                              onClick={() => setDeleteTarget(sv)}
+                              className="btn-edit"
+                              onClick={() => openEdit(sv)}
                             >
-                              <Trash2 size={14} /> Xóa
+                              <Pencil size={14} /> Sửa
                             </button>
-                          ) : (
-                            <button
-                              className="btn-secondary"
-                              title="Kích hoạt lại"
-                              onClick={async () => {
-                                try {
-                                  await api.patch(
-                                    `/sinh-vien/${sv.maSV}/trang-thai`,
-                                    { trangThai: "HOAT_DONG" },
-                                  );
-                                  toast.success(`Đã kích hoạt ${sv.maSV}`);
-                                  fetchList();
-                                } catch (e) {
-                                  toast.error(e.message);
-                                }
-                              }}
-                            >
-                              <Power size={14} /> Kích hoạt
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {isActive ? (
+                              <button
+                                className="btn-delete"
+                                onClick={() => setDeleteTarget(sv)}
+                              >
+                                <Trash2 size={14} /> Xóa
+                              </button>
+                            ) : (
+                              <button
+                                className="btn-secondary"
+                                title="Kích hoạt lại"
+                                onClick={async () => {
+                                  try {
+                                    await api.patch(
+                                      `/sinh-vien/${sv.maSV}/trang-thai`,
+                                      { trangThai: "HOAT_DONG" },
+                                    );
+                                    toast.success(`Đã kích hoạt ${sv.maSV}`);
+                                    fetchList();
+                                  } catch (e) {
+                                    toast.error(e.message);
+                                  }
+                                }}
+                              >
+                                <Power size={14} /> Kích hoạt
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
             <div
               style={{
                 display: "flex",

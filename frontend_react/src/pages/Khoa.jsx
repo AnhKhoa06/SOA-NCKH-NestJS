@@ -159,41 +159,43 @@ export default function Khoa() {
           <div className="empty-state">Không có khoa nào</div>
         ) : (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã Khoa</th>
-                  <th>Tên Khoa</th>
-                  <th>Trạng thái</th>
-                  <th style={{ width: 140 }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((khoa) => (
-                  <tr key={khoa.maKhoa}>
-                    <td>{khoa.maKhoa}</td>
-                    <td>{khoa.tenKhoa}</td>
-                    <td>{khoa.trangThai}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button
-                          className="btn-edit"
-                          onClick={() => openEdit(khoa)}
-                        >
-                          <Pencil size={14} /> Sửa
-                        </button>
-                        <button
-                          className="btn-delete"
-                          onClick={() => setDeleteTarget(khoa)}
-                        >
-                          <Trash2 size={14} /> Xóa
-                        </button>
-                      </div>
-                    </td>
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã Khoa</th>
+                    <th>Tên Khoa</th>
+                    <th>Trạng thái</th>
+                    <th style={{ width: 140 }}>Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.map((khoa) => (
+                    <tr key={khoa.maKhoa}>
+                      <td>{khoa.maKhoa}</td>
+                      <td>{khoa.tenKhoa}</td>
+                      <td>{khoa.trangThai}</td>
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            className="btn-edit"
+                            onClick={() => openEdit(khoa)}
+                          >
+                            <Pencil size={14} /> Sửa
+                          </button>
+                          <button
+                            className="btn-delete"
+                            onClick={() => setDeleteTarget(khoa)}
+                          >
+                            <Trash2 size={14} /> Xóa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <div
               style={{

@@ -1471,13 +1471,7 @@ export default function DeTai() {
               </button>
             </div>
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gap: 10,
-            }}
-          >
+          <div className="dt-grid-3">
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label>Bắt đầu thực hiện</label>
               <input
